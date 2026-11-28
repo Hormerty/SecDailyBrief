@@ -67,6 +67,25 @@ application and four in the engine; they are concurrency cancellations, grey, no
    completes a draft.
 5. **The engine is ahead of the pin** (`d385457` against `7d6bc40`). That is harmless while
    `veille.py` does not change, and a re-pin belongs to the next release, not to a workflow commit.
+6. **Two defects deferred to 1.7.10, out of scope for 1.7.9.** Both pre-date this release, neither
+   was introduced by it, and each needs its own red proof before its fix.
+   - **"Remove all my data" does not remove all of it.** On Linux the keyring entry survives:
+     `_effacer_donnees` deletes `secret.dpapi` but never clears the Secret Service entry, and
+     `build/uninstall.sh` does not either, while the dialog promises "Configuration, password and
+     state will be removed". On Windows the journal survives because its `RotatingFileHandler`
+     holds the file open: `unlink` raises `PermissionError`, and the bare `except OSError: pass`
+     hides it. Fix: close the logger handlers before unlinking, clear the keyring entry on Linux in
+     both the application and the uninstaller, and report what could not be removed instead of
+     swallowing it.
+   - **The three API keys are stored without validation.** `configuration.canaux_invalides` checks
+     Slack, Discord and Telegram only, so a truncated NVD key, a GitHub token pasted with a quote,
+     or a malformed Ransomware.live key is accepted silently: NVD drops to ten analyses a day,
+     GitHub answers anonymously, and nothing says so before the 06:00 run. Fix: check the shape
+     (NVD = 36-character UUID, GitHub = `ghp_` or `github_pat_` prefix, Ransomware.live = 40 hex)
+     and return a translated `cle` reason, the way `jeton` already answers for Telegram, with one
+     test per key.
+   Both came from the external read of 28 November 2026 that `docs/RELEASE.md` asks for before a
+   tag; the other findings of that read were fixed in 1.7.9 or are cosmetic.
 
 ## Traps met today, for the next session
 
