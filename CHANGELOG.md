@@ -4,6 +4,17 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **The Linux archive explains Linux.** It still carried the Windows README: `%APPDATA%`, a
+  `.exe`, a scheduled task, an antivirus section. It has its own text now, with
+  `~/.local/share/SecDailyBrief`, the systemd user timer, `uninstall.sh` and the `--doctor`
+  command line, and the version bump moves both titles together so neither can drift.
+- **`docs/ALERTES.md` no longer promises encryption everywhere.** On Linux without a keyring,
+  the webhook addresses and the mail password are base64 in a file only their owner can read
+  (mode 0600), not ciphertext. The page says so, and says where `--doctor` reports which case
+  the machine is in.
+
 ## 1.7.8, 28 November 2026
 
 ### Changed

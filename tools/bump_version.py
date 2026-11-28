@@ -1,7 +1,7 @@
 """Monte la version d'un cran, partout où elle est écrite.
 
 Trois fichiers portent la version — le paquet, les propriétés Windows du fichier .exe, et
-`pyproject.toml` — plus le titre du README de l'archive. Quatre endroits, donc quatre
+`pyproject.toml` — plus les titres des deux README d'archive. Cinq endroits, donc cinq
 occasions de se tromper : la 1.2.0 est partie avec un README qui annonçait 1.1.0.
 
 La règle de numérotation est celle du propriétaire du dépôt :
@@ -27,6 +27,7 @@ INIT = RACINE / "src" / "secdailybrief" / "__init__.py"
 PYPROJECT = RACINE / "pyproject.toml"
 VERSION_TXT = RACINE / "build" / "version.txt"
 README_TXT = RACINE / "build" / "README.txt"
+README_LINUX = RACINE / "build" / "README-linux.txt"
 
 
 def version_actuelle() -> str:
@@ -82,17 +83,19 @@ def appliquer(nouvelle: str, essai: bool = False) -> list[str]:
                             f"StringStruct('ProductVersion', '{nouvelle}.0')", ressources)
     modifs.append(str(VERSION_TXT.relative_to(RACINE)))
 
-    # Le README de l'archive annonce la version dans son titre, souligné par des « = » de la
-    # même longueur : les deux lignes doivent suivre ensemble.
-    readme = README_TXT.read_text(encoding="utf-8")
+    # Les README des archives annoncent la version dans leur titre, souligné par des « = » de
+    # la même longueur : les deux lignes doivent suivre ensemble, dans les deux archives.
     titre = f"SecDailyBrief {nouvelle}"
-    readme = _remplacer(README_TXT, r"SecDailyBrief \d+\.\d+\.\d+\n=+", f"{titre}\n{'=' * len(titre)}",
-                        readme)
-    modifs.append(str(README_TXT.relative_to(RACINE)))
+    readmes: dict[Path, str] = {}
+    for modele in (README_TXT, README_LINUX):
+        brut = modele.read_text(encoding="utf-8")
+        readmes[modele] = _remplacer(modele, r"SecDailyBrief \d+\.\d+\.\d+\n=+",
+                                     f"{titre}\n{'=' * len(titre)}", brut)
+        modifs.append(str(modele.relative_to(RACINE)))
 
     if not essai:
         for chemin, contenu in ((INIT, init), (PYPROJECT, projet),
-                                (VERSION_TXT, ressources), (README_TXT, readme)):
+                                (VERSION_TXT, ressources), *readmes.items()):
             chemin.write_text(contenu, encoding="utf-8")
     print(f"{ancienne} -> {nouvelle}" + (" (essai, rien écrit)" if essai else ""))
     return modifs

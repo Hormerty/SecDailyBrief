@@ -65,9 +65,11 @@ if [ ! -f "$sortie/SecDailyBrief/_internal/certifi/cacert.pem" ]; then
 fi
 
 # La version annoncee dans le README livre doit etre celle du paquet. On l ecrit dans la copie
-# livree, jamais dans build/README.txt : sed -i sur un fichier versionne salissait l arbre de
-# travail apres chaque build, et le commit suivant embarquait la version de la veille.
-sed "s/^SecDailyBrief .*/SecDailyBrief $version/" build/README.txt > "$sortie/SecDailyBrief/README.txt"
+# livree, jamais dans build/README-linux.txt : sed -i sur un fichier versionne salissait
+# l arbre de travail apres chaque build, et le commit suivant embarquait la version de la
+# veille. Le modele est celui de Linux : l archive portait le texte Windows, avec %APPDATA%
+# et un .exe, dans un dossier ou rien de tout cela n existe.
+sed "s/^SecDailyBrief .*/SecDailyBrief $version/" build/README-linux.txt > "$sortie/SecDailyBrief/README.txt"
 
 # L archive Linux doit porter ce que le README annonce : la licence MIT, le changelog et un
 # desinstalleur. Les trois manquaient, et l absence de build/uninstall.sh etait masquee par
