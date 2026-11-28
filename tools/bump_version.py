@@ -4,17 +4,17 @@ Trois fichiers portent la version — le paquet, les propriétés Windows du fic
 `pyproject.toml` — plus les titres des deux README d'archive. Cinq endroits, donc cinq
 occasions de se tromper : la 1.2.0 est partie avec un README qui annonçait 1.1.0.
 
-La règle de numérotation est celle du propriétaire du dépôt :
-
-    1.4.1   correction, ou ajout de langues
-    1.5.0   nouvelle fonctionnalité visible
-    2.0.0   changement incompatible (format de données, configuration)
+La règle de numérotation est celle du propriétaire du dépôt, et elle a changé le 28 novembre
+2026 : **seul le dernier chiffre monte**, quelle que soit l'importance du changement. 1.2.1
+devient 1.2.2, une nouvelle fonctionnalité comprise, et ainsi de suite jusqu'à nouvelle
+instruction.
 
 Usage :
     python tools/bump_version.py patch        # 1.4.0 -> 1.4.1
-    python tools/bump_version.py minor        # 1.4.1 -> 1.5.0
-    python tools/bump_version.py major        # 1.5.0 -> 2.0.0
     python tools/bump_version.py patch --dry-run
+
+Les anciens crans `minor` et `major` existent encore en argument pour qu'un appel se trompe
+avec un message qui explique la règle, pas avec une erreur d'argparse : ils sont refusés.
 """
 from __future__ import annotations
 
@@ -38,12 +38,14 @@ def version_actuelle() -> str:
     return trouve.group(1)
 
 
-def suivante(version: str, cran: str) -> str:
+def suivante(version: str) -> str:
+    """La version suivante : seul le dernier chiffre monte.
+
+    La règle ne dépend pas de l'importance du changement : 1.7.9 devient 1.7.10, une
+    nouvelle fonctionnalité comprise. Les crans mineur et majeur ont existé ; ils sont
+    refusés depuis le 28 novembre 2026, voir main().
+    """
     majeur, mineur, correctif = (int(partie) for partie in version.split("."))
-    if cran == "major":
-        return f"{majeur + 1}.0.0"
-    if cran == "minor":
-        return f"{majeur}.{mineur + 1}.0"
     return f"{majeur}.{mineur}.{correctif + 1}"
 
 
@@ -103,11 +105,21 @@ def appliquer(nouvelle: str, essai: bool = False) -> list[str]:
 
 def main() -> int:
     analyseur = argparse.ArgumentParser(description="Monte la version du projet.")
-    analyseur.add_argument("cran", choices=("patch", "minor", "major"))
+    analyseur.add_argument("cran", choices=("patch", "minor", "major"),
+                           help="seul « patch » est accepte : le dernier chiffre seul monte")
     analyseur.add_argument("--dry-run", action="store_true", help="afficher sans écrire")
     arguments = analyseur.parse_args()
 
-    nouvelle = suivante(version_actuelle(), arguments.cran)
+    # Refus explicite plutot qu'une erreur d'argparse : un appel a « minor » doit apprendre la
+    # regle, pas seulement echouer. C'est celle du proprietaire du depot, fixee le
+    # 28 novembre 2026, et elle tient jusqu'a nouvelle instruction.
+    if arguments.cran != "patch":
+        raise SystemExit(
+            "Refusé : depuis le 28 novembre 2026, seul le dernier chiffre monte "
+            "(1.2.1 -> 1.2.2), même pour une mise à jour importante. Utilisez « patch »."
+        )
+
+    nouvelle = suivante(version_actuelle())
     for chemin in appliquer(nouvelle, essai=arguments.dry_run):
         print(f"  {chemin}")
     return 0

@@ -136,25 +136,19 @@ Changes accumulate in an ## Unreleased section at the top of CHANGELOG.md. When 
 cut, that section becomes the release notes and an empty one takes its place: nothing is lost
 between two tags, and nobody has to reconstruct what happened.
 
-Three numbers, one rule each:
-
-| Bump | When | Command |
-|---|---|---|
-| **patch** (`1.4.0` → `1.4.1`) | a fix, or added translations | `tools/bump_version.py patch` |
-| **minor** (`1.4.1` → `1.5.0`) | a new visible capability | `tools/bump_version.py minor` |
-| **major** (`1.5.0` → `2.0.0`) | a change that breaks existing data or configuration | `tools/bump_version.py major` |
-
-Language additions are patches, not minor releases: the interface gains a dictionary, the
-program does not change.
+**One rule, set on 28 November 2026: only the last number moves.** `1.7.8` → `1.7.9` →
+`1.7.10`, whether the change is a fix, a new capability or a compatibility break, until the
+owner says otherwise. `minor` and `major` still parse, so a mistaken call gets the rule
+explained, but both are refused.
 
 ```powershell
 .venv\Scripts\python.exe tools\bump_version.py patch --dry-run
 .venv\Scripts\python.exe tools\bump_version.py patch
 ```
 
-The script writes the version in all four places that carry it: the package, `pyproject.toml`,
-the Windows properties of the executable, and the title of the archive README. Hand-editing
-those four is how 1.2.0 shipped with a README announcing 1.1.0.
+The script writes the version in all five places that carry it: the package, `pyproject.toml`,
+the Windows properties of the executable, and the titles of the two archive READMEs (Windows
+and Linux). Hand-editing those is how 1.2.0 shipped with a README announcing 1.1.0.
 
 ### Continuous integration
 

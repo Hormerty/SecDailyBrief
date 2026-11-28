@@ -8,7 +8,10 @@ montee de version suit les deux titres.
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
+
+import pytest
 
 RACINE = Path(__file__).resolve().parent.parent
 BUILD = RACINE / "build"
@@ -66,3 +69,54 @@ def test_bump_version_suit_les_deux_readme(tmp_path, monkeypatch):
 
     assert "SecDailyBrief 1.7.9" in windows.read_text(encoding="utf-8")
     assert "SecDailyBrief 1.7.9" in linux.read_text(encoding="utf-8")
+
+
+def _arbre_temporaire(module, tmp_path):
+    """Isole la montee de version : un test ne doit jamais ecrire la version du vrai depot."""
+    init = tmp_path / "__init__.py"
+    init.write_text('__version__ = "1.7.8"\n', encoding="utf-8")
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('version = "1.7.8"\n', encoding="utf-8")
+    version_txt = tmp_path / "version.txt"
+    version_txt.write_text(
+        "filevers=(1, 7, 8, 0)\n"
+        "prodvers=(1, 7, 8, 0)\n"
+        "StringStruct('FileVersion', '1.7.8.0')\n"
+        "StringStruct('ProductVersion', '1.7.8.0')\n",
+        encoding="utf-8",
+    )
+    windows = tmp_path / "README.txt"
+    windows.write_text("SecDailyBrief 1.7.8\n===================\nWindows\n", encoding="utf-8")
+    linux = tmp_path / "README-linux.txt"
+    linux.write_text("SecDailyBrief 1.7.8\n===================\nLinux\n", encoding="utf-8")
+
+    module.INIT = init
+    module.PYPROJECT = pyproject
+    module.VERSION_TXT = version_txt
+    module.README_TXT = windows
+    module.README_LINUX = linux
+    module.RACINE = tmp_path
+    return init
+
+
+def test_la_version_ne_monte_que_le_dernier_chiffre():
+    """Regle du proprietaire, 28 novembre 2026 : jamais de cran mineur ni majeur."""
+    module = _charger_bump_version()
+
+    assert module.suivante("1.7.8") == "1.7.9"
+    assert module.suivante("1.7.9") == "1.7.10"
+    assert module.suivante("1.7.99") == "1.7.100"
+
+
+@pytest.mark.parametrize("cran", ["minor", "major"])
+def test_les_anciens_crans_sont_refuses(cran, tmp_path, monkeypatch):
+    """Un appel a « minor » doit apprendre la regle, pas seulement echouer."""
+    module = _charger_bump_version()
+    _arbre_temporaire(module, tmp_path)
+    monkeypatch.setattr(sys, "argv", ["bump_version.py", cran])
+
+    with pytest.raises(SystemExit) as sortie:
+        module.main()
+
+    assert "dernier chiffre" in str(sortie.value)
+    assert module.version_actuelle() == "1.7.8"      # rien n'a ete ecrit

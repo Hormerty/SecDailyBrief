@@ -188,6 +188,9 @@ a defect.
 
 ## After the tag
 
+The version comes from `tools/bump_version.py patch`: only the last digit moves, whatever the
+change (README, section Versioning).
+
 ```powershell
 git tag -a vX.Y.Z -m "SecDailyBrief X.Y.Z" && git push origin vX.Y.Z
 gh run watch                      # linux, windows, publier

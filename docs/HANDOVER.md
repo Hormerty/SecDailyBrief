@@ -61,7 +61,8 @@ application and four in the engine; they are concurrency cancellations, grey, no
 3. **Dependabot**: the open pull requests bump action versions. A pinned reference is updated only
    when the comment names the version, which is now the case; review or close them.
 4. **The next version**: the Linux README and the ALERTES nuance are in `main`, not in 1.7.8. A
-   1.7.9 ships them; nothing else waits.
+   1.7.9 ships them. From this evening the owner's rule is that **only the last digit moves**,
+   whatever the change; `tools/bump_version.py` refuses `minor` and `major`.
 5. **The engine is ahead of the pin** (`d385457` against `7d6bc40`). That is harmless while
    `veille.py` does not change, and a re-pin belongs to the next release, not to a workflow commit.
 
