@@ -63,7 +63,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "stack.nom": "Nom affiché",
         "stack.mots": "Mots-clés (séparés par des virgules)",
         "secrets.titre": "Réglages avancés",
-        "secrets.nvd": "Clé NVD (facultative) — 30 analyses au lieu de 10",
+        "secrets.nvd": "Clé NVD (facultative), 30 analyses au lieu de 10",
         "secrets.ransomware": "Clé Ransomware.live (facultative)",
         "secrets.github": "Jeton GitHub en lecture seule (facultatif)",
         "planif.titre": "Planification",

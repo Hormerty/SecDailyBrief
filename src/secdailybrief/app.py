@@ -712,6 +712,24 @@ class Application:
         ttk.Label(canaux, text=self._texte("alertes.aide"), foreground="#555").grid(
             row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
+        # Les clés d'API du moteur. Elles étaient transmises au moteur depuis toujours, mais
+        # aucune page ne permettait de les saisir : seul un config.json édité à la main les
+        # activait. Elles vivent ici dans le magasin chiffré, comme les webhooks.
+        cles = ttk.Frame(page)
+        cles.pack(fill="x", padx=14, pady=(10, 0))
+        ttk.Label(cles, text=self._texte("secrets.titre"), font=self._titre(10)).pack(anchor="w")
+        self.var_nvd = tk.StringVar(value=self.jetons.get("nvd_api_key", ""))
+        self.var_ransomware = tk.StringVar(value=self.jetons.get("ransomware_api_key", ""))
+        self.var_github = tk.StringVar(value=self.jetons.get("github_token", ""))
+        for libelle, variable in (("secrets.nvd", self.var_nvd),
+                                  ("secrets.ransomware", self.var_ransomware),
+                                  ("secrets.github", self.var_github)):
+            rangee = ttk.Frame(cles)
+            rangee.pack(fill="x", pady=2)
+            ttk.Label(rangee, text=self._texte(libelle), width=30).pack(side="left")
+            ttk.Entry(rangee, textvariable=variable, show="•").pack(side="left", fill="x",
+                                                                     expand=True)
+
         barre = ttk.Frame(page)
         barre.pack(side="bottom", fill="x", pady=(16, 0))
         ttk.Button(barre, text=self._texte("wizard.precedent"),
@@ -783,6 +801,9 @@ class Application:
         self.jetons["discord_webhook"] = self.var_discord.get().strip()
         self.jetons["telegram_token"] = self.var_telegram_token.get().strip()
         self.jetons["telegram_chat"] = self.var_telegram_chat.get().strip()
+        self.jetons["nvd_api_key"] = self.var_nvd.get().strip()
+        self.jetons["ransomware_api_key"] = self.var_ransomware.get().strip()
+        self.jetons["github_token"] = self.var_github.get().strip()
 
     def _canaux_invalides(self) -> str | None:
         """Le message a afficher si un canal ne peut pas fonctionner, sinon None."""
@@ -791,7 +812,10 @@ class Application:
              "telegram": self.var_telegram_on.get()},
             {"slack": self.var_slack.get(), "discord": self.var_discord.get(),
              "telegram": self.var_telegram_token.get(),
-             "telegram_chat": self.var_telegram_chat.get()},
+             "telegram_chat": self.var_telegram_chat.get(),
+            "nvd_api_key": self.var_nvd.get().strip(),
+            "ransomware_api_key": self.var_ransomware.get().strip(),
+            "github_token": self.var_github.get().strip()},
         )
         if raison is None:
             return None
@@ -843,6 +867,9 @@ class Application:
             "discord_webhook": self.var_discord.get().strip(),
             "telegram_token": self.var_telegram_token.get().strip(),
             "telegram_chat": self.var_telegram_chat.get().strip(),
+            "nvd_api_key": self.var_nvd.get().strip(),
+            "ransomware_api_key": self.var_ransomware.get().strip(),
+            "github_token": self.var_github.get().strip(),
         })
         secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
         # Le diagnostic lit l'état en mémoire : sans cette mise à jour, il continue

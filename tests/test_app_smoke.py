@@ -712,3 +712,26 @@ def test_terminer_sans_consentement_ne_sauvegarde_rien(application, monkeypatch)
 
     assert pages == [True]      # renvoye a la page qui demande l'accord
     assert appels == []         # et rien n'a ete enregistre
+
+def test_les_cles_d_api_sont_saisies_et_rangees_dans_le_magasin(application, monkeypatch):
+    """La fonctionnalite existait cote moteur, aucune page ne permettait de la saisir."""
+    ranges = {}
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", lambda chemin, jetons: ranges.update(jetons))
+    monkeypatch.setattr(app.configuration, "enregistrer", lambda *a, **k: None)
+    monkeypatch.setattr(app.configuration, "enregistrer_perimetre", lambda *a, **k: None)
+    monkeypatch.setattr(application, "page_courriel", lambda: None)
+
+    application.page_planification()
+    application.mot_de_passe = "motdepasse"
+    application.brouillon.update({"consentement": True, "email_user": "a@b.fr",
+                                "recipient_email": "a@b.fr", "smtp_security": "ssl"})
+    application.var_nvd.set("cle-nvd")
+    application.var_github.set("jeton-github")
+    application.var_heure.set("07:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+
+    application._terminer()
+
+    assert ranges.get("nvd_api_key") == "cle-nvd"
+    assert ranges.get("github_token") == "jeton-github"
