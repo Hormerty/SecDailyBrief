@@ -131,7 +131,8 @@ def _texte_fichier_secret(chemin: Path, mode: int) -> str:
     return detail
 
 
-def verifier_secret(jetons: dict, systeme: str | None = None) -> Verification:
+def verifier_secret(jetons: dict, systeme: str | None = None,
+                    erreur: Exception | None = None) -> Verification:
     """Le mot de passe est-il la, et protege par quoi ?
 
     Sous Linux, deux cas tres differents se ressemblent vus du fichier : le trousseau du bureau
@@ -143,6 +144,10 @@ def verifier_secret(jetons: dict, systeme: str | None = None) -> Verification:
     Le fichier porte du base64, marqueur compris (`secrets.enregistrer` encode tout) : comparer
     les octets bruts au marqueur ne reconnaissait donc jamais le trousseau.
     """
+    if erreur is not None:
+        # Le chargement a deja echoue : le dire ici plutot que de conclure « aucun mot de passe »,
+        # qui enverrait l'utilisateur ressaisir un secret dont le fichier est seulement abime.
+        return Verification("Mot de passe", ECHEC, f"fichier secret illisible : {erreur}")
     if not jetons.get("smtp_password"):
         return Verification("Mot de passe", ECHEC, "aucun mot de passe enregistre")
     systeme = systeme or sys.platform
@@ -258,7 +263,16 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
               tester_smtp=None, tache_existe=None, prochaine=None) -> list[Verification]:
     dossier = dossier or paths.dossier_donnees()
     reglages = configuration.charger(dossier) if reglages is None else reglages
-    jetons = secrets.charger_jetons(paths.chemin_secret()) if jetons is None else jetons
+    # Un fichier secret abime leve ici (base64 invalide, DPAPI refuse, droits retires). Le
+    # diagnostic est justement ce qu'on lance quand quelque chose ne va pas : le laisser mourir
+    # sur cette lecture supprimait le seul outil qui pouvait nommer la panne.
+    secret_erreur = None
+    if jetons is None:
+        try:
+            jetons = secrets.charger_jetons(paths.chemin_secret())
+        except Exception as exc:        # noqa: BLE001 - frontiere : le rapport doit se produire
+            secret_erreur = exc
+            jetons = {}
     mot_de_passe = jetons.get("smtp_password", "")
     return [
         verifier_moteur(),
@@ -266,7 +280,7 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
         verifier_certificats(),
         verifier_dossier(dossier),
         verifier_configuration(reglages),
-        verifier_secret(jetons),
+        verifier_secret(jetons, erreur=secret_erreur),
         verifier_fuseau(reglages),
         verifier_reseau(tester_reseau),
         verifier_smtp(reglages, mot_de_passe, tester_smtp),

@@ -1365,11 +1365,12 @@ class Application:
         def travail() -> str:
             from . import doctor
 
+            # Les jetons sont relus par `collecter`, depuis le disque et non depuis la mémoire :
+            # c'est le seul moyen d'être sûr que ce que le diagnostic affirme est bien enregistré.
+            # Il les charge sous son propre filet, pour qu'un fichier abîmé produise une ligne du
+            # rapport au lieu de faire tomber le diagnostic.
             return doctor.rapport(doctor.collecter(
                 dossier=self.dossier, reglages=self.reglages,
-                # Relu depuis le disque, et non depuis la mémoire : c'est le seul moyen
-                # d'être sûr que ce que le diagnostic affirme est bien enregistré.
-                jetons=secrets.charger_jetons(paths.chemin_secret()),
                 tester_smtp=mail.verifier_connexion))
 
         self._en_arriere_plan(travail, self._montrer_rapport)

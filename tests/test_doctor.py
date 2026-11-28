@@ -120,6 +120,26 @@ def test_un_fichier_secret_lisible_par_d_autres_est_signale():
     assert "chmod 600" not in doctor._texte_fichier_secret(Path("/tmp/secret.dpapi"), 0o600)
 
 
+def test_collecter_survit_a_un_fichier_secret_abime(tmp_path, monkeypatch):
+    """On lance le diagnostic quand quelque chose va mal : un fichier abîmé ne doit pas le tuer.
+
+    `charger_jetons` lève sur un base64 invalide ; sans filet dans `collecter`, le rapport
+    n'existe jamais et `--doctor` finit sur le gestionnaire global, sans nommer la panne.
+    """
+    chemin = tmp_path / "secret.dpapi"
+    chemin.write_bytes(b"pas du base64")
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+
+    verifications = doctor.collecter(
+        dossier=tmp_path, reglages=CONFIG,
+        tester_reseau=lambda: True, tester_smtp=lambda config, mot: None,
+        tache_existe=lambda: True, prochaine=lambda: "2026-11-24T06:00:00")
+
+    secret = [v for v in verifications if v.nom == "Mot de passe"][0]
+    assert secret.statut == doctor.ECHEC
+    assert "illisible" in secret.detail
+
+
 def test_fuseau_inconnu_signale():
     verification = doctor.verifier_fuseau({"timezone": "Mars/Olympus"})
     assert verification.statut == doctor.ECHEC
