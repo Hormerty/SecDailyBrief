@@ -12,12 +12,16 @@ def test_une_zone_connue_est_traduite(monkeypatch):
 
 def test_une_zone_inconnue_retombe_sur_le_defaut(monkeypatch):
     monkeypatch.setattr(fuseau, "nom_windows", lambda: "Zone Imaginaire Standard Time")
+    monkeypatch.delenv("TZ", raising=False)
+    monkeypatch.setattr(fuseau, "_zone_du_lien_localtime", lambda: None)
 
     assert fuseau.zone_iana() == fuseau.FUSEAU_PAR_DEFAUT
 
 
 def test_absence_de_nom_retombe_sur_le_defaut(monkeypatch):
     monkeypatch.setattr(fuseau, "nom_windows", lambda: None)
+    monkeypatch.delenv("TZ", raising=False)
+    monkeypatch.setattr(fuseau, "_zone_du_lien_localtime", lambda: None)
 
     assert fuseau.zone_iana() == fuseau.FUSEAU_PAR_DEFAUT
 
