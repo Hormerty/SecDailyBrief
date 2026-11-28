@@ -4,6 +4,14 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.9, 28 November 2026
+
+### Changed
+
+- The engine is re-pinned to `6da5775`. Its only difference from `7d6bc40` in `veille.py` is
+  four comments on bare `pass` statements, so no behaviour changes; the archives carry them,
+  and the checksum in `vendor/engine.json` moves with the pin.
+
 ### Fixed
 
 - **The Linux archive explains Linux.** It still carried the Windows README: `%APPDATA%`, a
