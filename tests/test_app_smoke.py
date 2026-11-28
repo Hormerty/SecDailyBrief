@@ -768,6 +768,26 @@ def test_un_echec_de_programmation_au_premier_terminer_est_affiche(application, 
     assert "OSError" in application.var_statut.get()
 
 
+def test_la_ligne_d_etat_vide_suit_la_langue(application):
+    """Elle est créée une fois, dans la langue de démarrage : la bascule doit la reprendre."""
+    autre = "en" if application.langue != "en" else "fr"
+
+    application._basculer_langue(autre)
+
+    assert application.var_statut.get() == application._texte("panneau.jamais")
+
+
+def test_un_message_d_echec_survit_au_changement_de_langue(application):
+    """Un échec de programmation n'est pas une valeur par défaut : il ne se retraduit pas."""
+    message = "Planification impossible (OSError)"
+    application._afficher_statut(message)
+    autre = "en" if application.langue != "en" else "fr"
+
+    application._basculer_langue(autre)
+
+    assert application.var_statut.get() == message
+
+
 def test_la_page_des_cles_montre_celles_deja_rangees(application):
     """Chemin de lecture : la page affiche ce que le magasin contient.
 

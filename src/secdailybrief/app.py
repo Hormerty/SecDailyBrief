@@ -273,8 +273,14 @@ class Application:
         return [self._texte(probleme) for probleme in problemes]
 
     def _basculer_langue(self, code: str) -> None:
+        # La ligne d'état naît avec la langue de démarrage : sans cette reprise, elle afficherait
+        # encore « No run yet. » dans l'ancienne langue après le choix de l'assistant. Un message
+        # d'échec, lui, n'est pas une valeur par défaut : il n'est remplacé que s'il l'est encore.
+        defaut_avant = self.textes["panneau.jamais"]
         self.langue = code
         self.textes = i18n.textes(code)
+        if self.var_statut.get() == defaut_avant:
+            self.var_statut.set(self.textes["panneau.jamais"])
         self.reglages["langue"] = code
         self.pied.configure(text=self._texte("app.pied"))
 
