@@ -735,3 +735,37 @@ def test_les_cles_d_api_sont_saisies_et_rangees_dans_le_magasin(application, mon
 
     assert ranges.get("nvd_api_key") == "cle-nvd"
     assert ranges.get("github_token") == "jeton-github"
+
+
+def test_la_page_des_cles_montre_celles_deja_rangees(application):
+    """Chemin de lecture : la page affiche ce que le magasin contient.
+
+    Un champ qui repart vide a chaque visite oblige a ressaisir une cle deja rangee, et la
+    sauvegarde suivante l'efface. Le test vise ce seul chemin : il reste vert si la collecte
+    disparait, et rougit si l'affichage cesse de lire self.jetons.
+    """
+    application.jetons["nvd_api_key"] = "cle-rangee-nvd"
+    application.jetons["github_token"] = "jeton-range-github"
+
+    application.page_planification()
+
+    assert application.var_nvd.get() == "cle-rangee-nvd"
+    assert application.var_github.get() == "jeton-range-github"
+
+
+def test_revenir_en_arriere_garde_les_cles_saisies(application):
+    """Chemin de collecte : quitter la page puis y revenir ne doit rien perdre.
+
+    La page relit ses champs dans self.jetons, que seul _collecter_canaux remplit. Sans cet
+    appel, le retour arriere perd les cles saisies : c'est le defaut corrige pour les webhooks,
+    et la raison d'etre de ce test. Il observe le magasin, pas l'affichage, pour que la panne
+    de l'un ne fasse pas rougir le test de l'autre.
+    """
+    application.page_planification()
+    application.var_nvd.set("cle-saisie-nvd")
+    application.var_github.set("jeton-saisi-github")
+
+    application._precedent_planification()      # collecte, puis page « stack »
+
+    assert application.jetons.get("nvd_api_key") == "cle-saisie-nvd"
+    assert application.jetons.get("github_token") == "jeton-saisi-github"
