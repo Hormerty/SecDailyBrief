@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -111,15 +112,34 @@ def verifier_configuration(reglages: dict) -> Verification:
                         f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}")
 
 
-def verifier_secret(jetons: dict) -> Verification:
+def verifier_secret(jetons: dict, systeme: str | None = None) -> Verification:
+    """Le mot de passe est-il la, et protege par quoi ?
+
+    Sous Linux, deux cas tres differents se ressemblent vus du fichier : le trousseau du bureau
+    garde le secret et le fichier ne porte qu'un marqueur `secret-service`, ou il n'y a pas de
+    trousseau et le fichier contient du base64 lisible par son proprietaire. Annoncer « l'un ou
+    l'autre » ne repond a aucune des deux questions, alors que `docs/ALERTES.md` promet que le
+    diagnostic dit dans quel cas la machine se trouve.
+    """
     if not jetons.get("smtp_password"):
         return Verification("Mot de passe", ECHEC, "aucun mot de passe enregistre")
-    if sys.platform == "win32":
+    systeme = systeme or sys.platform
+    if systeme == "win32":
         return Verification("Mot de passe", OK, "chiffre DPAPI, dechiffrable par ce compte")
-    # Sous Linux, le secret vit dans le trousseau du bureau ou, a defaut, dans un fichier 0600.
-    # Annoncer « DPAPI » la-bas etait faux, et le diagnostic doit dire ce qui est.
-    return Verification("Mot de passe", OK,
-                        "protege par le trousseau du bureau, ou fichier 0600 a defaut")
+    chemin = paths.chemin_secret()
+    try:
+        brut = chemin.read_bytes()
+    except OSError:
+        brut = b""
+    if brut == b"secret-service":
+        return Verification(
+            "Mot de passe", OK,
+            "dans le trousseau du bureau (Secret Service), le fichier ne garde qu'un marqueur")
+    detail = (f"base64 dans {chemin}, fichier 0600 : non chiffre, "
+              "lisible par ce compte et par root")
+    if shutil.which("secret-tool") is None:
+        detail += " ; secret-tool absent, installer libsecret-tools pour le trousseau"
+    return Verification("Mot de passe", OK, detail)
 
 
 def verifier_fuseau(reglages: dict) -> Verification:

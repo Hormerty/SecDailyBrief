@@ -78,6 +78,32 @@ def test_secret_absent_signale():
     assert "aucun mot de passe" in verification.detail
 
 
+def test_secret_dans_le_trousseau_est_annonce(tmp_path, monkeypatch):
+    """Le diagnostic doit dire lequel des deux cas Linux est le sien, pas les deux à la fois."""
+    chemin = tmp_path / "secret.dpapi"
+    chemin.write_bytes(b"secret-service")
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+
+    verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
+
+    assert "trousseau" in verification.detail
+    assert "base64" not in verification.detail
+
+
+def test_secret_sans_trousseau_est_annonce_non_chiffre(tmp_path, monkeypatch):
+    """Sans trousseau le fichier ne protège que par ses droits : le dire, ne pas le taire."""
+    chemin = tmp_path / "secret.dpapi"
+    chemin.write_bytes(b"c2VjcmV0")           # base64 de clair, pas le marqueur
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+    monkeypatch.setattr(doctor.shutil, "which", lambda nom: None)
+
+    verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
+
+    assert "base64" in verification.detail
+    assert "non chiffre" in verification.detail
+    assert "libsecret-tools" in verification.detail
+
+
 def test_fuseau_inconnu_signale():
     verification = doctor.verifier_fuseau({"timezone": "Mars/Olympus"})
     assert verification.statut == doctor.ECHEC
