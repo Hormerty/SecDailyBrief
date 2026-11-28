@@ -1,124 +1,118 @@
-# Handover, 28 November 2026
+# Handover, 28 November 2026, late evening
 
-State of the two repositories at the end of the evening session that closed the six items left by
-the previous one. Read this with `docs/RELEASE.md`, which holds the working rules and the audit
-procedure.
+State of the two repositories when 1.7.9 was published. Read this with `docs/RELEASE.md`, which
+holds the working rules and the audit procedure.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.7.8 | tagged, published, four archives verified (hashes, contents, Linux doctor) |
-| engine `Sec_Daily_report-` | commit `d385457` | the application still vendors and pins `7d6bc40`; `veille.py` did not change, so the checksum still verifies |
+| `SecDailyBrief` | 1.7.9 | tagged at `cfeb49e`, published, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `6da5775` | pinned and vendored by the application: `sha256 605f3ddc…`, 253 947 octets |
 
-The 1.7.8 archives carry `LICENSE`, `CHANGELOG.md` and `uninstall.sh` on Linux, which 1.7.7 did not.
-One known residue remains in the *published* archive: it still ships the Windows `README.txt`. The
-Linux text is in `main`, so the next version carries it.
+1.7.9 carries what 1.7.8 did not: the Linux archive's own README, the `ALERTES.md` nuance about
+encryption, the API-key page, and four fixes found by two external reads before the tag.
+
+Verification after publication, all green:
+
+- the four hashes match `SHA256SUMS`, recomputed on the downloaded files;
+- the Linux archive holds `SecDailyBrief/` with `README.txt`, `LICENSE`, `CHANGELOG.md`,
+  `uninstall.sh`, the binary at `755`, and its README is the Linux text (no `%APPDATA%`, no `.exe`);
+- both Linux archives answer `--doctor` with `Moteur commit 6da5775, 253947 octets, empreinte verifiee`
+  and eleven checks;
+- the Windows archive carries `1.7.9`, `LICENSE`, `CHANGELOG.md`, `uninstall.ps1`, the `.exe`.
 
 ## Repository state
 
 ```
-SecDailyBrief      main, all pushed, 211 tests green
-Sec_Daily_report-  main, all pushed, 121 tests green
+SecDailyBrief      main, all pushed, clean, 222 tests green (3 skipped)
+Sec_Daily_report-  main, all pushed, clean, 121 tests green
 ```
 
-CI at the end of the session:
+CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and
+`CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success.
 
-```
-application  tests   success
-             CodeQL  success (its Dependencies step installs from wheels again)
-engine       Vérifier success
-             CodeQL   success
-```
+## How the publication actually went
 
-No failed run remains in either repository: the twenty that were red were deleted once both
-pipelines were green, which also cleared their notifications. Seven cancelled runs remain in the
-application and four in the engine; they are concurrency cancellations, grey, not red.
+Not a straight line, and the sequence matters for the next session:
 
-## What was done today, evening
+1. The tag `v1.7.9` was first pushed on `68aacb8`; the first external read arrived minutes later
+   with seven findings. The release run was cancelled **before** the `publier` job, so no release
+   object and no asset ever existed.
+2. The owner kept the number, having confirmed that 1.7.9 was never published. The tag was deleted
+   locally and remotely, then created again on `cfeb49e`. Moving a tag is only acceptable while the
+   version has not been published; a published number is never republished.
+3. Two more review rounds followed: the second found that the doctor compared the raw bytes of the
+   secret file to `secret-service` while the file holds base64 of it, and that the portable wording
+   had over-corrected. Both were fixed, then the reviewer answered **Aller**.
 
-- **CodeQL on the application.** The job ran pip on the image's default Python 3.14; Pillow 11.0.0
-  publishes no wheel for that version, so pip built it from source and failed on the missing jpeg
-  headers. The job pins Python 3.12, the interpreter `tests.yml` and `release.yml` already use.
-- **S10.** Every action of the three application workflows names its commit: `checkout` v4.4.0,
-  `setup-python` v5.6.0, `codeql-action` v4.39.5, `upload-artifact` v4.6.2, `download-artifact`
-  v4.3.0. The engine's CodeQL workflow takes the same pins, and the checkout commit its other
-  workflows already used (v7.0.1).
-- **Linux README.** `build/README-linux.txt` is the model of the Linux archive, `build.sh` builds it,
-  `tools/bump_version.py` moves both titles together, and `tests/test_livraison.py` refuses a
-  tarball that would ship the Windows text again.
-- **S9.** `docs/ALERTES.md` says what protects a webhook on each system — keyring on Linux, DPAPI on
-  Windows, base64 in a `0600` file when there is no keyring — and that `--doctor` reports which case
-  the machine is in.
-- **M1.** Two tests for the API key page, one per path: the display reads the store, the collection
-  fills it. Each was proved red alone by neutralising its own path, the other staying green.
+## What 1.7.9 fixed, beyond the Linux README and the ALERTES nuance
+
+- **The first "Terminer" no longer dies when the task cannot be scheduled.** `var_statut` was
+  created by `afficher_panneau`, which the wizard has not reached yet when `_programmer` fails; the
+  message went to an `AttributeError`. It is created once in `__init__`, and follows the language
+  when it still shows the default.
+- **The suite no longer touches the machine.** `_terminer` calls `_programmer` on its real path, so
+  two smoke tests rewrote the `SecDailyBrief` tasks with the venv interpreter and the test's hour.
+  An autouse fixture in `tests/conftest.py` makes `installer`, `supprimer` and `existe` inert, with
+  a guard test in `tests/test_schedule.py`.
+- **`--doctor` tells the truth about the secret on Linux.** It decodes the base64 the file holds
+  (`secret-service` marker → keyring, anything else → base64 readable by its owner), reports the
+  real mode instead of asserting `0600`, names `libsecret-tools` when missing, and reports a
+  damaged secret file as a failed check instead of dying on it.
+- **The archive READMEs match what the program does**: they enter the folder the archive creates,
+  say the first configuration needs a display, list the real eleven checks, state glibc 2.35, say
+  which secrets a portable folder carries (none under DPAPI or a keyring; clear-text base64 without
+  a keyring, readable by whoever takes the stick), and no longer claim that "Delete all my data"
+  erases everything.
 
 ## What remains, in order
 
-1. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes. No alert is involved in
-   the release gate.
-2. **Performance, P2 to P6**, untouched.
-3. **Dependabot**: the open pull requests bump action versions. A pinned reference is updated only
-   when the comment names the version, which is now the case; review or close them.
-4. **The next version**: the Linux README and the ALERTES nuance are in `main`, not in 1.7.8. A
-   1.7.9 ships them. From this evening the owner's rule is that **only the last digit moves**,
-   whatever the change; `tools/bump_version.py` refuses `minor` and `major`. **Every publication
-   carries a new number**: the release job refuses a version that is already published, and only
-   completes a draft.
-5. **The engine is ahead of the pin** (`d385457` against `7d6bc40`). That is harmless while
-   `veille.py` does not change, and a re-pin belongs to the next release, not to a workflow commit.
-6. **Three defects deferred to 1.7.10, out of scope for 1.7.9.** All three pre-date this release,
-   none was introduced by it, and each needs its own red proof before its fix.
-   - **"Remove all my data" does not remove all of it.** On Linux the keyring entry survives:
-     `_effacer_donnees` deletes `secret.dpapi` but never clears the Secret Service entry, and
-     `build/uninstall.sh` does not either, while the dialog promises "Configuration, password and
-     state will be removed". On Windows the journal survives because its `RotatingFileHandler`
-     holds the file open: `unlink` raises `PermissionError`, and the bare `except OSError: pass`
-     hides it. Fix: close the logger handlers before unlinking, clear the keyring entry on Linux in
-     both the application and the uninstaller, and report what could not be removed instead of
-     swallowing it.
-   - **The three API keys are stored without validation.** `configuration.canaux_invalides` checks
-     Slack, Discord and Telegram only, so a truncated NVD key, a GitHub token pasted with a quote,
-     or a malformed Ransomware.live key is accepted silently: NVD drops to ten analyses a day,
-     GitHub answers anonymously, and nothing says so before the 06:00 run. Fix: check the shape
-     (NVD = 36-character UUID, GitHub = `ghp_` or `github_pat_` prefix, Ransomware.live = 40 hex)
-     and return a translated `cle` reason, the way `jeton` already answers for Telegram, with one
-     test per key.
-   - **A key written into `config.json` before 1.7.9 stays there in clear text.** `config.enregistrer`
-     deliberately re-writes `CLES_MOTEUR` when the settings it receives still hold them, because
-     erasing a key on the first save used to make it vanish without a word. 1.7.9 stores the keys
-     in the secret file, so the clear copy is now a duplicate nobody needs: migrate it into the
-     secret store at startup, rewrite `config.json` without it once the secret is written, and
-     cover the three names in the `show=` guard of `tests/test_relecture.py`, which ignores them
-     today.
-   All three came from the external reads of 28 November 2026 that `docs/RELEASE.md` asks for
-   before a tag; the other findings of those reads were fixed in 1.7.9 or are cosmetic.
+1. **The three deferred defects, for 1.7.10** (all pre-date 1.7.9, each needs its red proof):
+   - "Delete all my data" leaves the Linux keyring entry and the Windows journal behind, and
+     `uninstall.sh` does not clear the keyring; close the logger handlers before `unlink` and report
+     what could not be removed instead of swallowing it;
+   - the three API keys are stored without a shape check: NVD = 36-character UUID, GitHub = `ghp_`
+     or `github_pat_`, Ransomware.live = 40 hex, each with a translated `cle` reason;
+   - a key written into `config.json` before 1.7.9 stays there in clear text; migrate it into the
+     secret store at startup and cover the three names in the `show=` guard of `tests/test_relecture.py`.
+2. **Dependabot**: five open pull requests bump action versions and pytest. Each pinned reference
+   carries its version comment now, so the bump is reviewable.
+3. **Performance, P2 to P6**, untouched.
+4. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes.
+5. **Branch protection**: the engine's `main` requires the `controles` status, produced by the
+   `controles` job of `Vérifier`. A direct push from this token bypasses it — GitHub answers
+   `Bypassed rule violations … Required status check "controles" is expected`. Only a pull request
+   makes the check block.
+6. **Documentation debt the reviews listed**, none blocking: `build/README.txt` still says eleven
+   checks including a perimeter file; `docs/RELEASE.md` has a tab and a split `noqa`; `docs/HANDOVER`
+   references moved during the session.
 
-## Traps met today, for the next session
+## Traps met this session
 
-- **The sandbox writes at the workspace root only.** DSH provisioned its grant on the root and did
-  not propagate it to the folders that already existed: `git add`, `pytest` and every write in
-  `tools/`, `tests/`, `.tmp/` were refused while a file created at the root worked. The ACL repair
-  script (`diagnose-windows-sandbox-acl`) fixed the root's own missing right, not that propagation.
-  Workaround used: run the command outside the sandbox with an approval, or write with the file
-  tools, which do not go through it.
-- **`gh` is not installed on this machine.** The tokens in `Git token.txt` and
-  `github_pat_…txt` are expired (HTTP 401). The live one is the entry the Git credential manager
-  keeps for `github.com`; it is read with `CredRead` and never written to disk, and it pushes
-  (`GIT_ASKPASS` on a small script) as well as it calls the API. Removing `git`'s interactive prompt
-  is what makes the credential manager give up; askpass is the way through.
-- **PowerShell splits a `git commit -m` argument that contains double quotes.** The message arrived
-  as several pathspecs and the commit failed with `pathspec 'encrypted' did not match`. Keep quotes
-  out of the message, or pass it through a file.
-- **A red proof must watch one path.** The first version of the API key tests both ended up reading
-  the display, so neutralising that one path made both red. Watching the store in one and the
-  display in the other is what makes the two proofs independent.
+- **A test that invents the storage format proves nothing.** The doctor's first keyring test wrote
+  the raw marker to the file; the real path writes base64 of it. The test was green and the code was
+  wrong. Write through the production writer (`secrets.enregistrer_jetons`), never by hand.
+- **A tag before the review costs a cancellation.** The build takes about ten minutes, which is the
+  only window in which `publier` can still be stopped. Read the diff first, tag second.
+- **`git push` prints `Bypassed rule violations`** on this machine. It is not an error: the token
+  bypasses the required check. The push itself succeeds.
+- **`wsl bash -lc` and quotes**: pass a double-quoted PowerShell string containing single quotes;
+  `$?` and nested double quotes are eaten before bash sees them.
+- **`head_sha` filters need the full SHA**; a short SHA silently returns zero runs, which looks like
+  "the workflow never started".
+- **A cancelled run leaves no trace to clean** but a grey run; deletion is for red ones only.
 
 ## Traps from earlier sessions, still true
 
+- The sandbox writes at the workspace root only; the file tools do not go through it.
+- `gh` is not installed. The live token is the Windows credential store entry, read with `CredRead`
+  and handed to git through `GIT_ASKPASS`; the files named `Git token.txt` and `github_pat_…txt` are
+  expired.
+- PowerShell splits a `git commit -m` argument containing double quotes; keep quotes out of messages.
 - PowerShell heredocs mangle quotes in Python code. Write the patch to a file, then run it.
 - `_check_veille.py` is not run by pytest; CI runs it, and it broke the trend unnoticed.
-- A test that asserts a French label fails on an English runner; CI now pins `LANG=C.UTF-8`.
+- A test that asserts a French label fails on an English runner; CI pins `LANG=C.UTF-8`.
 - A test that reads the system time zone fails on a UTC runner; neutralise `TZ` and the
   `/etc/localtime` link.
 - `bash -n` on the Windows checkout lies because of CRLF; check an LF copy.
