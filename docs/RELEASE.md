@@ -56,6 +56,38 @@ reader: not a linter, a person or an agent who has not written the lines.
 Delegating that read to a fresh agent is worth the two minutes: whoever wrote the line will read
 what they meant, not what is written.
 
+## How we work
+
+Two tracks, chosen before the first line, not after. The trigger is written here so the choice is a
+rule rather than a mood.
+
+**Heavy track**, for a new feature, a behaviour change, or a file never touched before:
+
+1. **Analyse.** Restate the problem in one sentence, name the expected inputs and outputs, and write
+   the edge cases down **as the names of the tests to come**. An edge case that is not named will
+   not be tested: empty payload, null field, missing file, concurrent writer, large input.
+2. **Plan.** One module per responsibility, and the data structures justified. A new dependency is
+   refused unless it replaces code we would otherwise write. A three-line fix does not get a plan.
+3. **Code.** Type hints, targeted exceptions. A broad `except Exception` is allowed **only at a
+   boundary** (global handler, per-source collection, journalling) and must carry a `noqa` with its
+   reason, which `tests/test_relecture.py` enforces. Docstrings in Google form for new public
+   functions only: rewriting the existing ones is churn, not clarity.
+4. **Self-review that can fail.** Break the intent once and watch a test go red. A red proof that
+   stays green accuses the test, not the code. One test, one path, run alone.
+5. **Commit** only when the suite is green and the red has been seen.
+
+**Light track**, for a fix in code already understood: write the red test, fix, verify at once
+(`py_compile` plus the targeted test), commit. No design note. A ritual applied to a typo produces a
+bigger commit and a slower loop, not a safer one.
+
+**Always:**
+
+- **A test never depends on the machine.** Not on its language, its time zone, nor its locale. One
+  of them asserted a French label and took the release down on an English runner. The suite runs
+  under `LANG=C.UTF-8` in CI as well as under the developer's locale.
+- **The three tool rules** from the section below: code never travels through a shell string, an
+  anchor must be unique, verification follows the edit instead of ending the session.
+
 ## Tool discipline
 
 Six failures produced by the tools themselves, not by the code. Each has one rule that removes it.
