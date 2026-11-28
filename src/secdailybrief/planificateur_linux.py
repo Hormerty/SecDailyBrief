@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -124,5 +123,3 @@ def prochaine_execution(nom: str) -> str | None:
     return datetime.fromtimestamp(secondes).isoformat(timespec="seconds")
 
 
-def est_systemd() -> bool:
-    return sys.platform != "win32"
