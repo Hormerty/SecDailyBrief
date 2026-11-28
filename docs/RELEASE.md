@@ -56,6 +56,47 @@ reader: not a linter, a person or an agent who has not written the lines.
 Delegating that read to a fresh agent is worth the two minutes: whoever wrote the line will read
 what they meant, not what is written.
 
+## Tool discipline
+
+Six failures produced by the tools themselves, not by the code. Each has one rule that removes it.
+
+**1. Code never travels through a shell string.** Writing Python inside a PowerShell command mangles
+quotes and backslashes before Python sees them: six corrupted edits in one afternoon. Write the
+patch to a file with the editor, then run the file.
+
+```powershell
+# write .tmp/patch.py first, then:
+.venv\Scripts\python.exe .tmp\patch.py
+```
+
+**2. An anchor must be unique.** `application._terminer()` appears in several tests; a replacement
+aimed at one landed in another and broke the suite. If the editor answers "matched N times", do not
+pick one: make the anchor longer, or include the enclosing `def test_...`.
+
+**3. Verify right after the edit, not at the end.**
+
+```powershell
+.venv\Scripts\python.exe -c "import py_compile; py_compile.compile('src/secdailybrief/app.py', doraise=True)"
+.venv\Scripts\python.exe -m pytest -q -k <the test concerned>
+```
+
+For a shell script, check a **LF copy**: `bash -n` on the Windows checkout reports a syntax error
+that the CI never sees, because the line continuations end in `\r`.
+
+```bash
+wsl bash -c "tr -d '\r' < build/build.sh > /tmp/b.sh && bash -n /tmp/b.sh"
+```
+
+**4. A red proof that stays green means the test is wrong.** Two paths that both feed the same
+assertion hide each other: removing one leaves the other doing the work. One test, one path, run
+alone with `-k`. If the defect comes back and the test stays green, the test proves nothing.
+
+**5. Small verified commits beat one big one.** A session that runs out of room must be able to stop
+on a green state and a written handover, not mid-edit.
+
+**6. These rules belong in the repository.** A conversation is not a checklist: the next session
+rediscovers the same traps otherwise.
+
 ## A test must fail when the intent breaks
 
 A test that asserts the value the code currently produces protects the code, including its defects.
