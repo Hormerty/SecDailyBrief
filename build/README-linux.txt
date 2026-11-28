@@ -81,9 +81,14 @@ The archive whose name contains "portable" contains a file named "portable.flag"
 it is there, the data lives in a "data" folder next to the executable rather than in your
 home directory: the program and your settings travel together on a USB stick.
 
-The secrets do not travel with it. The secret file is bound to the account that wrote it —
-DPAPI on Windows, the desktop keyring on Linux — so the mail password, the webhook addresses
-and the API keys have to be entered again on the machine that will use the stick.
+The secrets follow other rules. On Windows the system encrypts the secret file with DPAPI, and
+on Linux with a desktop keyring the file holds only a marker: in both cases it is bound to the
+account that wrote it, and the password, webhook addresses and API keys must be entered again on
+the machine that will use the stick.
+
+On Linux without a keyring there is nothing to bind it to. The file then holds base64 of the
+clear text, it travels with the folder, and anyone who picks up the stick can read it: treat it
+as a password in its own right, and run `--doctor` on the machine that receives it.
 
 Deleting "portable.flag" is enough to return to the normal mode: the existing data, however,
 stays where it was written.

@@ -35,8 +35,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
   archive creates before `./SecDailyBrief`; the first configuration needs a display, and a server
   without a graphical session cannot be configured from the package alone; the eleven diagnostic
   checks are ten plus the systemd session on Linux; the glibc sentence states 2.35 instead of
-  pointing at release notes that never mention it. Portable mode no longer pretends to carry the
-  secrets, and "Delete all my data" no longer claims to erase everything.
+  pointing at release notes that never mention it. Portable mode says which secrets travel: none
+  under DPAPI or a keyring, and clear-text base64 when Linux has no keyring, with the warning
+  that goes with it. "Delete all my data" no longer claims to erase everything, and `--doctor`
+  reports a damaged secret file instead of dying on it.
 - **The Linux archive explains Linux.** It still carried the Windows README: `%APPDATA%`, a
   `.exe`, a scheduled task, an antivirus section. It has its own text now, with
   `~/.local/share/SecDailyBrief`, the systemd user timer, `uninstall.sh` and the `--doctor`
