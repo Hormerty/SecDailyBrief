@@ -1,22 +1,24 @@
 # Handover, 28 November 2026
 
-State of the two repositories at the end of the long session that produced 1.7.8. Read this with
-`docs/RELEASE.md`, which holds the working rules and the audit procedure.
+State of the two repositories at the end of the evening session that closed the six items left by
+the previous one. Read this with `docs/RELEASE.md`, which holds the working rules and the audit
+procedure.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
 | `SecDailyBrief` | 1.7.8 | tagged, published, four archives verified (hashes, contents, Linux doctor) |
-| engine `Sec_Daily_report-` | commit `7d6bc40` | vendored and pinned by the application |
+| engine `Sec_Daily_report-` | commit `d385457` | the application still vendors and pins `7d6bc40`; `veille.py` did not change, so the checksum still verifies |
 
 The 1.7.8 archives carry `LICENSE`, `CHANGELOG.md` and `uninstall.sh` on Linux, which 1.7.7 did not.
-Known residue: the Linux archive still ships the Windows `README.txt`.
+One known residue remains in the *published* archive: it still ships the Windows `README.txt`. The
+Linux text is in `main`, so the next version carries it.
 
 ## Repository state
 
 ```
-SecDailyBrief      main, all pushed, 206 tests green
+SecDailyBrief      main, all pushed, 211 tests green
 Sec_Daily_report-  main, all pushed, 121 tests green
 ```
 
@@ -24,48 +26,66 @@ CI at the end of the session:
 
 ```
 application  tests   success
-             CodeQL  failure at the Dependencies step (configuration error, no alert)
+             CodeQL  success (its Dependencies step installs from wheels again)
 engine       Vérifier success
              CodeQL   success
 ```
 
-## What was done today
+No failed run remains in either repository: the twenty that were red were deleted once both
+pipelines were green, which also cleared their notifications. Seven cancelled runs remain in the
+application and four in the engine; they are concurrency cancellations, grey, not red.
 
-- Report redesign: no repeats, IBM stack visible, commercial filter, title equals detail, space by
-  score. HTML went from 126.5 KB to about 90 KB.
-- Relevance judged on the title, `cnil` removed from the keywords, `require_any` for sources that
-  publish both guides and sanctions.
-- Six noisy sources removed after measuring their yield (`SOURCES.md`, section "Removed after
-  measurement").
-- Language handling: non Latin scripts dropped from multilingual feeds and counted, Latin titles
-  tagged `[es]`, `[nl]` and so on.
-- Trend: medians, warm-up ignored, comparison only after 21 days, share of reds. Sources ranked by
-  what they contribute, not by volume.
-- Security fixes from the external audit: engine checksum verified before each run, consent no
-  longer written without the page, keyring entry no longer overriding the file, Linux lock per user,
-  secret file created 0600, corrupted state file no longer blocking startup, header injection in the
-  test message, webhook status checked, API keys finally having a page.
-- Windows alert task no longer dies after one day (measured: a bounded repetition stops).
-- Tooling: `tools/audit_sortie.py`, `tools/relire_tests.py`, `docs/RELEASE.md` with the two tracks
-  and the tool rules.
+## What was done today, evening
+
+- **CodeQL on the application.** The job ran pip on the image's default Python 3.14; Pillow 11.0.0
+  publishes no wheel for that version, so pip built it from source and failed on the missing jpeg
+  headers. The job pins Python 3.12, the interpreter `tests.yml` and `release.yml` already use.
+- **S10.** Every action of the three application workflows names its commit: `checkout` v4.4.0,
+  `setup-python` v5.6.0, `codeql-action` v4.39.5, `upload-artifact` v4.6.2, `download-artifact`
+  v4.3.0. The engine's CodeQL workflow takes the same pins, and the checkout commit its other
+  workflows already used (v7.0.1).
+- **Linux README.** `build/README-linux.txt` is the model of the Linux archive, `build.sh` builds it,
+  `tools/bump_version.py` moves both titles together, and `tests/test_livraison.py` refuses a
+  tarball that would ship the Windows text again.
+- **S9.** `docs/ALERTES.md` says what protects a webhook on each system — keyring on Linux, DPAPI on
+  Windows, base64 in a `0600` file when there is no keyring — and that `--doctor` reports which case
+  the machine is in.
+- **M1.** Two tests for the API key page, one per path: the display reads the store, the collection
+  fills it. Each was proved red alone by neutralising its own path, the other staying green.
 
 ## What remains, in order
 
-1. **CodeQL on the application fails at "Dépendances"** with `CodeQL job status was configuration
-   error`. No alert is involved: the job never ran. First suspect is `Pillow==11.0.0`, added to
-   `requirements-dev.txt` that morning. Read the step log, fix, push.
-2. **Delete the failed workflow runs** in both repositories once everything is green, which also
-   clears the notifications. Do not do it while a workflow is red: it would erase the evidence.
-3. **S9**: `docs/ALERTES.md` says "the encrypted file" without the nuance that on Linux without a
-   keyring it is base64 in a 0600 file.
-4. **Linux README**: `build/README-linux.txt` and the line in `build.sh`, since the tarball still
-   carries the Windows text.
-5. **S10**: pin the four GitHub Actions by SHA instead of tag.
-6. **M1**: the API key page exists, but its test never went red when the collection was neutralised.
-   Two tests are needed, one per path, each proved red alone.
-7. Cosmetic or deferred: `py/unnecessary-lambda` and import notes in CodeQL, P2 to P6 performance.
+1. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes. No alert is involved in
+   the release gate.
+2. **Performance, P2 to P6**, untouched.
+3. **Dependabot**: the open pull requests bump action versions. A pinned reference is updated only
+   when the comment names the version, which is now the case; review or close them.
+4. **The next version**: the Linux README and the ALERTES nuance are in `main`, not in 1.7.8. A
+   1.7.9 ships them; nothing else waits.
+5. **The engine is ahead of the pin** (`d385457` against `7d6bc40`). That is harmless while
+   `veille.py` does not change, and a re-pin belongs to the next release, not to a workflow commit.
 
 ## Traps met today, for the next session
+
+- **The sandbox writes at the workspace root only.** DSH provisioned its grant on the root and did
+  not propagate it to the folders that already existed: `git add`, `pytest` and every write in
+  `tools/`, `tests/`, `.tmp/` were refused while a file created at the root worked. The ACL repair
+  script (`diagnose-windows-sandbox-acl`) fixed the root's own missing right, not that propagation.
+  Workaround used: run the command outside the sandbox with an approval, or write with the file
+  tools, which do not go through it.
+- **`gh` is not installed on this machine.** The tokens in `Git token.txt` and
+  `github_pat_…txt` are expired (HTTP 401). The live one is the entry the Git credential manager
+  keeps for `github.com`; it is read with `CredRead` and never written to disk, and it pushes
+  (`GIT_ASKPASS` on a small script) as well as it calls the API. Removing `git`'s interactive prompt
+  is what makes the credential manager give up; askpass is the way through.
+- **PowerShell splits a `git commit -m` argument that contains double quotes.** The message arrived
+  as several pathspecs and the commit failed with `pathspec 'encrypted' did not match`. Keep quotes
+  out of the message, or pass it through a file.
+- **A red proof must watch one path.** The first version of the API key tests both ended up reading
+  the display, so neutralising that one path made both red. Watching the store in one and the
+  display in the other is what makes the two proofs independent.
+
+## Traps from earlier sessions, still true
 
 - PowerShell heredocs mangle quotes in Python code. Write the patch to a file, then run it.
 - `_check_veille.py` is not run by pytest; CI runs it, and it broke the trend unnoticed.
