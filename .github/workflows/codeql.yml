@@ -30,6 +30,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # L'image ubuntu-latest livre un Python 3.14 par defaut ; Pillow 11.0.0 n'a pas de roue
+      # pour cette version et pip tente alors de la compiler, ce qui echoue faute d'en-tetes
+      # jpeg. L'analyse doit tourner dans l'interpreteur que l'application embarque : 3.12,
+      # comme tests.yml et release.yml.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - uses: github/codeql-action/init@v4
         with:
           languages: python
