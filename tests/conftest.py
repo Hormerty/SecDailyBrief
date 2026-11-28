@@ -12,3 +12,20 @@ import pytest
 def profil_isole(tmp_path, monkeypatch):
     """Chaque test travaille dans son propre dossier de données."""
     monkeypatch.setenv("SECDailyBrief_DATA", str(tmp_path / "profil"))
+
+
+@pytest.fixture(autouse=True)
+def planificateur_inerte(monkeypatch):
+    """Aucun test n'installe, ne retire ni n'interroge une vraie tâche planifiée.
+
+    `_terminer` appelle `_programmer` sur le chemin réel de l'assistant. Sans ce garde, une
+    suite lancée sur un poste réécrivait les tâches « SecDailyBrief » et « SecDailyBrief-Alerte »
+    avec l'interpréteur du venv et l'heure écrite dans le test : la machine qui exécute les
+    tests cessait d'être celle de son propriétaire. Un test qui veut observer l'installation
+    remplace lui-même `schedule.installer`, et c'est alors explicite.
+    """
+    from secdailybrief import schedule
+
+    monkeypatch.setattr(schedule, "installer", lambda *a, **k: None)
+    monkeypatch.setattr(schedule, "supprimer", lambda *a, **k: None)
+    monkeypatch.setattr(schedule, "existe", lambda *a, **k: False)

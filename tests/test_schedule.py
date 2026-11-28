@@ -156,3 +156,12 @@ def test_la_tache_quotidienne_garde_sa_fenetre_de_reprise():
     assert "<CalendarTrigger>" in xml
     assert "<Duration>" in xml                # la fenêtre de reprise de 2 h
     assert "<ScheduleByDay>" in xml           # et le déclenchement quotidien qui la renouvelle
+
+def test_la_suite_ne_pose_aucune_tache_sur_la_machine():
+    """Le garde-fou de conftest : sans lui, la fin de l'assistant installerait une vraie tâche.
+
+    Ce test n'installe rien, il constate que le planificateur est inerte pendant la suite. Si le
+    garde-fou disparaît, schtasks est appelé et le test tombe.
+    """
+    assert schedule.installer("<Task/>") is None
+    assert schedule.existe(schedule.NOM_TACHE) is False
