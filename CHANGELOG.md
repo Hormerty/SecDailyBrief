@@ -6,6 +6,13 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ## 1.7.9, 28 November 2026
 
+### Added
+
+- **The three API keys have their own page.** The NVD, Ransomware.live and GitHub keys were
+  already read by the engine, and nothing let you type them: they are fields on the planning
+  page now, stored in the same protected file as the mail password, and shown back when you
+  return to the page.
+
 ### Changed
 
 - The engine is re-pinned to `6da5775`. Its only difference from `7d6bc40` in `veille.py` is
@@ -14,6 +21,19 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Fixed
 
+- **The first "Terminer" no longer dies when the task cannot be scheduled.** On a Linux machine
+  without a systemd user bus, scheduling fails after the settings are written; the failure
+  message was written to a status line that only the panel created, so the wizard ended on an
+  `AttributeError` and said nothing. The message appears, and the panel then shows it.
+- **`--doctor` now says which protection the secret has on Linux.** It used to print "keyring or
+  a `0600` file, whichever applies", which answers neither case. It reads the secret file: a
+  `secret-service` marker means the desktop keyring holds it, anything else means base64 in a
+  file readable by its owner and root, and it says so, naming `libsecret-tools` when the
+  package that would provide a keyring is missing.
+- **The Linux README's instructions match the archive.** It now says to enter the folder the
+  archive creates before `./SecDailyBrief`, that the first configuration needs a display, and
+  that the eleven diagnostic checks are ten plus the systemd session on Linux; the glibc
+  sentence states 2.35 instead of pointing at release notes that never mention it.
 - **The Linux archive explains Linux.** It still carried the Windows README: `%APPDATA%`, a
   `.exe`, a scheduled task, an antivirus section. It has its own text now, with
   `~/.local/share/SecDailyBrief`, the systemd user timer, `uninstall.sh` and the `--doctor`

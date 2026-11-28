@@ -16,12 +16,14 @@ stops.
 GETTING STARTED
 ---------------
 
-1. Unpack the archive where you like, then start the program from a terminal:
+1. Unpack the archive where you like, enter the folder it creates, then start the program
+   from a terminal:
 
+      tar -xzf SecDailyBrief-*-linux-x86_64.tar.gz
+      cd SecDailyBrief
       ./SecDailyBrief
 
-   A file manager needs the executable bit first: the archive does not always keep it, so
-   `chmod +x SecDailyBrief` once is enough.
+   The archive keeps the executable bit, so there is nothing to chmod.
 
 2. The wizard asks for the language, then your sending address.
 
@@ -35,8 +37,14 @@ GETTING STARTED
    It runs while you are logged in; on a machine that should send without you,
    `loginctl enable-linger "$USER"` keeps the timer alive after logout.
 
-The window needs a session with a display. Without one, the same work is available from the
-command line:
+The window needs a session with a display, and so does the first configuration: the wizard is
+what writes the settings, the secret file and the systemd timer. Run it once on the desktop, or
+through `ssh -X` from a machine that has one. A headless server can also be prepared elsewhere:
+the wizard writes the data folder described below, and that folder can be copied to the server
+unchanged.
+
+Once the configuration exists, the same work is available from the command line, with or without
+a display:
 
       ./SecDailyBrief --run        run the brief and send it
       ./SecDailyBrief --preview    write the report without sending it
@@ -51,7 +59,7 @@ In ~/.local/share/SecDailyBrief, or in $XDG_DATA_HOME/SecDailyBrief when that va
 
    config.json       your settings (addresses, time, time zone)
    perimetre.json    the countries and products you watch
-   secret.dpapi      the password and the webhook addresses
+   secret.dpapi      the mail password, the webhook addresses and the API keys
    journal.log       the log of every run
    historique.json   the latest runs, summarised (seven days on screen)
    seen.json, stats.db, ...   the engine's state
@@ -63,7 +71,8 @@ a server, a container, a session that has none - there is nothing to encrypt wit
 then holds base64, not ciphertext, and its only protection is that you alone can read it
 (mode 0600), and root. `--doctor` says which of the two you have.
 
-The "Delete all my data" button in the panel erases the whole set with one click.
+The "Delete all my data" button in the panel erases the settings and the run state the program
+wrote, and removes the scheduled timers.
 
 
 PORTABLE MODE
@@ -87,10 +96,10 @@ that hold your data and the command that erases them. You can then delete this f
 IF SOMETHING GOES WRONG
 -----------------------
 
-The "Diagnostic" button in the panel, or `--doctor` in a terminal, produces a report: eleven
-checks (engine, dependencies, TLS certificates, data folder, settings, password, time zone,
-network, SMTP, scheduled task, perimeter file). Paste it into your support request; it saves
-a lot of back and forth.
+The "Diagnostic" button in the panel, or `--doctor` in a terminal, produces a report: ten
+checks (engine, engine import, TLS certificates, data folder, settings, password, time zone,
+network, SMTP, scheduled task), plus an eleventh on Linux for the systemd session. Paste it
+into your support request; it saves a lot of back and forth.
 
 The full log can also be read in the panel, through the "Log" button, or in journal.log.
 
@@ -98,10 +107,11 @@ The full log can also be read in the panel, through the "Log" button, or in jour
 IF THE PROGRAM REFUSES TO START
 -------------------------------
 
-The release notes give the oldest glibc this binary accepts, because a binary built on a
-newer system refuses to run on an older one. If the message names a GLIBC_2.x version, your
-distribution is older than that: use a newer one, or run the program from a virtual
-environment where the sources are available.
+The binary is built against glibc 2.35 (Ubuntu 22.04), the oldest this project supports: a
+binary built on a newer system refuses to run on an older one, so a distribution that ships an
+older glibc cannot run it. If the message names a GLIBC_2.x version, that is the case: use a
+newer distribution, or run the program from a virtual environment where the sources are
+available.
 
 
 LICENCE
