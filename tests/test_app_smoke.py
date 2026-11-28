@@ -737,6 +737,37 @@ def test_les_cles_d_api_sont_saisies_et_rangees_dans_le_magasin(application, mon
     assert ranges.get("github_token") == "jeton-github"
 
 
+def test_un_echec_de_programmation_au_premier_terminer_est_affiche(application, monkeypatch):
+    """Le premier « Terminer » ne doit pas mourir quand la tâche ne peut pas être posée.
+
+    Sur un Linux sans bus systemd, `systemctl --user` échoue après que la configuration a été
+    écrite. L'utilisateur doit lire la raison ; il doit surtout ne pas subir une AttributeError
+    venue d'une ligne d'état que seul le panneau crée. Seul le planificateur est forcé en échec,
+    tout le reste suit le chemin réel de l'assistant.
+    """
+    monkeypatch.setattr(app.configuration, "enregistrer", lambda *a, **k: None)
+    monkeypatch.setattr(app.configuration, "enregistrer_perimetre", lambda *a, **k: None)
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", lambda *a, **k: None)
+    monkeypatch.setattr(application, "page_courriel", lambda: None)
+
+    def refuse(*a, **k):
+        raise OSError("systemctl --user: no bus")
+
+    monkeypatch.setattr(app.schedule, "installer", refuse)
+
+    application.page_planification()
+    application.mot_de_passe = "motdepasse"
+    application.brouillon.update({"consentement": True, "email_user": "a@b.fr",
+                                  "recipient_email": "a@b.fr", "smtp_security": "ssl"})
+    application.var_heure.set("07:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+
+    application._terminer()                       # ne doit pas lever
+
+    assert "OSError" in application.var_statut.get()
+
+
 def test_la_page_des_cles_montre_celles_deja_rangees(application):
     """Chemin de lecture : la page affiche ce que le magasin contient.
 

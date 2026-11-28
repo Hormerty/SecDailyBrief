@@ -135,6 +135,12 @@ class Application:
         # Les « ? » posés à côté des canaux, pour que les tests les retrouvent.
         self.aides_canaux: dict[str, tk.Widget] = {}
         self.taille = int(self.reglages.get("taille_texte") or 10)
+        # La ligne d'état existe dès la construction : un échec de programmation pendant
+        # l'assistant doit pouvoir l'écrire, alors que le panneau n'est pas encore affiché.
+        # Créée dans `afficher_panneau`, elle manquait au premier « Terminer » et l'échec
+        # remontait en AttributeError au lieu du message prévu.
+        self.var_statut = tk.StringVar(master=self.racine,
+                                       value=self.textes["panneau.jamais"])
         self._maj_verifiee = False
         self._perimetre_en_attente = configuration.valider_perimetre(self.perimetre)
         # Les réglages ne sont contrôlés au démarrage que s'il y en a : sur une première
@@ -1029,7 +1035,8 @@ class Application:
         # grand vide gris dans un cadre, ce qui ressemble à un bug d'affichage.
         cadre.pack(fill="x", padx=14, pady=10)
 
-        self.var_statut = tk.StringVar(value=self._texte("panneau.jamais"))
+        # `var_statut` est créée une fois, dans __init__ : la recréer ici effaçait le message
+        # d'un échec de programmation posé par l'assistant juste avant l'affichage du panneau.
         ttk.Label(contenu, textvariable=self.var_statut,
                   font=self._titre(11)).pack(anchor="w", padx=14, pady=(14, 2))
 
