@@ -6,6 +6,8 @@ identifiants SMTP ne doit pas remplir la boîte de quelqu'un.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -112,14 +114,34 @@ def verifier_configuration(reglages: dict) -> Verification:
                         f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}")
 
 
+def _droits_du_fichier(chemin: Path) -> int:
+    """Le mode reel du fichier secret, ou 0 s'il est illisible."""
+    try:
+        return chemin.stat().st_mode & 0o777
+    except OSError:
+        return 0
+
+
+def _texte_fichier_secret(chemin: Path, mode: int) -> str:
+    """La phrase exacte du cas « fichier » : ce qu'il contient, et qui peut le lire."""
+    detail = (f"base64 dans {chemin}, fichier {mode:04o} : non chiffre, "
+              "lisible par ce compte et par root")
+    if mode & 0o077:
+        detail += " ; d'autres comptes peuvent le lire, chmod 600"
+    return detail
+
+
 def verifier_secret(jetons: dict, systeme: str | None = None) -> Verification:
     """Le mot de passe est-il la, et protege par quoi ?
 
     Sous Linux, deux cas tres differents se ressemblent vus du fichier : le trousseau du bureau
-    garde le secret et le fichier ne porte qu'un marqueur `secret-service`, ou il n'y a pas de
-    trousseau et le fichier contient du base64 lisible par son proprietaire. Annoncer « l'un ou
-    l'autre » ne repond a aucune des deux questions, alors que `docs/ALERTES.md` promet que le
-    diagnostic dit dans quel cas la machine se trouve.
+    garde le secret et le fichier ne porte qu'un marqueur, ou il n'y a pas de trousseau et le
+    fichier contient du base64 lisible par son proprietaire. Annoncer « l'un ou l'autre » ne
+    repond a aucune des deux questions, alors que `docs/ALERTES.md` promet que le diagnostic dit
+    dans quel cas la machine se trouve.
+
+    Le fichier porte du base64, marqueur compris (`secrets.enregistrer` encode tout) : comparer
+    les octets bruts au marqueur ne reconnaissait donc jamais le trousseau.
     """
     if not jetons.get("smtp_password"):
         return Verification("Mot de passe", ECHEC, "aucun mot de passe enregistre")
@@ -129,17 +151,25 @@ def verifier_secret(jetons: dict, systeme: str | None = None) -> Verification:
     chemin = paths.chemin_secret()
     try:
         brut = chemin.read_bytes()
-    except OSError:
-        brut = b""
-    if brut == b"secret-service":
+    except OSError as exc:
+        return Verification("Mot de passe", AVERTISSEMENT,
+                            f"fichier secret illisible : {exc}")
+    try:
+        contenu = base64.b64decode(brut, validate=True)
+    except (binascii.Error, ValueError):
+        return Verification("Mot de passe", AVERTISSEMENT,
+                            f"{chemin} n'est pas du base64 : fichier abime, a ressaisir")
+    if contenu == b"secret-service":
         return Verification(
             "Mot de passe", OK,
             "dans le trousseau du bureau (Secret Service), le fichier ne garde qu'un marqueur")
-    detail = (f"base64 dans {chemin}, fichier 0600 : non chiffre, "
-              "lisible par ce compte et par root")
+    mode = _droits_du_fichier(chemin)
+    detail = _texte_fichier_secret(chemin, mode)
     if shutil.which("secret-tool") is None:
         detail += " ; secret-tool absent, installer libsecret-tools pour le trousseau"
-    return Verification("Mot de passe", OK, detail)
+    # Un fichier lisible par d'autres est un avertissement, pas un echec : il protege encore
+    # par ses droits tant qu'ils sont ceux du proprietaire.
+    return Verification("Mot de passe", AVERTISSEMENT if mode & 0o077 else OK, detail)
 
 
 def verifier_fuseau(reglages: dict) -> Verification:

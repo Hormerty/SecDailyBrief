@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from secdailybrief import doctor
 from secdailybrief.doctor import AVERTISSEMENT, OK
@@ -79,9 +80,15 @@ def test_secret_absent_signale():
 
 
 def test_secret_dans_le_trousseau_est_annonce(tmp_path, monkeypatch):
-    """Le diagnostic doit dire lequel des deux cas Linux est le sien, pas les deux à la fois."""
+    """Le fichier d'un secret gardé au trousseau ne porte qu'un marqueur, et il est en base64.
+
+    Le test écrit par le chemin réel (`secrets.enregistrer_jetons`) : un fichier fabriqué à la
+    main avec le marqueur brut ne ressemble à rien de ce qui existe sur disque, et resterait vert
+    même si le diagnostic ne reconnaissait jamais le trousseau.
+    """
     chemin = tmp_path / "secret.dpapi"
-    chemin.write_bytes(b"secret-service")
+    monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: b"secret-service")
+    doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
     monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
 
     verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
@@ -93,7 +100,8 @@ def test_secret_dans_le_trousseau_est_annonce(tmp_path, monkeypatch):
 def test_secret_sans_trousseau_est_annonce_non_chiffre(tmp_path, monkeypatch):
     """Sans trousseau le fichier ne protège que par ses droits : le dire, ne pas le taire."""
     chemin = tmp_path / "secret.dpapi"
-    chemin.write_bytes(b"c2VjcmV0")           # base64 de clair, pas le marqueur
+    monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: texte.encode("utf-8"))
+    doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
     monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
     monkeypatch.setattr(doctor.shutil, "which", lambda nom: None)
 
@@ -102,6 +110,14 @@ def test_secret_sans_trousseau_est_annonce_non_chiffre(tmp_path, monkeypatch):
     assert "base64" in verification.detail
     assert "non chiffre" in verification.detail
     assert "libsecret-tools" in verification.detail
+
+
+def test_un_fichier_secret_lisible_par_d_autres_est_signale():
+    """Le diagnostic ne doit pas affirmer 0600 quand le fichier ne l'est pas."""
+    relache = doctor._texte_fichier_secret(Path("/tmp/secret.dpapi"), 0o644)
+    assert "0644" in relache
+    assert "chmod 600" in relache
+    assert "chmod 600" not in doctor._texte_fichier_secret(Path("/tmp/secret.dpapi"), 0o600)
 
 
 def test_fuseau_inconnu_signale():
