@@ -38,13 +38,12 @@ GETTING STARTED
    `loginctl enable-linger "$USER"` keeps the timer alive after logout.
 
 The window needs a session with a display, and so does the first configuration: the wizard is
-what writes the settings, the secret file and the systemd timer. Run it once on the desktop, or
-through `ssh -X` from a machine that has one. A headless server can also be prepared elsewhere:
-the wizard writes the data folder described below, and that folder can be copied to the server
-unchanged.
+what writes the settings, the secret file and the systemd timer. Run it once from the desktop,
+or through `ssh -X` from a machine that has one; a server that never has a graphical session
+cannot be configured from this package alone.
 
-Once the configuration exists, the same work is available from the command line, with or without
-a display:
+Once the configuration exists, the four commands below work with or without a display, over
+ssh included:
 
       ./SecDailyBrief --run        run the brief and send it
       ./SecDailyBrief --preview    write the report without sending it
@@ -81,6 +80,10 @@ PORTABLE MODE
 The archive whose name contains "portable" contains a file named "portable.flag". As long as
 it is there, the data lives in a "data" folder next to the executable rather than in your
 home directory: the program and your settings travel together on a USB stick.
+
+The secrets do not travel with it. The secret file is bound to the account that wrote it —
+DPAPI on Windows, the desktop keyring on Linux — so the mail password, the webhook addresses
+and the API keys have to be entered again on the machine that will use the stick.
 
 Deleting "portable.flag" is enough to return to the normal mode: the existing data, however,
 stays where it was written.

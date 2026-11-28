@@ -44,7 +44,7 @@ In %APPDATA%\SecDailyBrief:
    seen.json, stats.db, ...   the engine's state
 
 None of these files holds a password in clear text. The "Delete all my data" button in the
-panel erases the whole set with one click.
+panel erases the settings and the run state the program wrote, and removes the scheduled task.
 
 The "History" button shows the last seven days: date, mode, status, duration.
 
@@ -55,6 +55,10 @@ PORTABLE MODE
 The archive whose name contains "portable" contains a file named "portable.flag". As long as
 it is there, the data lives in a "data" folder next to the executable rather than in your
 Windows profile: the program and your settings travel together on a USB stick.
+
+The secrets do not travel with it. The secret file is bound to the account that wrote it —
+DPAPI on Windows, the desktop keyring on Linux — so the mail password, the webhook addresses
+and the API keys have to be entered again on the machine that will use the stick.
 
 Deleting "portable.flag" is enough to return to the normal mode: the existing data, however,
 stays where it was written.

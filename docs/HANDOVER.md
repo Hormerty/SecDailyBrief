@@ -67,8 +67,8 @@ application and four in the engine; they are concurrency cancellations, grey, no
    completes a draft.
 5. **The engine is ahead of the pin** (`d385457` against `7d6bc40`). That is harmless while
    `veille.py` does not change, and a re-pin belongs to the next release, not to a workflow commit.
-6. **Two defects deferred to 1.7.10, out of scope for 1.7.9.** Both pre-date this release, neither
-   was introduced by it, and each needs its own red proof before its fix.
+6. **Three defects deferred to 1.7.10, out of scope for 1.7.9.** All three pre-date this release,
+   none was introduced by it, and each needs its own red proof before its fix.
    - **"Remove all my data" does not remove all of it.** On Linux the keyring entry survives:
      `_effacer_donnees` deletes `secret.dpapi` but never clears the Secret Service entry, and
      `build/uninstall.sh` does not either, while the dialog promises "Configuration, password and
@@ -84,8 +84,15 @@ application and four in the engine; they are concurrency cancellations, grey, no
      (NVD = 36-character UUID, GitHub = `ghp_` or `github_pat_` prefix, Ransomware.live = 40 hex)
      and return a translated `cle` reason, the way `jeton` already answers for Telegram, with one
      test per key.
-   Both came from the external read of 28 November 2026 that `docs/RELEASE.md` asks for before a
-   tag; the other findings of that read were fixed in 1.7.9 or are cosmetic.
+   - **A key written into `config.json` before 1.7.9 stays there in clear text.** `config.enregistrer`
+     deliberately re-writes `CLES_MOTEUR` when the settings it receives still hold them, because
+     erasing a key on the first save used to make it vanish without a word. 1.7.9 stores the keys
+     in the secret file, so the clear copy is now a duplicate nobody needs: migrate it into the
+     secret store at startup, rewrite `config.json` without it once the secret is written, and
+     cover the three names in the `show=` guard of `tests/test_relecture.py`, which ignores them
+     today.
+   All three came from the external reads of 28 November 2026 that `docs/RELEASE.md` asks for
+   before a tag; the other findings of those reads were fixed in 1.7.9 or are cosmetic.
 
 ## Traps met today, for the next session
 

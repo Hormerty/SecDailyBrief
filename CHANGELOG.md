@@ -26,14 +26,17 @@ Changes accumulate here between two versions. When one is cut, this section beco
   message was written to a status line that only the panel created, so the wizard ended on an
   `AttributeError` and said nothing. The message appears, and the panel then shows it.
 - **`--doctor` now says which protection the secret has on Linux.** It used to print "keyring or
-  a `0600` file, whichever applies", which answers neither case. It reads the secret file: a
-  `secret-service` marker means the desktop keyring holds it, anything else means base64 in a
-  file readable by its owner and root, and it says so, naming `libsecret-tools` when the
-  package that would provide a keyring is missing.
-- **The Linux README's instructions match the archive.** It now says to enter the folder the
-  archive creates before `./SecDailyBrief`, that the first configuration needs a display, and
-  that the eleven diagnostic checks are ten plus the systemd session on Linux; the glibc
-  sentence states 2.35 instead of pointing at release notes that never mention it.
+  a `0600` file, whichever applies", which answers neither case. It decodes the base64 the file
+  actually holds: the `secret-service` marker means the desktop keyring keeps the secret,
+  anything else means base64 readable by its owner and root. It reports the file's real mode
+  rather than assuming `0600`, names `libsecret-tools` when the package that would provide a
+  keyring is missing, and warns when other accounts can read the file.
+- **The archive READMEs match what the program does.** The instructions enter the folder the
+  archive creates before `./SecDailyBrief`; the first configuration needs a display, and a server
+  without a graphical session cannot be configured from the package alone; the eleven diagnostic
+  checks are ten plus the systemd session on Linux; the glibc sentence states 2.35 instead of
+  pointing at release notes that never mention it. Portable mode no longer pretends to carry the
+  secrets, and "Delete all my data" no longer claims to erase everything.
 - **The Linux archive explains Linux.** It still carried the Windows README: `%APPDATA%`, a
   `.exe`, a scheduled task, an antivirus section. It has its own text now, with
   `~/.local/share/SecDailyBrief`, the systemd user timer, `uninstall.sh` and the `--doctor`
