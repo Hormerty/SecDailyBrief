@@ -141,6 +141,10 @@ between two tags, and nobody has to reconstruct what happened.
 owner says otherwise. `minor` and `major` still parse, so a mistaken call gets the rule
 explained, but both are refused.
 
+**Every publication carries a new number.** A version already published is never republished,
+not even after a moved tag: the release job refuses it, and the only re-run it accepts is the
+one that completes a draft, which has not been published yet.
+
 ```powershell
 .venv\Scripts\python.exe tools\bump_version.py patch --dry-run
 .venv\Scripts\python.exe tools\bump_version.py patch

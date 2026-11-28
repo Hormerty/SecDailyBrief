@@ -197,5 +197,7 @@ gh run watch                      # linux, windows, publier
 gh release view vX.Y.Z --json assets
 ```
 
-The release turns into a draft when a tag is moved after publication. If that happens,
-`gh release edit vX.Y.Z --draft=false` and republish with `upload --clobber`.
+A version is published once. If a tag is moved after publication, the release turns into a
+draft; do not republish that number: bump with `tools/bump_version.py patch`, tag the next
+number, and delete the stale draft (`gh release delete vX.Y.Z --yes`). The release job refuses
+a version that is already published; it only completes a draft.

@@ -133,12 +133,19 @@ jobs:
           titre="SecDailyBrief ${GITHUB_REF_NAME#v}"
           prerelease=()
           case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
-          # Rejouable : un tag deplace doit pouvoir republier par-dessus la version existante.
-          # `gh release create` seul echouait avec « release already exists ».
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          # Chaque publication porte un numero nouveau : une version deja publiee n'est jamais
+          # republiee, pas meme apres un tag deplace. Un brouillon n'a pas encore ete publie :
+          # le terminer reste la meme publication, et c'est la seule reprise autorisee.
+          etat=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' 2>/dev/null || true)
+          if [ "$etat" = "false" ]; then
+            echo "La version ${GITHUB_REF_NAME#v} est deja publiee." >&2
+            echo "Une nouvelle publication demande un numero nouveau :" >&2
+            echo "  python tools/bump_version.py patch" >&2
+            exit 1
+          fi
+          if [ "$etat" = "true" ]; then
             gh release upload "$GITHUB_REF_NAME" ./*.zip ./*.tar.gz ./SHA256SUMS --clobber
-            # Supprimer un tag transforme sa version en brouillon : sans cette ligne, elle
-            # restait invisible sur la page des versions apres un tag deplace.
+            # Un tag deplace transforme sa version en brouillon : la ligne la rend visible.
             gh release edit "$GITHUB_REF_NAME" --draft=false
           else
             gh release create "$GITHUB_REF_NAME" --title "$titre" --generate-notes "${prerelease[@]}" \
