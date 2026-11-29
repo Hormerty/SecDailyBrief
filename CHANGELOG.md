@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.11, 29 November 2026
+
 ### Fixed
 
 - **"Delete all my data" refuses while a run is in progress.** The button was never disabled and
