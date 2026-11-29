@@ -79,6 +79,10 @@ def dechiffrer(chiffre: bytes) -> str:
         kernel32.LocalFree(sortie.pbData)
 
 
+def oublier_secret() -> None:
+    """Rien à retirer : DPAPI ne garde le secret que dans le fichier, déjà supprimé."""
+
+
 @contextlib.contextmanager
 def verrou_instance(nom: str = NOM_PAR_DEFAUT):
     """Mutex nommé dans l'espace `Local\\` : partagé entre sessions d'un même utilisateur.

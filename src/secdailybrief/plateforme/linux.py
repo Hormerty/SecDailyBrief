@@ -75,6 +75,17 @@ def dechiffrer(chiffre: bytes) -> str:
     return chiffre.decode("utf-8")
 
 
+def oublier_secret() -> None:
+    """Retire le secret du trousseau, s'il y est.
+
+    Sans cela, « supprimer toutes mes données » effaçait le fichier et laissait le mot de
+    passe dans le trousseau, où il restait lisible par la session ouverte.
+    """
+    if not TROUSSEAU_DISPONIBLE:
+        return
+    _secret_tool("clear", *_cle())
+
+
 @contextlib.contextmanager
 def verrou_instance(nom: str = "SecDailyBrief"):
     """Verrou de fichier : `flock` le relâche à la mort du processus, même tué.

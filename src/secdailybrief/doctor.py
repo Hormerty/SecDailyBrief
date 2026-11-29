@@ -114,17 +114,20 @@ def verifier_configuration(reglages: dict) -> Verification:
                         f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}")
 
 
-def _droits_du_fichier(chemin: Path) -> int:
-    """Le mode reel du fichier secret, ou 0 s'il est illisible."""
+def _droits_du_fichier(chemin: Path) -> int | None:
+    """Le mode réel du fichier secret, ou None quand `stat` échoue."""
     try:
         return chemin.stat().st_mode & 0o777
     except OSError:
-        return 0
+        return None
 
 
-def _texte_fichier_secret(chemin: Path, mode: int) -> str:
+def _texte_fichier_secret(chemin: Path, mode: int | None) -> str:
     """La phrase exacte du cas « fichier » : ce qu'il contient, et qui peut le lire."""
-    detail = (f"base64 dans {chemin}, fichier {mode:04o} : non chiffre, "
+    if mode is None:
+        return (f"base64 dans {chemin}, droits illisibles : non chiffré, "
+                "lisible par ce compte et par root")
+    detail = (f"base64 dans {chemin}, fichier {mode:04o} : non chiffré, "
               "lisible par ce compte et par root")
     if mode & 0o077:
         detail += " ; d'autres comptes peuvent le lire, chmod 600"
@@ -133,20 +136,20 @@ def _texte_fichier_secret(chemin: Path, mode: int) -> str:
 
 def verifier_secret(jetons: dict, systeme: str | None = None,
                     erreur: Exception | None = None) -> Verification:
-    """Le mot de passe est-il la, et protege par quoi ?
+    """Le mot de passe est-il là, et protégé par quoi ?
 
-    Sous Linux, deux cas tres differents se ressemblent vus du fichier : le trousseau du bureau
+    Sous Linux, deux cas très différents se ressemblent vus du fichier : le trousseau du bureau
     garde le secret et le fichier ne porte qu'un marqueur, ou il n'y a pas de trousseau et le
-    fichier contient du base64 lisible par son proprietaire. Annoncer « l'un ou l'autre » ne
-    repond a aucune des deux questions, alors que `docs/ALERTES.md` promet que le diagnostic dit
+    fichier contient du base64 lisible par son propriétaire. Annoncer « l'un ou l'autre » ne
+    répond à aucune des deux questions, alors que `docs/ALERTES.md` promet que le diagnostic dit
     dans quel cas la machine se trouve.
 
     Le fichier porte du base64, marqueur compris (`secrets.enregistrer` encode tout) : comparer
     les octets bruts au marqueur ne reconnaissait donc jamais le trousseau.
     """
     if erreur is not None:
-        # Le chargement a deja echoue : le dire ici plutot que de conclure « aucun mot de passe »,
-        # qui enverrait l'utilisateur ressaisir un secret dont le fichier est seulement abime.
+        # Le chargement a déjà échoué : le dire ici plutôt que de conclure « aucun mot de passe »,
+        # qui enverrait l'utilisateur ressaisir un secret dont le fichier est seulement abîmé.
         return Verification("Mot de passe", ECHEC, f"fichier secret illisible : {erreur}")
     if not jetons.get("smtp_password"):
         return Verification("Mot de passe", ECHEC, "aucun mot de passe enregistre")
@@ -172,9 +175,11 @@ def verifier_secret(jetons: dict, systeme: str | None = None,
     detail = _texte_fichier_secret(chemin, mode)
     if shutil.which("secret-tool") is None:
         detail += " ; secret-tool absent, installer libsecret-tools pour le trousseau"
-    # Un fichier lisible par d'autres est un avertissement, pas un echec : il protege encore
-    # par ses droits tant qu'ils sont ceux du proprietaire.
-    return Verification("Mot de passe", AVERTISSEMENT if mode & 0o077 else OK, detail)
+    # Un fichier lisible par d'autres, ou dont les droits ne se lisent pas, est un
+    # avertissement : la protection par les droits n'est alors pas démontrée.
+    if mode is None or mode & 0o077:
+        return Verification("Mot de passe", AVERTISSEMENT, detail)
+    return Verification("Mot de passe", OK, detail)
 
 
 def verifier_fuseau(reglages: dict) -> Verification:

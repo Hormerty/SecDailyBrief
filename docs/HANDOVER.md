@@ -68,10 +68,9 @@ Not a straight line, and the sequence matters for the next session:
 
 ## What remains, in order
 
-1. **The three deferred defects, for 1.7.10** (all pre-date 1.7.9, each needs its red proof):
-   - "Delete all my data" leaves the Linux keyring entry and the Windows journal behind, and
-     `uninstall.sh` does not clear the keyring; close the logger handlers before `unlink` and report
-     what could not be removed instead of swallowing it;
+1. **The deferred defects for 1.7.10** (all pre-date 1.7.9, each needs its red proof):
+   - `uninstall.sh` does not clear the Linux keyring entry; the panel's "Delete all my data" now
+     does (the journal, the engine caches and the keyring entry were fixed in `main` after 1.7.9);
    - the three API keys are stored without a shape check: NVD = 36-character UUID, GitHub = `ghp_`
      or `github_pat_`, Ransomware.live = 40 hex, each with a translated `cle` reason;
    - a key written into `config.json` before 1.7.9 stays there in clear text; migrate it into the

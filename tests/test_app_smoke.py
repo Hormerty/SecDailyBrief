@@ -820,3 +820,55 @@ def test_revenir_en_arriere_garde_les_cles_saisies(application):
 
     assert application.jetons.get("nvd_api_key") == "cle-saisie-nvd"
     assert application.jetons.get("github_token") == "jeton-saisi-github"
+
+
+def test_effacer_donnees_ferme_le_journal_avant_de_le_supprimer(application, monkeypatch):
+    """Sur Windows, un journal encore ouvert ne se supprime pas : la promesse doit tenir.
+
+    Le gestionnaire de rotation garde le fichier ouvert. Sans fermeture prealable, unlink
+    echoue et « supprimer toutes mes donnees » laissait le journal derriere lui.
+    """
+    journal = paths.chemin_journal()
+    app.logging_setup.journaliser(journal)
+    assert journal.exists()
+
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning",
+                        lambda titre, texte: pytest.fail("rien ne devrait resister : " + texte))
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    try:
+        application._effacer_donnees()
+    finally:
+        app.logging_setup.fermer()
+
+    assert not journal.exists()
+
+
+def test_effacer_donnees_signale_ce_qui_resiste(application, monkeypatch, tmp_path):
+    """Un fichier qui resiste doit etre nomme, pas avale par un « except: pass »."""
+    (tmp_path / "config.json").mkdir()          # unlink echoue sur un dossier
+
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showwarning",
+                        lambda titre, texte: vus.append((titre, texte)))
+
+    application._effacer_donnees()
+
+    assert vus, "l'utilisateur doit savoir ce qui reste"
+    assert "config.json" in vus[0][1]
+
+
+def test_effacer_donnees_retire_aussi_le_secret_du_trousseau(application, monkeypatch):
+    """Le fichier ne porte pas toujours le secret : le trousseau doit etre vide aussi."""
+    appels = []
+    monkeypatch.setattr(app.secrets, "oublier_trousseau", lambda: appels.append(True))
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_donnees()
+
+    assert appels == [True]

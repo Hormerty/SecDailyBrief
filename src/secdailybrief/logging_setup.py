@@ -20,19 +20,29 @@ SAUVEGARDES = 5                # ~10 Mo d'historique, largement de quoi tenir un
 _NIVEAU = re.compile(r"^(INFO|WARNING|WARN|ERROR|CRITICAL|DEBUG)\b")
 
 
+def fermer() -> None:
+    """Ferme les gestionnaires du journal et les détache du logger.
+
+    Sous Windows, un fichier encore ouvert ne se supprime pas : sans cette fermeture,
+    « supprimer toutes mes données » laissait le journal et ses cinq copies derrière lui.
+    """
+    logger = logging.getLogger("secdailybrief")
+    for gestionnaire in list(logger.handlers):
+        try:
+            gestionnaire.close()
+        except Exception:       # noqa: BLE001 - un gestionnaire déjà fermé n'est pas une erreur
+            pass
+    logger.handlers.clear()
+
+
 def journaliser(chemin: Path, niveau: int = logging.INFO) -> logging.Logger:
     """Configure le journal applicatif et renvoie son logger."""
     chemin.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("secdailybrief")
     logger.setLevel(niveau)
-    # clear() sans close() laissait un descripteur ouvert a chaque appel : le journal etait
+    # clear() sans close() laissait un descripteur ouvert à chaque appel : le journal était
     # rouvert des dizaines de fois dans une session.
-    for gestionnaire in list(logger.handlers):
-        try:
-            gestionnaire.close()
-        except Exception:       # noqa: BLE001 - un handler deja ferme n'est pas une erreur
-            pass
-    logger.handlers.clear()
+    fermer()
     gestionnaire = RotatingFileHandler(chemin, maxBytes=TAILLE_MAX,
                                        backupCount=SAUVEGARDES, encoding="utf-8")
     gestionnaire.setFormatter(logging.Formatter(FORMAT, DATE))

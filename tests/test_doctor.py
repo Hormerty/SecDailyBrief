@@ -107,8 +107,9 @@ def test_secret_sans_trousseau_est_annonce_non_chiffre(tmp_path, monkeypatch):
 
     verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
 
+    assert verification.statut == doctor.AVERTISSEMENT
     assert "base64" in verification.detail
-    assert "non chiffre" in verification.detail
+    assert "chmod 600" in verification.detail
     assert "libsecret-tools" in verification.detail
 
 
@@ -247,3 +248,17 @@ def test_la_verification_survit_a_un_systemd_absent():
 
     assert verification.statut == AVERTISSEMENT
     assert "systemctl introuvable" in verification.detail
+
+
+def test_des_droits_illisibles_ne_sont_pas_annonces_ok(tmp_path, monkeypatch):
+    """Un mode qu'on ne peut pas lire n'est pas un mode sur : le dire, ne pas conclure OK."""
+    chemin = tmp_path / "secret.dpapi"
+    monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: texte.encode("utf-8"))
+    doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+    monkeypatch.setattr(doctor, "_droits_du_fichier", lambda chemin: None)
+
+    verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "droits" in verification.detail

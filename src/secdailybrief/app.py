@@ -824,10 +824,7 @@ class Application:
              "telegram": self.var_telegram_on.get()},
             {"slack": self.var_slack.get(), "discord": self.var_discord.get(),
              "telegram": self.var_telegram_token.get(),
-             "telegram_chat": self.var_telegram_chat.get(),
-            "nvd_api_key": self.var_nvd.get().strip(),
-            "ransomware_api_key": self.var_ransomware.get().strip(),
-            "github_token": self.var_github.get().strip()},
+             "telegram_chat": self.var_telegram_chat.get()},
         )
         if raison is None:
             return None
@@ -1451,23 +1448,39 @@ class Application:
         # Le journal tourne : RotatingFileHandler en garde cinq copies, qui survivaient a
         # l effacement. Une remise a zero qui laisse 10 Mo de traces n en est pas une.
         sauvegardes = [journal.with_name(f"{journal.name}.{n}") for n in range(1, 6)]
+        # Les gestionnaires tiennent le journal ouvert : sous Windows, un fichier encore
+        # ouvert ne se supprime pas. Les fermer est ce qui rend la promesse vraie.
+        logging_setup.fermer()
+        restants: list[str] = []
         for chemin in (paths.chemin_config(), paths.chemin_secret(),
                        configuration.chemin_perimetre(self.dossier), journal,
                        paths.chemin_etat("historique.json"), paths.chemin_etat("seen.json"),
                        paths.chemin_etat("stats.db"), paths.chemin_etat("alertes_envoyees.json"),
+                       paths.chemin_etat("kev_cache.json"),
+                       paths.chemin_etat("ssvc_cache.json"),
+                       paths.chemin_etat("metasploit_cache.json"),
                        self.dossier / "preview.html", self.dossier / "rapport.html",
                        *sauvegardes):
             try:
                 Path(chemin).unlink(missing_ok=True)
             except OSError:
-                pass
+                restants.append(str(chemin))
         # Les deux taches : la quotidienne et celle des alertes immediates, qui continuait de
         # tourner toutes les trois heures sur une configuration effacee.
         for nom in (schedule.NOM_TACHE, schedule.NOM_TACHE_ALERTE):
             try:
                 schedule.supprimer(nom)
-            except Exception:                   # noqa: BLE001 - pas de tâche : rien à retirer
-                pass
+            except Exception:              # noqa: BLE001 - on rapporte, on ne masque pas
+                restants.append(nom)
+        # Le secret peut vivre dans le trousseau du systeme, hors du fichier : sans ce retrait,
+        # « supprimer mes donnees » laissait le mot de passe derriere lui.
+        try:
+            secrets.oublier_trousseau()
+        except Exception as exc:           # noqa: BLE001 - on rapporte, on ne masque pas
+            restants.append(f"trousseau : {exc}")
+        if restants:
+            messagebox.showwarning(self._texte("panneau.effacer.reste"),
+                                   "\n".join(restants))
         self.racine.destroy()
 
 

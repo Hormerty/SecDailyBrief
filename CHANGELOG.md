@@ -4,6 +4,16 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **"Delete all my data" now removes the password it promised to remove.** On Linux the secret
+  can live in the desktop keyring, and only the file was deleted: the entry stayed. It is cleared
+  now; the log handlers are closed before their files are unlinked (Windows kept the journal),
+  the engine's caches go with the rest, and whatever resists is named to the user instead of
+  being swallowed by an `except OSError: pass`.
+- **The diagnostic no longer calls an unreadable secret file OK.** When its mode cannot be read,
+  it reports a warning with the reason instead of printing `0000` next to a green check.
+
 ## 1.7.9, 28 November 2026
 
 ### Added

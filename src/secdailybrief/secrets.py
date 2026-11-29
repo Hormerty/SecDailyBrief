@@ -62,6 +62,15 @@ def effacer(chemin: Path) -> None:
     chemin.unlink(missing_ok=True)
 
 
+def oublier_trousseau() -> None:
+    """Retire le secret du trousseau du système, quand il y est.
+
+    Le mot de passe peut vivre dans le trousseau et non dans le fichier : effacer le fichier
+    ne suffit alors pas à tenir la promesse de « supprimer toutes mes données ».
+    """
+    plateforme.oublier_secret()
+
+
 def enregistrer_jetons(chemin: Path, jetons: dict[str, str]) -> None:
     """Chiffre tous les secrets ensemble : un mot de passe SMTP, des clés d'API, un webhook.
 
