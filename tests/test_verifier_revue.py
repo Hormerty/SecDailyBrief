@@ -152,3 +152,13 @@ def test_un_tag_hors_de_main_est_refuse(tmp_path):
     soucis = _module().verifier("v1.0.1", depot)
 
     assert any("pas sur main" in souci for souci in soucis)
+
+
+def test_un_tag_leger_est_refuse(tmp_path):
+    """`git tag vX` sans `-a` ne porte aucune annotation : rien à lire, donc rien à publier."""
+    depot = _sur_main(_depot(tmp_path))
+    subprocess.run(["git", "tag", "v1.0.2"], cwd=depot, check=True, capture_output=True)
+
+    soucis = _module().verifier("v1.0.2", depot)
+
+    assert any("léger" in souci for souci in soucis)

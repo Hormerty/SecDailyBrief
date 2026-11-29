@@ -44,6 +44,7 @@ jobs:
 
       - name: La relecture couvre-t-elle ce tag
         run: |
+          git fetch --force --no-tags origin "+refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           git fetch --no-tags origin main:refs/remotes/origin/main
           python tools/verifier_revue.py --tag "$GITHUB_REF_NAME"
 

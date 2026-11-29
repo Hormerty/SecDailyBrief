@@ -80,6 +80,11 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
     if subprocess.run(["git", "-C", str(depot), "rev-parse", "--verify", "--quiet", tag],
                       capture_output=True, check=False).returncode != 0:
         return [f"tag {tag} introuvable dans ce dépôt"]
+    # Un tag léger ne porte aucune annotation : c'est le cas d'un `git tag vX` sans `-a`, et
+    # celui d'une copie qui n'a récupéré que le commit. Le workflow récupère explicitement
+    # l'objet du tag avant d'appeler ce script ; s'il manque ici, il n'y a rien à lire.
+    if _git(depot, "cat-file", "-t", tag) != "tag":
+        return [f"tag {tag} léger : aucune annotation de relecture"]
     commit = _git(depot, "rev-parse", f"{tag}^{{}}")
     arbre = _git(depot, "rev-parse", f"{commit}^{{tree}}")
     date_commit = datetime.fromisoformat(_git(depot, "show", "-s", "--format=%cI", commit))
