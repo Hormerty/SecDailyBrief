@@ -33,12 +33,14 @@ Sec_Daily_report-  main, all pushed, clean, 121 tests green
 CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and
 `CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success.
 
-**Since the tag**, `main` carries two commits that belong to 1.7.10, not to the published archive:
+**Since the tag**, `main` carries commits that belong to 1.7.10, not to the published archive:
 `577e3c2` makes "Delete all my data" clear the keyring entry, close the log handlers before
 unlinking (Windows kept the journal), remove the engine caches and name what resists;
 `fcb4376` makes its new doctor test independent of the platform, because the Linux job rightly
-answered `OK` where the test expected a warning. The tag `v1.7.9` and its five assets are untouched,
-and the version in the code is still 1.7.9 until the next release bumps it.
+answered `OK` where the test expected a warning; the uninstaller now asks `secret-tool` to forget
+the same entry, and two tests pin the warning for a world-readable secret file. The tag `v1.7.9`
+and its five assets are untouched, and the version in the code is still 1.7.9 until the next
+release bumps it.
 
 ## How the publication actually went
 
@@ -76,9 +78,7 @@ Not a straight line, and the sequence matters for the next session:
 
 ## What remains, in order
 
-1. **The deferred defects for 1.7.10** (all pre-date 1.7.9, each needs its red proof):
-   - `uninstall.sh` does not clear the Linux keyring entry; the panel's "Delete all my data" now
-     does (the journal, the engine caches and the keyring entry were fixed in `main` after 1.7.9);
+1. **The deferred defects for 1.7.10** (both pre-date 1.7.9, each needs its red proof):
    - the three API keys are stored without a shape check: NVD = 36-character UUID, GitHub = `ghp_`
      or `github_pat_`, Ransomware.live = 40 hex, each with a translated `cle` reason;
    - a key written into `config.json` before 1.7.9 stays there in clear text; migrate it into the

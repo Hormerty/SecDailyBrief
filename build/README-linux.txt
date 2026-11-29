@@ -97,8 +97,9 @@ stays where it was written.
 UNINSTALLING
 ------------
 
-Run ./uninstall.sh. It disables and removes the systemd units, then prints the two folders
-that hold your data and the command that erases them. You can then delete this folder.
+Run ./uninstall.sh. It disables and removes the systemd units, clears the keyring entry when
+your password lives in the desktop keyring, then prints the two folders that hold your data and
+the command that erases them. You can then delete this folder.
 
 
 IF SOMETHING GOES WRONG

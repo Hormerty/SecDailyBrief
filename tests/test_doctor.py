@@ -121,6 +121,40 @@ def test_un_fichier_secret_lisible_par_d_autres_est_signale():
     assert "chmod 600" not in doctor._texte_fichier_secret(Path("/tmp/secret.dpapi"), 0o600)
 
 
+def test_un_fichier_lisible_par_d_autres_rend_un_avertissement(tmp_path, monkeypatch):
+    """Le mode 0644 n'est pas une panne, mais ce n'est pas un « ok » : le statut doit le dire.
+
+    Le mode est injecté : sans cela, le test dépendrait du système de fichiers du runner, où
+    le magasin écrit 0600 sous Linux et où Windows ignore les droits.
+    """
+    chemin = tmp_path / "secret.dpapi"
+    monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: texte.encode("utf-8"))
+    doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+    monkeypatch.setattr(doctor, "_droits_du_fichier", lambda chemin: 0o644)
+
+    verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "0644" in verification.detail
+    assert "chmod 600" in verification.detail
+
+
+def test_un_fichier_en_0600_n_est_pas_un_avertissement(tmp_path, monkeypatch):
+    """L'autre moitié du chemin : un fichier correct reste « ok », sans conseil de chmod."""
+    chemin = tmp_path / "secret.dpapi"
+    monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: texte.encode("utf-8"))
+    doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
+    monkeypatch.setattr(doctor.paths, "chemin_secret", lambda: chemin)
+    monkeypatch.setattr(doctor, "_droits_du_fichier", lambda chemin: 0o600)
+
+    verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
+
+    assert verification.statut == doctor.OK
+    assert "0600" in verification.detail
+    assert "chmod" not in verification.detail
+
+
 def test_collecter_survit_a_un_fichier_secret_abime(tmp_path, monkeypatch):
     """On lance le diagnostic quand quelque chose va mal : un fichier abîmé ne doit pas le tuer.
 

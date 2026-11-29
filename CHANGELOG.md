@@ -13,6 +13,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
   being swallowed by an `except OSError: pass`.
 - **The diagnostic no longer calls an unreadable secret file OK.** When its mode cannot be read,
   it reports a warning with the reason instead of printing `0000` next to a green check.
+- **The uninstaller clears the keyring too.** `uninstall.sh` removed the systemd units and pointed
+  at the data folders, but a password kept in the desktop keyring stayed behind. It now asks
+  `secret-tool` to forget the entry, with the same attributes the application used, and the
+  archive README says so.
 
 ## 1.7.9, 28 November 2026
 

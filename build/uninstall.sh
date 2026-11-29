@@ -26,6 +26,20 @@ for dossier in "$CONFIG" "$DOSSIER_DONNEES"; do
     fi
 done
 
+echo "== Trousseau du système =="
+# Le mot de passe peut vivre dans le trousseau du bureau et non dans un fichier : supprimer les
+# dossiers ne le retire pas. Mêmes attributs que plateforme/linux.py (service + compte), et le
+# secret ne passe jamais par la ligne de commande.
+if command -v secret-tool >/dev/null 2>&1; then
+    if secret-tool clear service "$NOM" account "${USER:-$(id -un)}" 2>/dev/null; then
+        echo "  entrée du trousseau retirée (service $NOM)"
+    else
+        echo "  aucune entrée de trousseau à retirer"
+    fi
+else
+    echo "  secret-tool absent : aucun trousseau à vider"
+fi
+
 echo
 echo "Pour tout effacer, y compris ces deux dossiers :"
 echo "  rm -rf \"$CONFIG\" \"$DOSSIER_DONNEES\""
