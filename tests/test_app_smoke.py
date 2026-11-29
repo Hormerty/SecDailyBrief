@@ -10,6 +10,7 @@ init.tcl ») n'a rien à voir avec l'installation.
 """
 from __future__ import annotations
 
+import json
 import tkinter as tk
 
 import pytest
@@ -725,16 +726,92 @@ def test_les_cles_d_api_sont_saisies_et_rangees_dans_le_magasin(application, mon
     application.mot_de_passe = "motdepasse"
     application.brouillon.update({"consentement": True, "email_user": "a@b.fr",
                                 "recipient_email": "a@b.fr", "smtp_security": "ssl"})
-    application.var_nvd.set("cle-nvd")
-    application.var_github.set("jeton-github")
+    application.var_nvd.set("3f1c2a9e-1b2c-4d5e-8f90-1234567890ab")
+    application.var_github.set("ghp_" + "a" * 36)
     application.var_heure.set("07:00")
     application.var_fenetre.set("27")
     application.var_fuseau.set("Europe/Brussels")
 
     application._terminer()
 
-    assert ranges.get("nvd_api_key") == "cle-nvd"
-    assert ranges.get("github_token") == "jeton-github"
+    assert ranges.get("nvd_api_key") == "3f1c2a9e-1b2c-4d5e-8f90-1234567890ab"
+    assert ranges.get("github_token") == "ghp_" + "a" * 36
+
+
+def test_une_cle_d_api_mal_formee_bloque_l_enregistrement(application, monkeypatch):
+    """Une clé qui ne peut pas en être une doit être refusée au moment où on la saisit."""
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showerror",
+                        lambda titre, texte: vus.append(texte))
+    monkeypatch.setattr(app.configuration, "enregistrer",
+                        lambda *a, **k: pytest.fail("rien ne doit être enregistré"))
+    monkeypatch.setattr(app.configuration, "enregistrer_perimetre", lambda *a, **k: None)
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", lambda *a, **k: None)
+    monkeypatch.setattr(application, "page_courriel", lambda: None)
+
+    application.page_planification()
+    application.mot_de_passe = "motdepasse"
+    application.brouillon.update({"consentement": True, "email_user": "a@b.fr",
+                                  "recipient_email": "a@b.fr", "smtp_security": "ssl"})
+    application.var_nvd.set("pas-un-uuid")
+    application.var_heure.set("07:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+
+    application._terminer()
+
+    assert vus, "l'utilisateur doit savoir quelle clé est refusée"
+    assert "NVD" in vus[0]
+
+
+def test_les_cles_en_clair_de_config_json_migrent_au_demarrage(racine, tmp_path, monkeypatch):
+    """Une clé écrite dans config.json avant 1.7.9 ne doit pas y rester en clair.
+
+    `config.enregistrer` réécrit exprès les clés du moteur quand les réglages les portent : sans
+    migration, un utilisateur qui avait édité `config.json` gardait une copie lisible de sa clé
+    à côté de celle du magasin.
+    """
+    monkeypatch.setenv(paths.VARIABLE_DONNEES, str(tmp_path))
+    dossier = paths.s_assurer_dossier()
+    cle = "3f1c2a9e-1b2c-4d5e-8f90-1234567890ab"
+    (dossier / "config.json").write_text(
+        json.dumps({"timezone": "Europe/Brussels", "nvd_api_key": cle}), encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "showinfo", lambda *a, **k: "ok")
+    monkeypatch.setattr(app.messagebox, "showerror", lambda *a, **k: "ok")
+
+    instance = app.Application(racine, dossier)
+    try:
+        enregistre = json.loads((dossier / "config.json").read_text(encoding="utf-8"))
+        assert "nvd_api_key" not in enregistre
+        assert secrets.charger_jetons(paths.chemin_secret()).get("nvd_api_key") == cle
+        assert instance.jetons.get("nvd_api_key") == cle
+    finally:
+        instance.corps.destroy()
+        instance.pied.destroy()
+
+
+def test_une_migration_ratee_laisse_la_cle_dans_config_json(racine, tmp_path, monkeypatch):
+    """Sans magasin disponible, mieux vaut une clé lisible qu'une clé perdue."""
+    monkeypatch.setenv(paths.VARIABLE_DONNEES, str(tmp_path))
+    dossier = paths.s_assurer_dossier()
+    cle = "3f1c2a9e-1b2c-4d5e-8f90-1234567890ab"
+    (dossier / "config.json").write_text(
+        json.dumps({"timezone": "Europe/Brussels", "nvd_api_key": cle}), encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "showinfo", lambda *a, **k: "ok")
+    monkeypatch.setattr(app.messagebox, "showerror", lambda *a, **k: "ok")
+
+    def refuse(*a, **k):
+        raise OSError("magasin indisponible")
+
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", refuse)
+
+    instance = app.Application(racine, dossier)
+    try:
+        enregistre = json.loads((dossier / "config.json").read_text(encoding="utf-8"))
+        assert enregistre.get("nvd_api_key") == cle
+    finally:
+        instance.corps.destroy()
+        instance.pied.destroy()
 
 
 def test_un_echec_de_programmation_au_premier_terminer_est_affiche(application, monkeypatch):
@@ -786,6 +863,31 @@ def test_un_message_d_echec_survit_au_changement_de_langue(application):
     application._basculer_langue(autre)
 
     assert application.var_statut.get() == message
+
+
+def test_les_cles_d_api_sont_masquees_a_l_ecran(application):
+    """Un champ de clé lisible à l'écran est un secret montré à qui regarde.
+
+    Le garde mécanique de `test_relecture` lit les lignes qui nomment le secret ; ces trois
+    champs-là sont construits dans une boucle, avec `textvariable=variable`, donc il ne les voit
+    pas. Ce test interroge les widgets réels : chaque champ de clé doit porter un masque.
+    """
+    from tkinter import ttk
+
+    application.page_planification()
+
+    def entrees(widget):
+        for enfant in widget.winfo_children():
+            if isinstance(enfant, ttk.Entry):
+                yield enfant
+            yield from entrees(enfant)
+
+    masques = {str(entree.cget("textvariable")): str(entree.cget("show"))
+               for entree in entrees(application.corps)}
+
+    for variable in (application.var_nvd, application.var_ransomware,
+                     application.var_github):
+        assert masques.get(str(variable)), "champ de clé sans masque"
 
 
 def test_la_page_des_cles_montre_celles_deja_rangees(application):

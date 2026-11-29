@@ -17,6 +17,17 @@ Changes accumulate here between two versions. When one is cut, this section beco
   at the data folders, but a password kept in the desktop keyring stayed behind. It now asks
   `secret-tool` to forget the entry, with the same attributes the application used, and the
   archive README says so.
+- **The three API keys are checked for shape before they are saved.** A truncated NVD key, a
+  GitHub token pasted with its quote, or a value too short to be a key used to be stored anyway:
+  NVD then fell back to ten analyses a month and GitHub answered anonymously, and nothing said so
+  before the 06:00 run. NVD must be a UUID, GitHub a `ghp_`/`github_pat_`/40-hex token, and
+  Ransomware.live a credential-shaped string; an empty field stays valid, since all three are
+  optional.
+- **A key left in `config.json` before 1.7.9 moves into the protected file at startup.** Editing
+  `config.json` by hand was the only way to set these keys, and `config.enregistrer` kept
+  re-writing them there; they are copied into the secret store once, then the settings are
+  rewritten without them. If the store is unavailable the readable copy stays, rather than losing
+  the key.
 
 ## 1.7.9, 28 November 2026
 

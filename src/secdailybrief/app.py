@@ -126,6 +126,9 @@ class Application:
         self.reglages = reglages_initiaux(dossier)
         self.jetons = jetons_surs(paths.chemin_secret())
         self.perimetre = perimetre_sur(dossier)
+        # Une clé écrite à la main dans config.json avant 1.7.9 y resterait en clair : elle part
+        # dans le magasin avant que le reste de l'interface ne lise les réglages.
+        self._migrer_cles_anciennes()
 
         self.langue = self.reglages.get("langue") or i18n.apparier_langue_systeme(
             langue_du_systeme())
@@ -271,6 +274,31 @@ class Application:
         elle est absente du dictionnaire, donc les phrases traversent sans dommage.
         """
         return [self._texte(probleme) for probleme in problemes]
+
+    def _migrer_cles_anciennes(self) -> None:
+        """Range dans le magasin les clés que `config.json` portait en clair avant 1.7.9.
+
+        `config.enregistrer` réécrit exprès les clés du moteur quand les réglages les portent :
+        effacer une clé à la première sauvegarde la faisait disparaître sans un mot. Depuis que
+        la page des clés existe, cette copie n'est plus qu'un doublon lisible ; on l'écrit dans
+        le magasin d'abord, et on ne retire celle du fichier qu'une fois l'écriture réussie.
+        """
+        heritees = {cle: (self.reglages.get(cle) or "").strip()
+                    for cle in configuration.CLES_MOTEUR
+                    if (self.reglages.get(cle) or "").strip()}
+        if not heritees:
+            return
+        jetons = dict(self.jetons)
+        for cle, valeur in heritees.items():
+            jetons.setdefault(cle, valeur)
+        try:
+            secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
+        except Exception:      # noqa: BLE001 - sans magasin, mieux vaut la clé lisible que perdue
+            return
+        self.jetons = jetons
+        for cle in heritees:
+            self.reglages.pop(cle, None)
+        configuration.enregistrer(self.dossier, self.reglages)
 
     def _basculer_langue(self, code: str) -> None:
         # La ligne d'état naît avec la langue de démarrage : sans cette reprise, elle afficherait
@@ -834,6 +862,21 @@ class Application:
             canal = "Telegram"
         return f"{canal} : {self._texte(f'canaux.{raison}')}"
 
+    def _cles_invalides(self) -> str | None:
+        """La première clé d'API qui ne peut pas en être une, nommée, sinon None.
+
+        Le contrôle est fait ici, au moment de l'enregistrement : une clé tronquée ou collée
+        avec ses guillemets ne se verrait qu'au run de 06:00, quand NVD repasse à dix analyses
+        et que GitHub répond en anonyme sans que rien ne le dise.
+        """
+        for libelle, nom, variable in (
+                ("NVD", "nvd_api_key", self.var_nvd),
+                ("Ransomware.live", "ransomware_api_key", self.var_ransomware),
+                ("GitHub", "github_token", self.var_github)):
+            if configuration.cle_api_invalide(nom, variable.get()):
+                return f"{libelle} : {self._texte('canaux.cle')}"
+        return None
+
     def _precedent_planification(self) -> None:
         self._collecter_canaux()
         self.page_stack()
@@ -864,6 +907,10 @@ class Application:
 
         if self._canaux_invalides():
             messagebox.showerror(self._texte("commun.erreur"), self._canaux_invalides())
+            return
+
+        if self._cles_invalides():
+            messagebox.showerror(self._texte("commun.erreur"), self._cles_invalides())
             return
 
         configuration.enregistrer(self.dossier, self.brouillon)

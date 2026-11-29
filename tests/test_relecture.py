@@ -48,7 +48,7 @@ def test_aucun_secret_n_est_journalise():
         for numero, ligne in enumerate(fichier.read_text(encoding="utf-8").splitlines(), 1):
             if not re.search(r"journal\.(info|warning|error|debug|log)\(", ligne):
                 continue
-            if re.search(r"password|token|jeton", ligne, re.I):
+            if re.search(r"password|token|jeton|api_key", ligne, re.I):
                 fautes.append(f"{fichier.name}:{numero} {ligne.strip()[:90]}")
     assert not fautes, "secret potentiellement journalise :\n" + "\n".join(fautes)
 

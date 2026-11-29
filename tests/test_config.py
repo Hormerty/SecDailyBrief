@@ -54,6 +54,31 @@ def test_validation_refuse_une_fenetre_trop_large():
                                                "timezone": "Europe/Brussels"})
 
 
+def test_une_cle_nvd_qui_n_est_pas_un_uuid_est_refusee():
+    """NVD impose un UUID : une clé tronquée ne se voit qu'au run de 06:00, en dix analyses."""
+    assert config.cle_api_invalide("nvd_api_key", "pas-un-uuid") == "cle"
+
+
+def test_un_jeton_github_qui_n_a_pas_la_forme_est_refuse():
+    assert config.cle_api_invalide("github_token", "jeton-github") == "cle"
+
+
+def test_une_cle_ransomware_tronquee_est_refusee():
+    assert config.cle_api_invalide("ransomware_api_key", "abc") == "cle"
+
+
+def test_les_cles_vides_ou_plausibles_sont_acceptees():
+    """Les trois clés sont facultatives : vide n'est pas une faute, et trois formes existent."""
+    assert config.cle_api_invalide("nvd_api_key", "") is None
+    assert config.cle_api_invalide("nvd_api_key",
+                                   "3f1c2a9e-1b2c-4d5e-8f90-1234567890ab") is None
+    assert config.cle_api_invalide("github_token", "ghp_" + "a" * 36) is None
+    assert config.cle_api_invalide("github_token", "github_pat_" + "a" * 40) is None
+    assert config.cle_api_invalide("github_token", "a" * 40) is None
+    assert config.cle_api_invalide("ransomware_api_key", "AbC-123_xyz.456~789") is None
+    assert config.cle_api_invalide("ransomware_api_key", '"guillemet-colle"') == "cle"
+
+
 def test_perimetre_absent_rend_un_dictionnaire_vide(tmp_path):
     assert config.charger_perimetre(tmp_path) == {}
 

@@ -97,6 +97,19 @@ def charger(dossier: Path) -> dict:
 #: les effacer à la première sauvegarde depuis l'interface faisait disparaître une clé sans un mot.
 CLES_MOTEUR = ("nvd_api_key", "ransomware_api_key", "github_token")
 
+#: Formes minimales des clés d'API. Elles sont facultatives ; ce qui est refusé, c'est ce qui ne
+#: peut pas être une clé — guillemets collés avec, espace au milieu, valeur tronquée. Une faute
+#: de frappe ici ne se voit qu'au run de 06:00 : NVD repasse à dix analyses et GitHub répond en
+#: anonyme, sans que rien ne le dise. Ransomware.live ne publie pas de format stable : on n'y
+#: exige qu'une forme de credential, jamais une longueur précise.
+FORMES_CLES = {
+    "nvd_api_key": re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                              r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"),
+    "github_token": re.compile(r"^(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+                               r"|[0-9a-f]{40})$"),
+    "ransomware_api_key": re.compile(r"^[A-Za-z0-9._~+/=-]{16,128}$"),
+}
+
 
 def enregistrer(dossier: Path, config: dict) -> None:
     reglages = {cle: valeur for cle, valeur in config.items() if cle in DEFAUTS}
@@ -239,4 +252,20 @@ def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]) -> str | 
             return "vide"
         if not re.fullmatch(r"@\w+|-\d+|\d+", chat):
             return "chat"
+    return None
+
+
+def cle_api_invalide(nom: str, valeur: str) -> str | None:
+    """None si la cle est vide ou plausible, sinon la raison (« cle »).
+
+    Les trois cles sont facultatives : vide n'est pas une faute. Une valeur non vide doit avoir
+    la forme du service, parce que c'est la seule chose verifiable sans appel reseau — NVD, GitHub
+    et Ransomware.live ne disent qu'a l'usage qu'un jeton est faux, et ce sera au run de 06:00.
+    """
+    valeur = (valeur or "").strip()
+    if not valeur:
+        return None
+    forme = FORMES_CLES.get(nom)
+    if forme is None or forme.fullmatch(valeur) is None:
+        return "cle"
     return None
