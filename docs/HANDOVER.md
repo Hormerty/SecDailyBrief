@@ -25,12 +25,20 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main, all pushed, clean, 222 tests green (3 skipped)
+SecDailyBrief      main, all pushed, clean, 226 tests green on Windows (5 skipped: three fcntl,
+                   two keyring that only run on Linux)
 Sec_Daily_report-  main, all pushed, clean, 121 tests green
 ```
 
 CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and
 `CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success.
+
+**Since the tag**, `main` carries two commits that belong to 1.7.10, not to the published archive:
+`577e3c2` makes "Delete all my data" clear the keyring entry, close the log handlers before
+unlinking (Windows kept the journal), remove the engine caches and name what resists;
+`fcb4376` makes its new doctor test independent of the platform, because the Linux job rightly
+answered `OK` where the test expected a warning. The tag `v1.7.9` and its five assets are untouched,
+and the version in the code is still 1.7.9 until the next release bumps it.
 
 ## How the publication actually went
 
