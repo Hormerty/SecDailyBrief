@@ -5,7 +5,7 @@ pour le poser, parce qu'il vérifie avant d'écrire. Il ne remplace pas la relec
 enregistre le verdict, l'arbre relu et le commit relu, et refuse tout ce qui ne correspond pas
 à `main`.
 
-    python tools/etiqueter.py v1.7.11 --arbre <sha> --relu-sur <sha> --relecteur "agent"
+    python tools/etiqueter.py v1.7.11 --arbre <sha> --relu-sur <sha> --relecteur "agent" --verdict aller
 
 L'arbre est celui que la relecture a lu (`git rev-parse <commit>^{tree}`) ; le commit relu est
 la tête de la branche relue, qui doit rester un ancêtre du commit tagué.

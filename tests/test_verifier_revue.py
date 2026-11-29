@@ -65,7 +65,8 @@ def test_une_relecture_anterieure_au_commit_refuse():
 
 
 def test_une_annotation_valide_passe():
-    assert _module().problemes(ANNOTATION, "abc123", COMMIT) == []
+    maintenant = datetime(2026, 11, 29, 11, 0, tzinfo=timezone.utc)
+    assert _module().problemes(ANNOTATION, "abc123", COMMIT, maintenant=maintenant) == []
 
 
 def _depot(tmp_path: Path) -> Path:
@@ -130,7 +131,7 @@ def test_une_relecture_dans_le_futur_est_refusee(tmp_path):
     """Une horloge fausse ne doit pas fabriquer une relecture qui n'a pas eu lieu."""
     depot = _sur_main(_depot(tmp_path))
     _annoter(depot, "v1.0.0",
-             relu_le=datetime.now(timezone.utc) + __import__("datetime").timedelta(days=1))
+             relu_le=datetime(2026, 11, 30, 9, 0, tzinfo=timezone.utc))
 
     soucis = _module().verifier("v1.0.0", depot)
 

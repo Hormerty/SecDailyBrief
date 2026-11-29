@@ -2,7 +2,7 @@ name: release
 
 # Publier une version ne doit dependre ni d'un poste, ni d'un venv, ni d'un chemin D:\.
 # Un tag pousse suffit : chaque binaire est reconstruit sur son systeme, verifie, puis
-# attache a la version. Le tag doit correspondre a la version du paquet â€” un binaire
+# attache a la version. Le tag doit correspondre a la version du paquet — un binaire
 # annoncant 1.1.0 dans une version 1.2.0 serait indetectable pour qui telecharge.
 #
 # PyInstaller ne compile pas en croise : le binaire Linux ne peut naitre que d'un runner
@@ -88,9 +88,9 @@ jobs:
 
   linux:
     needs: revue
-    # Ubuntu 22.04, volontairement : la version de glibc exigÃ©e par le binaire est celle du
-    # systÃ¨me qui le construit. Construit sur ubuntu-latest (26.04, glibc 2.42), il refusait de
-    # dÃ©marrer sur Debian 13 (2.41) â€” rapportÃ© le 26 novembre 2026 dans l'issue #5.
+    # Ubuntu 22.04, volontairement : la version de glibc exigée par le binaire est celle du
+    # système qui le construit. Construit sur ubuntu-latest (26.04, glibc 2.42), il refusait de
+    # démarrer sur Debian 13 (2.41) — rapporté le 26 novembre 2026 dans l'issue #5.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0

@@ -33,7 +33,7 @@ that the reviewed commit is an ancestor, and that the tag matches the package ve
 
 ```powershell
 git rev-parse HEAD^{tree}             # l'arbre de main ; c'est lui que la relecture nomme
-python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>"
+python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
 git push origin vX.Y.Z
 ```
 
@@ -232,7 +232,7 @@ change (README, section Versioning). Never write the tag by hand: `tools/etiquet
 the review in the annotation, and the workflow refuses a tag without one (see above).
 
 ```powershell
-python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>"
+python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
 git push origin vX.Y.Z
 ```
 
