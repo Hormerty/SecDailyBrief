@@ -25,13 +25,14 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main, three commits ahead of origin, clean, 247 tests green on Windows
+SecDailyBrief      main, six commits ahead of origin, clean, 247 tests green on Windows
                    (6 skipped: three fcntl, two keyring that only run on Linux, one bash script)
-Sec_Daily_report-  main, all pushed, clean, 121 tests green
+Sec_Daily_report-  main, all pushed, clean, 121 tests green, at 9059780
 ```
 
 CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and
-`CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success.
+`CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success. The engine's `9059780`,
+pushed after the tag, is green too (`Vérifier` and `CodeQL`).
 
 **Since the tag**, `main` carries commits that belong to 1.7.10, not to the published archive:
 `577e3c2` makes "Delete all my data" clear the keyring entry, close the log handlers before
@@ -43,9 +44,11 @@ the shape of the three API keys before saving them and moves a key left in `conf
 secret store at startup; and `db04770` closes the remaining findings of the external audit PR #11:
 a bounded wait on the engine with a clean stop, the history read under its write lock, a task
 boundary never in the past, `smtp_port` validated, the hour documented as local time in the wizard
-and the three READMEs, plus two corrupted words repaired in the 1.7.8 changelog. The tag `v1.7.9`
-and its five assets are untouched, and the version in the code is still 1.7.9 until the next
-release bumps it.
+and the three READMEs, plus two corrupted words repaired in the 1.7.8 changelog. Finally
+`c348b5f` re-pins the vendored engine to `9059780`, which adds **CERT Santé**, the French
+health-sector CERT, to the advisory sources — four added lines in `veille.py`, a new checksum,
+and the health angle the engine itself listed as missing. The tag `v1.7.9` and its five assets are
+untouched, and the version in the code is still 1.7.9 until the next release bumps it.
 
 ## How the publication actually went
 
