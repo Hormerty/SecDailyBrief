@@ -19,6 +19,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,6 +34,11 @@ URLS_TEMOIN = (
 )
 DELAI_SONDE = 5
 ESSAIS_SONDE = 2
+#: Un moteur qui ne rend jamais la main ne doit pas figer l'application jusqu'à la fermeture.
+#: Un run complet dure trois à six minutes ; vingt minutes couvrent un réseau lent sans
+#: laisser une fenêtre bloquée une après-midi.
+DELAI_MAX = 20 * 60
+DELAI_GRACE = 10
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 
 _NIVEAUX = {
@@ -197,6 +203,22 @@ def commande_application(mode: str = "run") -> list[str]:
 _TRACEBACK = "Traceback (most recent call last):"
 
 
+def _drainer(flux, lignes: list[str], journal: logging.Logger) -> None:
+    """Lit la sortie du moteur ligne à ligne, la journalise et la garde pour le résultat."""
+    for brut in flux:
+        ligne = _decoder(brut).rstrip("\r\n")
+        if not ligne:
+            continue
+        lignes.append(ligne)
+        # Le moteur préfixe déjà ses lignes d'un niveau : le garder donnerait
+        # « INFO INFO score 4 … ». On le retire, le journal remet le sien.
+        tete, _, reste = ligne.partition(" ")
+        if tete.upper() in _NIVEAUX:
+            journal.log(_NIVEAUX[tete.upper()], "%s", reste.lstrip())
+        else:
+            journal.log(_niveau(ligne), "%s", ligne)
+
+
 def _niveau(ligne: str) -> int:
     """Niveau de la ligne : celui qu'elle annonce, ou ERROR pour une trace Python.
 
@@ -260,20 +282,33 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
 
         lignes: list[str] = []
         assert processus.stdout is not None
-        for brut in processus.stdout:
-            ligne = _decoder(brut).rstrip("\r\n")
-            if not ligne:
-                continue
-            lignes.append(ligne)
-            # Le moteur préfixe déjà ses lignes d'un niveau : le garder donnerait
-            # « INFO INFO score 4 … ». On le retire, le journal remet le sien.
-            tete, _, reste = ligne.partition(" ")
-            if tete.upper() in _NIVEAUX:
-                journal.log(_NIVEAUX[tete.upper()], "%s", reste.lstrip())
-            else:
-                journal.log(_niveau(ligne), "%s", ligne)
-
-        code = processus.wait()
+        # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
+        # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
+        lecteur = threading.Thread(target=_drainer,
+                                   args=(processus.stdout, lignes, journal), daemon=True)
+        lecteur.start()
+        try:
+            code = processus.wait(timeout=DELAI_MAX)
+        except subprocess.TimeoutExpired:
+            # Arrêt propre : on demande la fin, on laisse dix secondes pour que le moteur
+            # referme son état, puis on tue. Sans cette borne, une fenêtre restait désarmée
+            # jusqu'à sa fermeture, et rien ne disait pourquoi.
+            journal.error("Moteur sans reponse apres %d s : arret demande", DELAI_MAX)
+            processus.terminate()
+            try:
+                code = processus.wait(timeout=DELAI_GRACE)
+            except subprocess.TimeoutExpired:
+                processus.kill()
+                code = processus.wait()
+            lecteur.join(timeout=5)
+            duree = time.monotonic() - debut
+            journal.error("Moteur arrete : code=%s, duree=%.1fs, mode=%s", code, duree, mode)
+            try:
+                historique.enregistrer("delai", duree, mode, origine=origine)
+            except OSError as exc:              # disque plein, dossier en lecture seule…
+                journal.warning("Historique non enregistre : %s", exc)
+            return Resultat("delai", code, duree, list(lignes))
+        lecteur.join(timeout=5)
         duree = time.monotonic() - debut
         statut = "ok" if code == 0 else "erreur"
         if code == 0:

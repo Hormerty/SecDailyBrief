@@ -1,4 +1,4 @@
-"""Textes de l'interface, en français et en anglais.
+"""Textes de l'interface, dans les neuf langues livrées.
 
 Neuf langues sont livrées. Une clé absente retombe sur l'anglais plutôt que d'afficher un
 identifiant technique — un utilisateur ne doit jamais voir « wizard.email.label ».
@@ -38,6 +38,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Recevoir à la même adresse",
         "courriel.motdepasse": "Mot de passe d'application",
     "courriel.securite": "Mode de sécurité SMTP",
+    "courriel.port": "Port SMTP",
         "courriel.aide": "Gmail exige un mot de passe d'application, pas votre mot de "
                          "passe habituel. Il n'existe que si la validation en deux étapes "
                          "est activée.",
@@ -69,6 +70,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Jeton GitHub en lecture seule (facultatif)",
         "planif.titre": "Planification",
         "planif.heure": "Heure d'envoi",
+    "planif.heure.aide": "L'heure est celle de cet ordinateur ; le fuseau ci-dessous ne décide que du « jour » du moteur.",
         "planif.fenetre": "Fenêtre de collecte (heures)",
         "planif.fuseau": "Fuseau horaire",
         "planif.fuseau.aide": "La liste propose les plus courants ; toute zone IANA est acceptée.",
@@ -118,6 +120,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "terminé",
         "statut.erreur": "en erreur",
         "statut.reseau": "réseau indisponible",
+    "statut.delai": "délai dépassé",
         "statut.deja_en_cours": "déjà en cours",
         "panneau.reglages": "Réglages",
     "panneau.alertes": "Alertes",
@@ -169,6 +172,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Receive at the same address",
         "courriel.motdepasse": "App password",
     "courriel.securite": "SMTP security mode",
+    "courriel.port": "SMTP port",
         "courriel.aide": "Gmail requires an app password, not your usual one. It only "
                          "exists if two-step verification is enabled.",
         "courriel.lien": "Create an app password",
@@ -199,6 +203,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Read-only GitHub token (optional)",
         "planif.titre": "Schedule",
         "planif.heure": "Sending time",
+    "planif.heure.aide": "The hour is this computer's local time; the time zone below only decides what the engine calls a day.",
         "planif.fenetre": "Collection window (hours)",
         "planif.fuseau": "Time zone",
         "planif.fuseau.aide": "The list offers the common ones; any IANA zone is accepted.",
@@ -248,6 +253,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "completed",
         "statut.erreur": "failed",
         "statut.reseau": "network unavailable",
+    "statut.delai": "timed out",
         "statut.deja_en_cours": "already running",
         "panneau.reglages": "Settings",
     "panneau.alertes": "Alerts",
@@ -298,6 +304,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Ontvangen op hetzelfde adres",
         "courriel.motdepasse": "App-wachtwoord",
     "courriel.securite": "SMTP-beveiligingsmodus",
+    "courriel.port": "SMTP-poort",
         "courriel.aide": "Gmail vereist een app-wachtwoord, niet je gewone wachtwoord. Dat "
                          "bestaat alleen als tweestapsverificatie aanstaat.",
         "courriel.lien": "Een app-wachtwoord aanmaken",
@@ -328,6 +335,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Alleen-lezen GitHub-token (optioneel)",
         "planif.titre": "Planning",
         "planif.heure": "Verzendtijd",
+    "planif.heure.aide": "Het uur is de lokale tijd van deze computer; de tijdzone hieronder bepaalt alleen wat de motor als dag beschouwt.",
         "planif.fenetre": "Verzamelvenster (uren)",
         "planif.fuseau": "Tijdzone",
         "planif.fuseau.aide": "De lijst toont de gangbare zones; elke IANA-zone wordt aanvaard.",
@@ -377,6 +385,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "voltooid",
         "statut.erreur": "mislukt",
         "statut.reseau": "netwerk niet beschikbaar",
+    "statut.delai": "time-out overschreden",
         "statut.deja_en_cours": "al bezig",
         "panneau.reglages": "Instellingen",
     "panneau.alertes": "Meldingen",
@@ -429,6 +438,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "An dieselbe Adresse senden",
         "courriel.motdepasse": "App-Passwort",
     "courriel.securite": "SMTP-Sicherheitsmodus",
+    "courriel.port": "SMTP-Port",
         "courriel.aide": "Gmail verlangt ein App-Passwort, nicht Ihr gewohntes Passwort. Es "
                          "gibt es nur, wenn die Bestätigung in zwei Schritten aktiv ist.",
         "courriel.lien": "App-Passwort erstellen",
@@ -460,6 +470,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "GitHub-Token, nur Lesen (optional)",
         "planif.titre": "Zeitplan",
         "planif.heure": "Sendezeit",
+    "planif.heure.aide": "Die Uhrzeit ist die lokale Zeit dieses Rechners; die Zeitzone unten entscheidet nur, was der Motor als Tag ansieht.",
         "planif.fenetre": "Sammelfenster (Stunden)",
         "planif.fuseau": "Zeitzone",
         "planif.fuseau.aide": "Die Liste zeigt die gängigen; jede IANA-Zone wird akzeptiert.",
@@ -509,6 +520,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "abgeschlossen",
         "statut.erreur": "fehlgeschlagen",
         "statut.reseau": "Netzwerk nicht verfügbar",
+    "statut.delai": "Zeitüberschreitung",
         "statut.deja_en_cours": "läuft bereits",
         "panneau.reglages": "Einstellungen",
     "panneau.alertes": "Warnmeldungen",
@@ -560,6 +572,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Recibir en la misma dirección",
         "courriel.motdepasse": "Contraseña de aplicación",
     "courriel.securite": "Modo de seguridad SMTP",
+    "courriel.port": "Puerto SMTP",
         "courriel.aide": "Gmail exige una contraseña de aplicación, no su contraseña "
                          "habitual. Solo existe si la verificación en dos pasos está activa.",
         "courriel.lien": "Crear una contraseña de aplicación",
@@ -591,6 +604,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Token de GitHub de solo lectura (opcional)",
         "planif.titre": "Planificación",
         "planif.heure": "Hora de envío",
+    "planif.heure.aide": "La hora es la de este ordenador; la zona horaria de abajo solo decide qué es un día para el motor.",
         "planif.fenetre": "Ventana de recogida (horas)",
         "planif.fuseau": "Zona horaria",
         "planif.fuseau.aide": "La lista muestra las más comunes; se acepta cualquier zona IANA.",
@@ -640,6 +654,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "completada",
         "statut.erreur": "con error",
         "statut.reseau": "red no disponible",
+    "statut.delai": "plazo superado",
         "statut.deja_en_cours": "ya en curso",
         "panneau.reglages": "Ajustes",
     "panneau.alertes": "Alertas",
@@ -691,6 +706,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Ricevi allo stesso indirizzo",
         "courriel.motdepasse": "Password per le app",
     "courriel.securite": "Modalità di sicurezza SMTP",
+    "courriel.port": "Porta SMTP",
         "courriel.aide": "Gmail richiede una password per le app, non la tua password "
                          "abituale. Esiste solo se la verifica in due passaggi è attiva.",
         "courriel.lien": "Creare una password per le app",
@@ -722,6 +738,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Token GitHub in sola lettura (facoltativo)",
         "planif.titre": "Pianificazione",
         "planif.heure": "Ora di invio",
+    "planif.heure.aide": "L'ora è quella di questo computer; il fuso orario sotto decide solo che cosa è un giorno per il motore.",
         "planif.fenetre": "Finestra di raccolta (ore)",
         "planif.fuseau": "Fuso orario",
         "planif.fuseau.aide": "L'elenco mostra i più comuni; qualsiasi zona IANA è accettata.",
@@ -771,6 +788,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "completata",
         "statut.erreur": "in errore",
         "statut.reseau": "rete non disponibile",
+    "statut.delai": "tempo massimo superato",
         "statut.deja_en_cours": "già in corso",
         "panneau.reglages": "Impostazioni",
     "panneau.alertes": "Avvisi",
@@ -822,6 +840,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "Receber no mesmo endereço",
         "courriel.motdepasse": "Palavra-passe de aplicação",
     "courriel.securite": "Modo de segurança SMTP",
+    "courriel.port": "Porta SMTP",
         "courriel.aide": "O Gmail exige uma palavra-passe de aplicação, não a sua "
                          "palavra-passe habitual. Só existe se a verificação em dois passos "
                          "estiver ativa.",
@@ -854,6 +873,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "Token GitHub só de leitura (opcional)",
         "planif.titre": "Planeamento",
         "planif.heure": "Hora de envio",
+    "planif.heure.aide": "A hora é a deste computador; o fuso horário abaixo só decide o que é um dia para o motor.",
         "planif.fenetre": "Janela de recolha (horas)",
         "planif.fuseau": "Fuso horário",
         "planif.fuseau.aide": "A lista mostra os mais comuns; qualquer zona IANA é aceite.",
@@ -903,6 +923,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "concluída",
         "statut.erreur": "com erro",
         "statut.reseau": "rede indisponível",
+    "statut.delai": "prazo excedido",
         "statut.deja_en_cours": "já em curso",
         "panneau.reglages": "Definições",
     "panneau.alertes": "Alertas",
@@ -954,6 +975,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "उसी पते पर प्राप्त करें",
         "courriel.motdepasse": "ऐप पासवर्ड",
     "courriel.securite": "SMTP सुरक्षा मोड",
+    "courriel.port": "SMTP पोर्ट",
         "courriel.aide": "Gmail को ऐप पासवर्ड चाहिए, आपका सामान्य पासवर्ड नहीं। यह तभी बनता "
                          "है जब दो-चरणीय सत्यापन चालू हो।",
         "courriel.lien": "ऐप पासवर्ड बनाएँ",
@@ -984,6 +1006,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "GitHub टोकन, केवल पढ़ने के लिए (वैकल्पिक)",
         "planif.titre": "समय-निर्धारण",
         "planif.heure": "भेजने का समय",
+    "planif.heure.aide": "समय इस कंप्यूटर का स्थानीय समय है; नीचे का टाइमज़ोन केवल तय करता है कि इंजन के लिए दिन क्या है।",
         "planif.fenetre": "संग्रह अवधि (घंटे)",
         "planif.fuseau": "समय क्षेत्र",
         "planif.fuseau.aide": "सूची में सामान्य क्षेत्र हैं; कोई भी IANA क्षेत्र स्वीकार्य है।",
@@ -1033,6 +1056,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "पूर्ण",
         "statut.erreur": "त्रुटि में",
         "statut.reseau": "नेटवर्क अनुपलब्ध",
+    "statut.delai": "समय-सीमा पार",
         "statut.deja_en_cours": "पहले से चल रहा है",
         "panneau.reglages": "सेटिंग्स",
     "panneau.alertes": "अलर्ट",
@@ -1079,6 +1103,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "courriel.meme": "发送到同一地址",
         "courriel.motdepasse": "应用专用密码",
     "courriel.securite": "SMTP 安全模式",
+    "courriel.port": "SMTP 端口",
         "courriel.aide": "Gmail 需要应用专用密码，而不是您的常用密码。只有开启两步验证后"
                          "才会提供。",
         "courriel.lien": "创建应用专用密码",
@@ -1108,6 +1133,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "secrets.github": "GitHub 只读令牌（可选）",
         "planif.titre": "计划",
         "planif.heure": "发送时间",
+    "planif.heure.aide": "时间是本机本地时间；下面的时区只决定引擎如何划分一天。",
         "planif.fenetre": "收集窗口（小时）",
         "planif.fuseau": "时区",
         "planif.fuseau.aide": "列表列出常见时区；任何 IANA 时区均可接受。",
@@ -1157,6 +1183,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "statut.ok": "已完成",
         "statut.erreur": "失败",
         "statut.reseau": "网络不可用",
+    "statut.delai": "已超时",
         "statut.deja_en_cours": "已在运行",
         "panneau.reglages": "设置",
     "panneau.alertes": "警报",

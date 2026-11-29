@@ -28,7 +28,9 @@ GETTING STARTED
 
 4. The "Test sending" button checks the configuration before saving it.
 
-5. At the end, a scheduled task is created for the time you chose (06:00 by default).
+5. At the end, a scheduled task is created for the time you chose (06:00 by default). That hour
+   is the local time of this computer; the time zone only decides which day the engine treats a
+   report as covering.
 
 
 WHERE MY DATA LIVES

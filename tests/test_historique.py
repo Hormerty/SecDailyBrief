@@ -126,3 +126,42 @@ def test_l_historique_couvre_une_semaine_meme_avec_les_alertes(isole_donnees):
 
     assert len(historique.charger()) == 63          # rien n'a été perdu
     assert historique.MAX_ENTREES >= 7 * 9
+
+
+def test_enregistrer_attend_que_le_verrou_se_libere(monkeypatch):
+    """Relire hors verrou faisait perdre une entree quand deux ecrivains se croisaient.
+
+    Le test tient le verrou, lance une ecriture dans un fil, et verifie qu'elle n'a pas encore
+    eu lieu : c'est l'attente qui prouve le verrou, pas le contenu final.
+    """
+    import threading
+
+    monkeypatch.setattr(historique, "ATTENTE_VERROU", 0.5)
+    ecrit = {"fait": False}
+
+    def ecrire():
+        historique.enregistrer("ok", 1.0, "run")
+        ecrit["fait"] = True
+
+    with historique._verrou(historique.chemin()):
+        fil = threading.Thread(target=ecrire)
+        fil.start()
+        fil.join(timeout=0.2)
+        assert not ecrit["fait"], "l'ecriture doit attendre le verrou"
+
+    fil.join(timeout=5)
+    assert ecrit["fait"]
+    assert len(historique.charger()) == 1
+
+
+def test_un_verrou_orphelin_est_repris(monkeypatch):
+    """Un processus tue laisse son fichier : sans reprise, l'historique restait bloque."""
+    monkeypatch.setattr(historique, "ATTENTE_VERROU", 0.1)
+    verrou = historique.chemin().with_suffix(".verrou")
+    verrou.parent.mkdir(parents=True, exist_ok=True)
+    verrou.write_text("999999", encoding="ascii")
+
+    historique.enregistrer("ok", 1.0, "run")
+
+    assert not verrou.exists()
+    assert len(historique.charger()) == 1

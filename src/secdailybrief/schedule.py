@@ -14,7 +14,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 NOM_TACHE = "SecDailyBrief"
@@ -24,6 +24,33 @@ XML_VERSION = "1.2"
 NS = "http://schemas.microsoft.com/windows/2004/02/mit/task"
 DECLARATION = '<?xml version="1.0" encoding="UTF-16"?>\n'
 DRAPEAUX = 0x08000000  # CREATE_NO_WINDOW : pas de console qui clignote
+
+
+def _prochaine_heure(heure: str, maintenant: datetime | None = None) -> datetime:
+    """La prochaine occurrence de cette heure locale, jamais dans le passé.
+
+    L'ancien calcul prenait aujourd'hui quelle que soit l'heure : choisir 06:00 à 14:00 posait
+    une borne passée, et `StartWhenAvailable` pouvait lancer un envoi à l'installation.
+    """
+    maintenant = maintenant or datetime.now()
+    debout = maintenant.replace(hour=int(heure.split(":")[0]),
+                                minute=int(heure.split(":")[1]), second=0, microsecond=0)
+    if debout <= maintenant:
+        debout += timedelta(days=1)
+    return debout
+
+
+def _prochain_creneau(minute: int = 17, maintenant: datetime | None = None) -> datetime:
+    """La prochaine occurrence de `minute` minutes après l'heure, jamais dans le passé.
+
+    Une borne passée sur la tâche d'alerte pouvait déclencher un passage immédiat ; un premier
+    créneau dans l'heure qui suit garde la cadence sans envoyer d'alerte à l'installation.
+    """
+    maintenant = maintenant or datetime.now()
+    debout = maintenant.replace(minute=minute, second=0, microsecond=0)
+    if debout <= maintenant:
+        debout += timedelta(hours=1)
+    return debout
 
 
 def construire_xml(executable: Path, heure: str = "06:00", arguments: str = "--run",
@@ -40,9 +67,7 @@ def construire_xml(executable: Path, heure: str = "06:00", arguments: str = "--r
     # planificateur Windows ne connait que l'heure locale du poste. Le fuseau, lui, part au
     # moteur et decide de ce qu'est « aujourd'hui » (journee, fenetre de 27 h, dates du rapport).
     # Choisir Asia/Tokyo ne deplace donc pas le declencheur, seulement la journee du moteur.
-    debut = debut or datetime.now().replace(hour=int(heure.split(":")[0]),
-                                            minute=int(heure.split(":")[1]),
-                                            second=0, microsecond=0)
+    debut = debut or _prochaine_heure(heure)
     return f"""<Task version="{XML_VERSION}" xmlns="{NS}">
   <RegistrationInfo>
     <Description>SecDailyBrief - rapport de veille quotidien</Description>
@@ -95,7 +120,7 @@ def construire_xml_alerte(executable: Path, heures: int = HEURES_ALERTE,
     reprise, celle-là tourne en boucle et n'écrit que si une faille dépasse le seuil d'alerte.
     `MultipleInstancesPolicy` à IgnoreNew évite qu'un passage lent se superpose au suivant.
     """
-    debut = debut or datetime.now().replace(minute=17, second=0, microsecond=0)
+    debut = debut or _prochain_creneau(17)
     return f"""<Task version="{XML_VERSION}" xmlns="{NS}">
   <RegistrationInfo>
     <Description>SecDailyBrief - alerte immediate toutes les {heures} heures</Description>

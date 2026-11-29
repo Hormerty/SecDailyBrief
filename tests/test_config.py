@@ -106,3 +106,28 @@ def test_jetons_chiffres_et_relus(tmp_path):
 
 def test_jetons_absents_rendent_un_dictionnaire_vide(tmp_path):
     assert secrets.charger_jetons(tmp_path / "absent.dpapi") == {}
+
+
+BASE_VALIDE = {
+    "email_user": "bot@example.com",
+    "recipient_email": "dest@example.com",
+    "heure": "06:00",
+    "window_hours": 27,
+    "smtp_security": "ssl",
+    "timezone": "Europe/Brussels",
+}
+
+
+def test_un_port_smtp_non_numerique_est_signale():
+    """`mail.port_effectif` fait `int(...)` : une faute ici ne levait qu'au test d'envoi."""
+    assert "courriel.port" in config.valider({**BASE_VALIDE, "smtp_port": "smtp"})
+
+
+def test_un_port_hors_bornes_est_signale():
+    assert "courriel.port" in config.valider({**BASE_VALIDE, "smtp_port": 70000})
+    assert "courriel.port" in config.valider({**BASE_VALIDE, "smtp_port": 0})
+
+
+def test_un_port_valide_ou_absent_passe():
+    assert "courriel.port" not in config.valider({**BASE_VALIDE, "smtp_port": "587"})
+    assert "courriel.port" not in config.valider(BASE_VALIDE)

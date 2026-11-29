@@ -28,6 +28,22 @@ Changes accumulate here between two versions. When one is cut, this section beco
   re-writing them there; they are copied into the secret store once, then the settings are
   rewritten without them. If the store is unavailable the readable copy stays, rather than losing
   the key.
+- **A stuck engine no longer freezes the window.** The runner waited for the engine with no limit
+  at all: a hung run left every button disabled until the window was closed, without a message.
+  The wait is bounded to twenty minutes; the process is then asked to stop, killed ten seconds
+  later if it does not, and the run is recorded as timed out in the history.
+- **The hour you pick is this computer's local time, and the wizard now says so.** The time zone
+  only decides which day the engine treats a report as covering: choosing Asia/Tokyo never moved
+  the trigger. The archive READMEs and the repository README say it as well.
+- **A scheduled task can no longer be anchored in the past.** Choosing 06:00 at 14:00 built
+  today's 06:00, and `StartWhenAvailable` could send a report at installation; the boundary is
+  now the next occurrence of that hour, and the alert task's first slot is the next hour on.
+- **Two writers no longer lose a history entry.** `historique.json` is read under the same lock
+  that guards the write, so a second session writing in the same second waits instead of
+  overwriting; a lock left by a killed process is reclaimed after two seconds.
+- **A bad SMTP port is reported where it is set.** `smtp_port` was only passed to `int()` at send
+  time; a non-numeric or out-of-range value is now named by the settings validation, like the
+  other fields.
 
 ## 1.7.9, 28 November 2026
 
@@ -111,7 +127,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - **A corrupted state file no longer closes the door.** config.json truncated, secret.dpapi
   copied from another machine or written by another account, perimetre.json invalid: three
-  ValueError, inascii.Error or OSError raised while the window was still being built, so the
+  ValueError, binascii.Error or OSError raised while the window was still being built, so the
   application refused to open and the user had no way to fix anything from the interface.
 
   The secret stays strict, deliberately: an altered blob must be visible. It is the caller that
@@ -147,7 +163,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **The history showed every run twice, once finished and once failed.** The journal named the
   cause of the failure: Could not find a suitable TLS CA certificate bundle, six times in two
   days. The engine child process inherited the environment and 
-equests did not always find its
+requests did not always find its
   certificate bundle, so the run died in 0.1 s and nothing was sent.
 
   - the runner now sets REQUESTS_CA_BUNDLE and SSL_CERT_FILE from the certifi file the

@@ -14,8 +14,6 @@ fichier séparé ; un JSON lisible qui contiendrait un jeton annulerait la préc
 """
 from __future__ import annotations
 
-import re
-
 import json
 import os
 import re
@@ -140,6 +138,17 @@ def valider(config: dict) -> list[str]:
         # Ce n'est pas le mot de passe qui est en cause : afficher « Mot de passe d'application »
         # envoyait l'utilisateur corriger un champ qui n'avait rien de faux.
         problemes.append("courriel.securite")
+    port = config.get("smtp_port")
+    if port not in (None, ""):
+        # `mail.port_effectif` fait `int(...)` : une valeur non numérique ne levait qu'au moment
+        # du test d'envoi, avec un message qui ne nommait pas le port.
+        try:
+            numero = int(port)
+        except (TypeError, ValueError):
+            problemes.append("courriel.port")
+        else:
+            if not 1 <= numero <= 65535:
+                problemes.append("courriel.port")
     if not _fuseau_valide(config.get("timezone")):
         problemes.append("planif.fuseau")
     return problemes

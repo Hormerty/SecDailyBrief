@@ -76,7 +76,9 @@ screen and says why.
 3. The wizard asks for your language, your sending address and an app password, not your usual
    password. For Gmail: <https://myaccount.google.com/apppasswords>.
 4. **Test sending** checks the configuration before saving it, then **Finish** creates the
-   scheduled task, either the Windows Task Scheduler or a systemd timer on Linux.
+   scheduled task, either the Windows Task Scheduler or a systemd timer on Linux. The hour you
+   pick is this computer's local time; the time zone field below it only decides which day the
+   engine treats a report as covering.
 
 ![The first-run wizard](docs/wizard.png)
 

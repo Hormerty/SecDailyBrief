@@ -360,3 +360,24 @@ def test_les_variables_heritees_de_secrets_ne_passent_pas(tmp_path, monkeypatch)
     env = runner.environnement(_config(), "x", Path("."), {})
     assert "GITHUB_TOKEN" not in env
     assert "NVD_API_KEY" not in env
+
+def test_un_moteur_qui_ne_rend_pas_la_main_est_arrete(tmp_path, monkeypatch):
+    """Sans delai maximal, la fenetre restait desarmee jusqu'a sa fermeture, sans message."""
+    import time
+
+    lent = tmp_path / "lent.py"
+    lent.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "commande_moteur",
+                        lambda mode="run": [sys.executable, str(lent)])
+    monkeypatch.setattr(runner, "reseau_disponible", lambda *a, **k: True)
+    monkeypatch.setattr(runner, "DELAI_MAX", 1)
+    monkeypatch.setattr(runner, "DELAI_GRACE", 2)
+    journal = logging_setup.journaliser(tmp_path / "journal.log")
+
+    depart = time.monotonic()
+    resultat = runner.executer(CONFIG, "motdepasse", journal, dossier=tmp_path)
+    ecoule = time.monotonic() - depart
+
+    assert resultat.statut == "delai"
+    assert ecoule < 15, "le moteur devait etre arrete, pas attendu"
+    assert "arret demande" in (tmp_path / "journal.log").read_text(encoding="utf-8")

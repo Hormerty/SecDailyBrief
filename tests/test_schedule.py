@@ -166,3 +166,42 @@ def test_le_planificateur_est_inerte_pendant_la_suite():
     """
     assert schedule.installer("<Task/>") is None
     assert schedule.existe(schedule.NOM_TACHE) is False
+
+
+def test_une_heure_deja_passee_vise_le_lendemain():
+    """Choisir 06:00 a 14:00 posait une borne passee : StartWhenAvailable pouvait envoyer.
+
+    Le calcul est isole de l'horloge pour que le test ne depende pas de l'heure a laquelle on
+    le lance.
+    """
+    maintenant = datetime(2026, 11, 24, 14, 30)
+    assert schedule._prochaine_heure("06:00", maintenant) == datetime(2026, 11, 25, 6, 0)
+
+
+def test_une_heure_a_venir_reste_aujourd_hui():
+    maintenant = datetime(2026, 11, 24, 5, 0)
+    assert schedule._prochaine_heure("06:00", maintenant) == datetime(2026, 11, 24, 6, 0)
+
+
+def test_le_creneau_d_alerte_passe_a_l_heure_suivante():
+    """Une borne d'alerte deja passee declenchait un passage a l'installation."""
+    maintenant = datetime(2026, 11, 24, 14, 30)
+    assert schedule._prochain_creneau(17, maintenant) == datetime(2026, 11, 24, 15, 17)
+
+
+def test_la_borne_quotidienne_vient_du_calcul_de_prochaine_heure(monkeypatch):
+    quand = datetime(2026, 11, 30, 6, 0)
+    monkeypatch.setattr(schedule, "_prochaine_heure", lambda heure: quand)
+
+    xml = schedule.construire_xml(Path("SecDailyBrief.exe"), heure="06:00")
+
+    assert "2026-11-30T06:00:00" in xml
+
+
+def test_la_borne_d_alerte_vient_du_calcul_de_prochain_creneau(monkeypatch):
+    quand = datetime(2026, 11, 30, 15, 17)
+    monkeypatch.setattr(schedule, "_prochain_creneau", lambda minute: quand)
+
+    xml = schedule.construire_xml_alerte(Path("SecDailyBrief.exe"))
+
+    assert "2026-11-30T15:17:00" in xml

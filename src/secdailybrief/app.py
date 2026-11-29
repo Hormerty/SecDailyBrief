@@ -682,27 +682,29 @@ class Application:
                                                                 pady=4)
         ttk.Entry(cadre, textvariable=self.var_heure, width=10).grid(row=0, column=1,
                                                                      sticky="w")
-        ttk.Label(cadre, text=self._texte("planif.fenetre")).grid(row=1, column=0, sticky="w",
+        ttk.Label(cadre, text=self._texte("planif.heure.aide"), foreground="#555").grid(
+            row=1, column=0, columnspan=2, sticky="w")
+        ttk.Label(cadre, text=self._texte("planif.fenetre")).grid(row=2, column=0, sticky="w",
                                                                   pady=4)
-        ttk.Entry(cadre, textvariable=self.var_fenetre, width=10).grid(row=1, column=1,
+        ttk.Entry(cadre, textvariable=self.var_fenetre, width=10).grid(row=2, column=1,
                                                                        sticky="w")
-        ttk.Label(cadre, text=self._texte("planif.fuseau")).grid(row=2, column=0, sticky="w",
+        ttk.Label(cadre, text=self._texte("planif.fuseau")).grid(row=3, column=0, sticky="w",
                                                                  pady=4)
         valeurs = sorted(set(FUSEAUX_COURANTS) | {self.var_fuseau.get() or ""})
         self.fuseaux_proposes = [valeur for valeur in valeurs if valeur]
         self.combo_fuseau = ttk.Combobox(cadre, textvariable=self.var_fuseau,
                                          values=self.fuseaux_proposes, width=30)
-        self.combo_fuseau.grid(row=2, column=1, sticky="w")
+        self.combo_fuseau.grid(row=3, column=1, sticky="w")
         ttk.Label(cadre, text=self._texte("planif.fuseau.aide"), foreground="#555").grid(
-            row=3, column=0, columnspan=2, sticky="w")
+            row=4, column=0, columnspan=2, sticky="w")
 
         self.var_alertes = tk.BooleanVar(
             value=bool(self.brouillon.get("alertes_immediates", True)))
         ttk.Checkbutton(cadre, text=self._texte("planif.alertes"),
-                        variable=self.var_alertes).grid(row=4, column=0, columnspan=2,
+                        variable=self.var_alertes).grid(row=5, column=0, columnspan=2,
                                                         sticky="w", pady=(10, 0))
         ttk.Label(cadre, text=self._texte("planif.alertes.aide"), foreground="#555").grid(
-            row=5, column=0, columnspan=2, sticky="w")
+            row=6, column=0, columnspan=2, sticky="w")
 
         # Canaux de l'alerte. Un webhook est un secret : il est rangé avec le mot de passe
         # SMTP, chiffré par DPAPI, et non dans config.json.
