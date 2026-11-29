@@ -991,6 +991,10 @@ class Application:
         self._charger_logo()
 
         def dessiner(_event=None) -> None:
+            # 3 ms mesurés à 1400 px de large, rendu compris, et uniquement pendant un
+            # redimensionnement : pas de cache du dégradé, volontairement. Une image serait à
+            # reconstruire à chaque nouvelle largeur — aucun gain — et temporiser ajouterait un
+            # rappel à annuler à la fermeture, la classe de défaut A22 de l'audit du 28 novembre.
             largeur = max(canevas.winfo_width(), 200)
             canevas.delete("degrade")
             for i in range(hauteur):

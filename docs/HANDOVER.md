@@ -85,7 +85,10 @@ Not a straight line, and the sequence matters for the next session:
 
 1. **Dependabot**: five open pull requests bump action versions and pytest. Each pinned reference
    carries its version comment now, so the bump is reviewable.
-2. **Performance, P2 to P6**, untouched.
+2. **Performance, P2 to P6**: P2 measured on 29 November, **3 ms per banner redraw at 1400 px,
+   rendering included, and only while the window is resized**; left as is deliberately, with the
+   measurement written above the function. P3 (the whole log read for its tail) left too: the panel
+   opens it on demand. P1 is fixed in the engine; P4 to P6 untouched.
 3. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes.
 4. **Branch protection**: the engine's `main` requires the `controles` status, produced by the
    `controles` job of `Vérifier`. A direct push from this token bypasses it — GitHub answers
