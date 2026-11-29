@@ -6,53 +6,18 @@ n'enregistre rien d'autre : c'est un résumé, pas une seconde source de vérit�
 """
 from __future__ import annotations
 
-import contextlib
 import json
 import os
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import paths
+from . import paths, plateforme
 
 NOM = "historique.json"
 #: Sept jours à neuf passages quotidiens (le rapport et huit alertes) font 63 entrées : la borne
 #: précédente, 60, en tronquait une, donc la fenêtre de sept jours affichait six jours et demi.
 MAX_ENTREES = 200
 JOURS_AFFICHES = 7
-#: Temps maximal d'attente du verrou d'écriture : au-delà, le verrou est considéré orphelin.
-ATTENTE_VERROU = 2.0
-
-
-@contextlib.contextmanager
-def _verrou(destination: Path, attente: float = ATTENTE_VERROU):
-    """Verrou d'écriture de l'historique, par création exclusive d'un fichier voisin.
-
-    Le verrou d'instance protège déjà l'application, mais il est propre à une session : deux
-    sessions du même compte, ou un binaire figé et un `python -m` lancés ensemble, pouvaient
-    relire le même fichier et perdre une entrée. Le verrou orphelin — processus tué — est repris
-    après `attente`, sinon une seule mort laisserait l'historique en écriture bloquée.
-    """
-    chemin_verrou = destination.with_suffix(".verrou")
-    chemin_verrou.parent.mkdir(parents=True, exist_ok=True)
-    limite = time.monotonic() + attente
-    descripteur = None
-    while descripteur is None:
-        try:
-            descripteur = os.open(chemin_verrou, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError:
-            if time.monotonic() >= limite:
-                with contextlib.suppress(OSError):
-                    chemin_verrou.unlink()      # orphelin : on le reprend
-                continue
-            time.sleep(0.02)
-    try:
-        os.write(descripteur, str(os.getpid()).encode("ascii"))
-        yield
-    finally:
-        os.close(descripteur)
-        with contextlib.suppress(OSError):
-            chemin_verrou.unlink()
 
 
 def chemin() -> Path:
@@ -79,8 +44,9 @@ def enregistrer(statut: str, duree: float, mode: str,
     horodatage et de statuts opposés, ce qui était illisible. Une ligne identique est donc
     fusionnée avec la plus grave, et l'origine dit qui a lancé quoi.
 
-    La lecture et l'écriture se font sous le verrou d'écriture : relire hors verrou faisait
-    perdre une entrée quand deux écrivains se croisaient.
+    La lecture et l'écriture se font sous un verrou pris par le système, relâché à la mort du
+    processus : relire hors verrou faisait perdre une entrée quand deux écrivains se croisaient,
+    et un verrou de fichier laissé par un processus tué n'existe plus.
     """
     moment = maintenant or datetime.now()
     horodatage = moment.isoformat(timespec="seconds")
@@ -89,7 +55,7 @@ def enregistrer(statut: str, duree: float, mode: str,
 
     destination = chemin()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with _verrou(destination):
+    with plateforme.verrou_fichier(destination.with_suffix(".verrou")):
         entrees = charger()
         precedente = entrees[-1] if entrees else None
         if (precedente and precedente.get("date") == horodatage

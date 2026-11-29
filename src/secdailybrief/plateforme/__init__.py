@@ -22,10 +22,11 @@ nom = impl.NOM
 chiffrer = impl.chiffrer
 dechiffrer = impl.dechiffrer
 oublier_secret = impl.oublier_secret
+verrou_fichier = impl.verrou_fichier
 verrou_instance = impl.verrou_instance
 dossier_donnees = impl.dossier_donnees
 dans_wsl = impl.dans_wsl
 linger_actif = impl.linger_actif
 
-__all__ = ["nom", "chiffrer", "dechiffrer", "oublier_secret", "verrou_instance",
-           "dossier_donnees", "dans_wsl", "linger_actif"]
+__all__ = ["nom", "chiffrer", "dechiffrer", "oublier_secret", "verrou_fichier",
+           "verrou_instance", "dossier_donnees", "dans_wsl", "linger_actif"]

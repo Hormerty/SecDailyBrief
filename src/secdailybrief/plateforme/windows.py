@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import os
 from ctypes import wintypes
 from pathlib import Path
 
@@ -81,6 +82,27 @@ def dechiffrer(chiffre: bytes) -> str:
 
 def oublier_secret() -> None:
     """Rien à retirer : DPAPI ne garde le secret que dans le fichier, déjà supprimé."""
+
+
+@contextlib.contextmanager
+def verrou_fichier(chemin: Path):
+    """Verrou exclusif pris par le système, relâché à la mort du processus.
+
+    `msvcrt.locking` réessaie une seconde dix fois avant d'échouer : un écrivain patiente donc
+    au lieu d'écraser, et le système libère le verrou même si le processus est tué — aucun
+    orphelin à reprendre, contrairement à un verrou par création de fichier.
+    """
+    import msvcrt
+
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    descripteur = os.open(chemin, os.O_CREAT | os.O_RDWR)
+    try:
+        msvcrt.locking(descripteur, msvcrt.LK_LOCK, 1)
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            msvcrt.locking(descripteur, msvcrt.LK_UNLCK, 1)
+        os.close(descripteur)
 
 
 @contextlib.contextmanager
