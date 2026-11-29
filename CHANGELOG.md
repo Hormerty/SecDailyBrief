@@ -4,6 +4,13 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Changed
+
+- The engine is re-pinned to `9059780`, which adds **CERT Santé**, the French health-sector CERT,
+  to the advisory sources. It publishes advisory-grade items only — product, CVE, fix — and its
+  headings are `Product - CVE`, so nothing needed translating; the source is capped at ten items
+  per run. The engine noted the health angle as missing, and this closes it for French readers.
+
 ### Fixed
 
 - **"Delete all my data" now removes the password it promised to remove.** On Linux the secret
