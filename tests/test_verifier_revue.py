@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -25,12 +25,12 @@ ANNOTATION = """SecDailyBrief 1.7.11
 
 revue: aller
 arbre: abc123
-relu_le: 2026-11-29T12:00:00Z
+relu_le: 2026-11-29T10:30:00Z
 relu_sur: def456
 relu_par: agent externe
 """
 
-COMMIT = datetime(2026, 11, 29, 11, 0, tzinfo=timezone.utc)
+COMMIT = datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc)
 
 
 def test_une_annotation_complete_est_lue():
@@ -91,3 +91,63 @@ def test_un_tag_sans_annotation_est_refuse(tmp_path):
     soucis = _module().verifier("v1.0.0", depot)
 
     assert any("annotation" in souci for souci in soucis)
+
+
+def _annoter(depot: Path, tag: str, *, verdict: str = "aller",
+             relu_le: datetime | None = None, commit: str | None = None) -> None:
+    commit = commit or subprocess.run(["git", "rev-parse", "HEAD"], cwd=depot, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+    arbre = subprocess.run(["git", "rev-parse", f"{commit}^{{tree}}"], cwd=depot, check=True,
+                           capture_output=True, text=True).stdout.strip()
+    moment = relu_le or datetime.now(timezone.utc) + timedelta(seconds=60)
+    message = "\n".join([
+        "SecDailyBrief test",
+        "",
+        f"revue: {verdict}",
+        f"arbre: {arbre}",
+        f"relu_le: {moment.strftime('%Y-%m-%dT%H:%M:%SZ')}",
+        f"relu_sur: {commit}",
+        "relu_par: test",
+    ])
+    subprocess.run(["git", "tag", "-a", tag, "-m", message], cwd=depot, check=True,
+                   capture_output=True)
+
+
+def _sur_main(depot: Path) -> Path:
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=depot,
+                   check=True, capture_output=True)
+    return depot
+
+
+def test_une_annotation_valide_sur_main_passe(tmp_path):
+    depot = _sur_main(_depot(tmp_path))
+    _annoter(depot, "v1.0.0")
+
+    assert _module().verifier("v1.0.0", depot) == []
+
+
+def test_une_relecture_dans_le_futur_est_refusee(tmp_path):
+    """Une horloge fausse ne doit pas fabriquer une relecture qui n'a pas eu lieu."""
+    depot = _sur_main(_depot(tmp_path))
+    _annoter(depot, "v1.0.0",
+             relu_le=datetime.now(timezone.utc) + __import__("datetime").timedelta(days=1))
+
+    soucis = _module().verifier("v1.0.0", depot)
+
+    assert any("futur" in souci for souci in soucis)
+
+
+def test_un_tag_hors_de_main_est_refuse(tmp_path):
+    """Un tag posé sur une branche latérale ne doit pas pouvoir publier."""
+    depot = _sur_main(_depot(tmp_path))
+    subprocess.run(["git", "checkout", "-qb", "side"], cwd=depot, check=True,
+                   capture_output=True)
+    (depot / "autre.txt").write_text("y", encoding="utf-8")
+    subprocess.run(["git", "add", "autre.txt"], cwd=depot, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "sur une branche"], cwd=depot, check=True,
+                   capture_output=True)
+    _annoter(depot, "v1.0.1")
+
+    soucis = _module().verifier("v1.0.1", depot)
+
+    assert any("pas sur main" in souci for souci in soucis)

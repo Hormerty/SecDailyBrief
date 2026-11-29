@@ -43,7 +43,9 @@ jobs:
           python -m pip install -e .
 
       - name: La relecture couvre-t-elle ce tag
-        run: python tools/verifier_revue.py --tag "$GITHUB_REF_NAME"
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          python tools/verifier_revue.py --tag "$GITHUB_REF_NAME"
 
       - name: Tests sur le commit publie
         env:

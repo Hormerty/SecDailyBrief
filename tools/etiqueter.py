@@ -69,12 +69,12 @@ def controler(tag: str, arbre: str, relu_sur: str) -> str:
     return soucis
 
 
-def annotation(tag: str, arbre: str, relu_sur: str, relecteur: str) -> str:
+def annotation(tag: str, arbre: str, relu_sur: str, relecteur: str, verdict: str) -> str:
     horodatage = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return "\n".join([
         f"SecDailyBrief {tag[1:]}",
         "",
-        "revue: aller",
+        f"revue: {verdict}",
         f"arbre: {arbre}",
         f"relu_le: {horodatage}",
         f"relu_sur: {relu_sur}",
@@ -88,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     analyseur.add_argument("--arbre", required=True, help="arbre git relu")
     analyseur.add_argument("--relu-sur", required=True, help="commit relu (tête de la branche)")
     analyseur.add_argument("--relecteur", required=True, help="qui a rendu le verdict")
+    analyseur.add_argument("--verdict", required=True, choices=("aller", "go"),
+                           help="le verdict rendu ; « bloquant » ne se tague pas")
     arguments = analyseur.parse_args(argv)
 
     soucis = controler(arguments.tag, arguments.arbre, arguments.relu_sur)
@@ -98,10 +100,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     message = annotation(arguments.tag, arguments.arbre, arguments.relu_sur,
-                         arguments.relecteur)
+                         arguments.relecteur, arguments.verdict)
     _git("tag", "-a", arguments.tag, "-m", message)
     controle = subprocess.run([sys.executable, str(RACINE / "tools" / "verifier_revue.py"),
-                               "--tag", arguments.tag], check=False)
+                               "--tag", arguments.tag, "--depot", str(RACINE)], check=False)
     if controle.returncode != 0:
         _git("tag", "-d", arguments.tag)
         print("Le contrôle après écriture a échoué : le tag a été retiré.")

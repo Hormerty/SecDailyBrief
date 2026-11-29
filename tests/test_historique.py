@@ -168,4 +168,3 @@ def test_un_verrou_abandonne_ne_bloque_pas():
     historique.enregistrer("ok", 1.0, "run")
 
     assert len(historique.charger()) == 1
-    assert len(historique.charger()) == 1

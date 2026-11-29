@@ -18,7 +18,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CHAMPS = ("revue", "arbre", "relu_le", "relu_sur", "relu_par")
@@ -36,7 +36,8 @@ def lire_annotation(texte: str) -> dict[str, str]:
     return champs
 
 
-def problemes(annotation: str, arbre: str, date_commit: datetime) -> list[str]:
+def problemes(annotation: str, arbre: str, date_commit: datetime,
+              maintenant: datetime | None = None) -> list[str]:
     """Ce qui empêche de publier ce tag ; liste vide = la relecture est valide."""
     champs = lire_annotation(annotation)
     manquants = [cle for cle in CHAMPS if not champs.get(cle)]
@@ -56,6 +57,11 @@ def problemes(annotation: str, arbre: str, date_commit: datetime) -> list[str]:
         relu = relu.replace(tzinfo=timezone.utc)
     if relu <= date_commit:
         soucis.append("la relecture précède le commit : elle ne l'a pas vu")
+    maintenant = maintenant or datetime.now(timezone.utc)
+    if relu > maintenant + timedelta(minutes=5):
+        # Une date dans le futur passerait le contrôle « relu après le commit » sans avoir eu
+        # lieu : c'est le trou le plus simple à exploiter par accident (horloge fausse).
+        soucis.append("date de relecture dans le futur")
     return soucis
 
 
@@ -82,7 +88,8 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
         return ["tag sans annotation : aucune relecture enregistrée"]
 
     soucis = problemes(annotation, arbre, date_commit)
-    if soucis:
+    champs = lire_annotation(annotation)
+    if not all(champs.get(cle) for cle in CHAMPS):
         return soucis
 
     # Le commit relu doit appartenir à l'histoire du tag : une fusion le garde comme ancêtre,
@@ -92,6 +99,15 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
                               relu_sur, commit], capture_output=True, text=True, check=False)
     if verifie.returncode != 0:
         soucis.append(f"le commit relu ({relu_sur[:9]}) n'est pas dans l'histoire du tag")
+
+    # Le tag doit désigner un commit de main : un tag posé sur une branche latérale ne doit pas
+    # pouvoir publier. `origin/main` doit exister (le workflow fait un fetch explicite).
+    if subprocess.run(["git", "-C", str(depot), "rev-parse", "--verify", "--quiet",
+                       "origin/main"], capture_output=True, check=False).returncode != 0:
+        soucis.append("origin/main introuvable : impossible de vérifier que le tag est sur main")
+    elif subprocess.run(["git", "-C", str(depot), "merge-base", "--is-ancestor", commit,
+                         "origin/main"], capture_output=True, check=False).returncode != 0:
+        soucis.append("le tag n'est pas sur main")
     return soucis
 
 

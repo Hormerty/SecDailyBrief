@@ -1,9 +1,9 @@
 """Ce qui diffère d'un système à l'autre, derrière une interface unique.
 
-Quatre capacités seulement : **chiffrer un secret** localement, **l'oublier** quand il vit
+Cinq capacités seulement : **chiffrer un secret** localement, **l'oublier** quand il vit
 ailleurs que dans le fichier (trousseau du bureau), **verrouiller l'instance** pour que deux
-exécutions ne se superposent pas, et **savoir où écrire** les données. Le reste du code appelle
-ces fonctions sans savoir sur quoi il tourne.
+exécutions ne se superposent pas, **verrouiller un fichier** d'écriture partagée, et **savoir où
+écrire** les données. Le reste du code appelle ces fonctions sans savoir sur quoi il tourne.
 
 Les modules de l'application gardent leur API — `secrets.proteger`, `lock.instance_unique`,
 `paths.dossier_donnees` — et délèguent ici. Un port vers une nouvelle plateforme consiste donc

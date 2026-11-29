@@ -32,7 +32,7 @@ commit (not a squash), so the reviewed head stays an ancestor of the tag.
 that the reviewed commit is an ancestor, and that the tag matches the package version:
 
 ```powershell
-git rev-parse vX.Y.Z^{tree}          # ne pas poser de tag : la commande est le contrôle
+git rev-parse HEAD^{tree}             # l'arbre de main ; c'est lui que la relecture nomme
 python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>"
 git push origin vX.Y.Z
 ```
@@ -40,7 +40,8 @@ git push origin vX.Y.Z
 The annotated tag carries `revue: aller`, `arbre`, `relu_le`, `relu_sur`, `relu_par`. The
 `release` workflow runs `tools/verifier_revue.py` **before** building anything: a tag without a
 valid annotation, or whose review predates the commit, or whose tree differs, produces no
-archive and no release — even if the tag was pushed by hand. The same job runs the test suite,
+archive and no release, even when the tag was pushed by hand. Only a forged annotation
+would pass, and that is a lie rather than an oversight: no gate reads minds. The same job runs the test suite,
 so "reviewed, tested, then published" is the pipeline, not a habit.
 
 **If the review is not back, the release waits.** A late review costs a day; a tag before it
@@ -73,7 +74,7 @@ cd "D:\Security Code GitHub\Sec_Daily_report-"
 
 The gate runs code. It cannot see a webhook shown in clear on a shared screen, a field saved
 without validation, or a comment that no longer describes the function under it. Five such remarks
-arrived from a Reddit review of pp.py and none of them would ever fail a test.
+arrived from a Reddit review of `app.py` and none of them would ever fail a test.
 
 So before the tag, read what changed since the last one, with this checklist in hand:
 
@@ -85,10 +86,9 @@ So before the tag, read what changed since the last one, with this checklist in 
 5. a typo, or a comment that no longer matches the code;
 6. a swallowed exception that hides a real failure.
 
-Everything mechanisable in that list is already a test: 	ests/test_relecture.py refuses an entry
+Everything mechanisable in that list is already a test: `tests/test_relecture.py` refuses an entry
 of a secret without show=, a credential in a log line, an environment variable in mixed case, an
-except Exception: pass without its 
-oqa, and a known typo in a comment. It runs with the suite,
+except Exception: pass without its `noqa`, and a known typo in a comment. It runs with the suite,
 so it runs on every commit and, therefore, before any tag. The six categories that remain need a
 reader: not a linter, a person or an agent who has not written the lines.
 

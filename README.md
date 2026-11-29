@@ -47,7 +47,7 @@ and is used here **without modifying it**: fetched at a pinned commit, checksumm
 configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/main/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
-The program does not run continuously: it wakes up, works for one to two minutes, then
+The program does not run continuously: it wakes up, works for three to six minutes, then
 stops. No account, no intermediary server, no telemetry.
 
 ## Why not an RSS reader?
