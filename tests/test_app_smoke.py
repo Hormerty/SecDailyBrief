@@ -862,9 +862,15 @@ def test_effacer_donnees_signale_ce_qui_resiste(application, monkeypatch, tmp_pa
 
 
 def test_effacer_donnees_retire_aussi_le_secret_du_trousseau(application, monkeypatch):
-    """Le fichier ne porte pas toujours le secret : le trousseau doit etre vide aussi."""
+    """Le fichier ne porte pas toujours le secret : le trousseau doit etre vide aussi.
+
+    La substitution porte sur `plateforme.oublier_secret`, un cran sous `secrets` : le test
+    couvre ainsi le panneau, la delegation de `secrets.oublier_trousseau` et la couche
+    systeme, au lieu de s'arreter juste avant la ligne a prouver.
+    """
     appels = []
-    monkeypatch.setattr(app.secrets, "oublier_trousseau", lambda: appels.append(True))
+    monkeypatch.setattr(app.secrets.plateforme, "oublier_secret",
+                        lambda: appels.append(True))
     monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
     monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
     monkeypatch.setattr(application.racine, "destroy", lambda: None)
