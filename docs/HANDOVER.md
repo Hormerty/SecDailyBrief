@@ -28,6 +28,28 @@ Sec_Daily_report-  main, all pushed, clean, 121 tests green, at 9059780
 
 CI on `5e78d24`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `9059780`.
 
+## Where the work lives, and disk hygiene
+
+Everything this project writes lives on **D:**:
+
+- repositories and virtualenvs: `D:\Security Code GitHub\…` (about 560 MB);
+- release archives downloaded for verification: `.tmp\release*`;
+- application data: `D:\SecDailyBrief-data`, selected by the user variable `SECDailyBrief_DATA`.
+  The old copy in `%APPDATA%\SecDailyBrief` (2.5 MB) is kept as a backup until the next scheduled
+  run confirms the move; the variable is read at each launch, including by the Task Scheduler;
+- the WSL distribution and its disk: `D:\WSL\Ubuntu` (2.7 GB) — the Linux tests cost nothing on C:;
+- temporary files: `.tmp\temp` and `.tmp\pip`, exported by `.tmp\env.ps1`. Source it before any
+  test or build, because pytest's `tmp_path` follows `TEMP`.
+
+What must stay on **C:**, with its size: only the harness runtime, `C:\Users\itsan\.dsh`, about
+**305 MB** — the project cannot move it. Nothing else of ours remains there; `%TEMP%` otherwise
+holds other applications' files (a 351 MB WSL installer was left there and can be deleted by
+hand).
+
+On 29 November, 615 MB of old release extractions were removed from `%TEMP%` (1.7.6 and 1.7.8
+archives, build output), with the pip cache; C: went from 10.3 to 10.9 GB free. **Never extract an
+archive or build into `%TEMP%`: use `.tmp` on D:.**
+
 ## The review gate, now in force
 
 - Work on a branch, open a pull request; `main` only moves by merge. The version bump and the
