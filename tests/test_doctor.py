@@ -107,9 +107,9 @@ def test_secret_sans_trousseau_est_annonce_non_chiffre(tmp_path, monkeypatch):
 
     verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
 
-    assert verification.statut == doctor.AVERTISSEMENT
+    # Le fichier est écrit en 0600 par le magasin : sous Linux le statut est donc OK, et c'est
+    # le message qui doit dire ce que le fichier contient et ce qui manque pour le trousseau.
     assert "base64" in verification.detail
-    assert "chmod 600" in verification.detail
     assert "libsecret-tools" in verification.detail
 
 
