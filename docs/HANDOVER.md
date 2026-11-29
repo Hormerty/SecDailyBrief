@@ -38,9 +38,10 @@ CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engi
 unlinking (Windows kept the journal), remove the engine caches and name what resists;
 `fcb4376` makes its new doctor test independent of the platform, because the Linux job rightly
 answered `OK` where the test expected a warning; the uninstaller now asks `secret-tool` to forget
-the same entry, and two tests pin the warning for a world-readable secret file. The tag `v1.7.9`
-and its five assets are untouched, and the version in the code is still 1.7.9 until the next
-release bumps it.
+the same entry; two tests pin the warning for a world-readable secret file; and `b9d2f2e` checks
+the shape of the three API keys before saving them and moves a key left in `config.json` into the
+secret store at startup. The tag `v1.7.9` and its five assets are untouched, and the version in
+the code is still 1.7.9 until the next release bumps it.
 
 ## How the publication actually went
 
@@ -78,20 +79,15 @@ Not a straight line, and the sequence matters for the next session:
 
 ## What remains, in order
 
-1. **The deferred defects for 1.7.10** (both pre-date 1.7.9, each needs its red proof):
-   - the three API keys are stored without a shape check: NVD = 36-character UUID, GitHub = `ghp_`
-     or `github_pat_`, Ransomware.live = 40 hex, each with a translated `cle` reason;
-   - a key written into `config.json` before 1.7.9 stays there in clear text; migrate it into the
-     secret store at startup and cover the three names in the `show=` guard of `tests/test_relecture.py`.
-2. **Dependabot**: five open pull requests bump action versions and pytest. Each pinned reference
+1. **Dependabot**: five open pull requests bump action versions and pytest. Each pinned reference
    carries its version comment now, so the bump is reviewable.
-3. **Performance, P2 to P6**, untouched.
-4. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes.
-5. **Branch protection**: the engine's `main` requires the `controles` status, produced by the
+2. **Performance, P2 to P6**, untouched.
+3. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes.
+4. **Branch protection**: the engine's `main` requires the `controles` status, produced by the
    `controles` job of `Vérifier`. A direct push from this token bypasses it — GitHub answers
    `Bypassed rule violations … Required status check "controles" is expected`. Only a pull request
    makes the check block.
-6. **Documentation debt the reviews listed**, none blocking: `build/README.txt` still says eleven
+5. **Documentation debt the reviews listed**, none blocking: `build/README.txt` still says eleven
    checks including a perimeter file; `docs/RELEASE.md` has a tab and a split `noqa`; `docs/HANDOVER`
    references moved during the session.
 
