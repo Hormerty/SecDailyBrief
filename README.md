@@ -126,8 +126,8 @@ asks for more than that ceiling, so a runner upgrade breaks the build instead of
 The script first verifies the engine checksum (a binary embedding an altered engine would be
 undetectable once shipped), then produces `dist\SecDailyBrief\` and **two** archives: a normal one,
 and a portable one whose `portable.flag` file moves the data into a `data\` folder beside the
-executable. Both contain the executable, `README.txt`, `uninstall.ps1`, `LICENSE` and
-`CHANGELOG.md`.
+executable. Both contain the executable, `README.txt`, `LICENSE` and `CHANGELOG.md`; the Windows
+archive also carries `uninstall.ps1`, the Linux one `uninstall.sh`.
 
 The script refuses to build if the three version declarations disagree: the package, the
 Windows properties of the `.exe` file, and `pyproject.toml`.

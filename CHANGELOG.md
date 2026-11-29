@@ -4,6 +4,31 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **"Delete all my data" refuses while a run is in progress.** The button was never disabled and
+  the check was missing: the child engine survived the window, rewrote state after the erase and
+  could still send the mail. The erase now says why it waits, and removes the history lock and its
+  temporary file with the rest.
+- **The secret file is written atomically.** It was truncated in place and holds the mail
+  password, the webhooks and the API keys together: a crash during the write lost all of them. A
+  temporary 0600 file is written, synced and renamed, so the previous file survives any failure;
+  the startup migration now journals a refused write instead of returning in silence.
+- **The scheduled task no longer kills the run before the runner does.** Its limit was twenty
+  minutes from launch while the runner's own is twenty minutes from the engine's start, after
+  preflight: the Planificateur always won, and the "timed out" line was never written. The task
+  now allows thirty minutes, and a test keeps the margin positive.
+- **The history lock is taken from the system.** A lock created as a file could be reclaimed from
+  a live writer after two seconds. `flock`/`msvcrt.locking` release themselves when a process
+  dies, so no orphan exists and two writers really wait for each other.
+- **The archive READMEs and the repository README tell the truth again.** The Windows README
+  announced eleven diagnostic checks including a "perimeter file" (there are ten, eleven on Linux
+  with the systemd session) and a run of "one to two minutes" (three to six); `uninstall.ps1`
+  removed only the daily task, not the alert one; the repository README said both archives carry
+  `uninstall.ps1` where Linux carries `uninstall.sh`; the 1.7.10 notes said NVD falls back to ten
+  analyses "a month" where the engine caps per run, and described a graceful stop the child never
+  gets.
+
 ## 1.7.10, 29 November 2026
 
 ### Changed
@@ -28,7 +53,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
   archive README says so.
 - **The three API keys are checked for shape before they are saved.** A truncated NVD key, a
   GitHub token pasted with its quote, or a value too short to be a key used to be stored anyway:
-  NVD then fell back to ten analyses a month and GitHub answered anonymously, and nothing said so
+  NVD then fell back to ten analyses per run and GitHub answered anonymously, and nothing said so
   before the 06:00 run. NVD must be a UUID, GitHub a `ghp_`/`github_pat_`/40-hex token, and
   Ransomware.live a credential-shaped string; an empty field stays valid, since all three are
   optional.
@@ -39,8 +64,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the key.
 - **A stuck engine no longer freezes the window.** The runner waited for the engine with no limit
   at all: a hung run left every button disabled until the window was closed, without a message.
-  The wait is bounded to twenty minutes; the process is then asked to stop, killed ten seconds
-  later if it does not, and the run is recorded as timed out in the history.
+  The wait is bounded to twenty minutes; the process is then killed, since Windows has no
+  graceful stop for a child, and the run is recorded as timed out in the history.
 - **The hour you pick is this computer's local time, and the wizard now says so.** The time zone
   only decides which day the engine treats a report as covering: choosing Asia/Tokyo never moved
   the trigger. The archive READMEs and the repository README say it as well.

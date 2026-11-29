@@ -9,7 +9,7 @@ nothing and transmits nothing to its author. It downloads information from publi
 summarises it, then sends the result to the address you chose, through your own mail server.
 Your settings stay on this machine and are erased with one click.
 
-The program does not run continuously: it wakes up, works for one to two minutes, then
+The program does not run continuously: it wakes up, works for three to six minutes, then
 stops.
 
 
@@ -96,9 +96,10 @@ offers to delete the data. You can then delete this folder.
 IF SOMETHING GOES WRONG
 -----------------------
 
-The "Diagnostic" button in the panel produces a report: eleven checks (engine, dependencies,
-TLS certificates, data folder, settings, password, time zone, network, SMTP, scheduled task,
-perimeter file). Paste it into your support request; it saves a lot of back and forth.
+The "Diagnostic" button in the panel produces a report: ten checks (engine, engine import, TLS
+certificates, data folder, settings, password, time zone, network, SMTP, scheduled task), plus an
+eleventh on Linux for the systemd session. Paste it into your support request; it saves a lot of
+back and forth.
 
 The full log can also be read in the panel, through the "Log" button.
 
