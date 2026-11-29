@@ -87,6 +87,25 @@ def oublier_secret() -> None:
 
 
 @contextlib.contextmanager
+def verrou_fichier(chemin: Path):
+    """Verrou exclusif pris par le système, relâché à la mort du processus.
+
+    Contrairement à un verrou par création de fichier, il ne peut pas rester orphelin : le
+    noyau le libère quand le processus disparaît, même tué. Deux écrivains attendent donc
+    vraiment leur tour, et personne n'a à reprendre le verrou d'un autre.
+    """
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    descripteur = os.open(chemin, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(descripteur, fcntl.LOCK_EX)
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            fcntl.flock(descripteur, fcntl.LOCK_UN)
+        os.close(descripteur)
+
+
+@contextlib.contextmanager
 def verrou_instance(nom: str = "SecDailyBrief"):
     """Verrou de fichier : `flock` le relâche à la mort du processus, même tué.
 

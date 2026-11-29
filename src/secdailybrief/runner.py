@@ -51,7 +51,7 @@ _NIVEAUX = {
 class Resultat:
     """Ce qu'une exécution a produit, pour que le panneau puisse le dire en une phrase."""
 
-    statut: str                     # ok | deja_en_cours | reseau | erreur
+    statut: str                     # ok | deja_en_cours | reseau | moteur | delai | erreur
     code: int | None = None
     duree: float = 0.0
     lignes: list[str] = field(default_factory=list)
@@ -290,9 +290,11 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
         try:
             code = processus.wait(timeout=DELAI_MAX)
         except subprocess.TimeoutExpired:
-            # Arrêt propre : on demande la fin, on laisse dix secondes pour que le moteur
-            # referme son état, puis on tue. Sans cette borne, une fenêtre restait désarmée
-            # jusqu'à sa fermeture, et rien ne disait pourquoi.
+            # Arrêt : on demande la fin, puis on tue après dix secondes. Sous Windows
+            # `terminate()` est TerminateProcess — il n'y a pas de fermeture propre pour un
+            # enfant —, mais l'état du moteur s'écrit par `os.replace`, donc aucun fichier n'est
+            # laissé à moitié. Sans cette borne, une fenêtre restait désarmée jusqu'à sa
+            # fermeture, et rien ne disait pourquoi.
             journal.error("Moteur sans reponse apres %d s : arret demande", DELAI_MAX)
             processus.terminate()
             try:

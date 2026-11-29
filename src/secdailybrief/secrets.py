@@ -7,8 +7,9 @@ du base64, pour rester inspectable sans être lisible d'un coup d'œil.
 from __future__ import annotations
 
 import base64
-import os
+import contextlib
 import json
+import os
 from pathlib import Path
 
 from . import plateforme
@@ -23,22 +24,34 @@ def deproteger(chiffre: bytes) -> str:
 
 
 def enregistrer(chemin: Path, mot_de_passe: str) -> None:
-    """Écrit le secret chiffré, en base64 pour rester inspectable sans être lisible."""
+    """Écrit le secret d'un bloc, sans jamais laisser le fichier à moitié écrit.
+
+    L'ancienne version tronquait le fichier en place (`O_TRUNC`) : une mort pendant l'écriture,
+    ou un disque plein, perdait *tous* les secrets — mot de passe SMTP, webhooks et clés d'API
+    vivent dans le même blob. Un provisoire écrit en 0600 puis `os.replace` rend l'opération
+    atomique ; le fichier précédent reste intact jusqu'au remplacement.
+    """
     chemin.parent.mkdir(parents=True, exist_ok=True)
     donnees = base64.b64encode(proteger(mot_de_passe))
-    # Sans trousseau, le fichier *est* la protection. On le crée directement en 0600 : écrire
-    # puis chmod laissait, sous umask 022, une fenêtre pendant laquelle le secret était lisible
-    # par tous.
+    provisoire = chemin.with_name(chemin.name + ".tmp")
+    descripteur = None
     try:
-        descripteur = os.open(chemin, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-    except OSError:            # noqa: BLE001 - Windows ignore les modes POSIX
-        chemin.write_bytes(donnees)
-    else:
+        descripteur = os.open(provisoire, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
         with os.fdopen(descripteur, "wb") as fichier:
+            descripteur = None          # fermé par le contexte
             fichier.write(donnees)
+            fichier.flush()
+            os.fsync(fichier.fileno())
+        os.replace(provisoire, chemin)
+    except BaseException:
+        if descripteur is not None:
+            os.close(descripteur)
+        with contextlib.suppress(OSError):
+            provisoire.unlink()
+        raise
     try:
-        chemin.chmod(0o600)    # un fichier qui existait déjà garde son ancien mode
-    except OSError:            # noqa: BLE001 - Windows ignore les modes POSIX
+        chemin.chmod(0o600)             # un fichier qui existait déjà garde son ancien mode
+    except OSError:                     # noqa: BLE001 - Windows ignore les modes POSIX
         pass
 
 

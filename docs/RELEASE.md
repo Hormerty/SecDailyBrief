@@ -7,6 +7,46 @@ Three defects reached a published release because this page did not exist: an up
 no checksum, a report that named four busy feeds as silent, and a history window that listed every
 run twice. Each was visible in a place nobody read.
 
+## The review gate, before the tag
+
+1.7.9 was tagged while an external read was still running, and it found a defect; 1.7.10 was
+published before its reviewer answered, and the answer forced 1.7.11 half an hour later. A
+promise not to do it again is not a gate. Three pieces make it one.
+
+**Work on a branch, merge through a pull request.** `main` only moves by merge:
+
+```powershell
+git checkout -b ai-work
+# … commits, tests …
+git push -u origin ai-work
+```
+
+The pull request runs `tests` and `CodeQL` on the exact head. The version bump and the changelog
+cut belong to the same pull request, so the merge commit is the release commit.
+
+**Review the head of that branch, and record the verdict on the tag.** The review covers the
+tree, so it survives the merge commit and is invalidated by any later change. Merge with a merge
+commit (not a squash), so the reviewed head stays an ancestor of the tag.
+
+**Tag only through `tools/etiqueter.py`.** It checks that the tree given is the tree of `main`,
+that the reviewed commit is an ancestor, and that the tag matches the package version:
+
+```powershell
+git rev-parse HEAD^{tree}             # l'arbre de main ; c'est lui que la relecture nomme
+python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
+git push origin vX.Y.Z
+```
+
+The annotated tag carries `revue: aller`, `arbre`, `relu_le`, `relu_sur`, `relu_par`. The
+`release` workflow runs `tools/verifier_revue.py` **before** building anything: a tag without a
+valid annotation, or whose review predates the commit, or whose tree differs, produces no
+archive and no release, even when the tag was pushed by hand. Only a forged annotation
+would pass, and that is a lie rather than an oversight: no gate reads minds. The same job runs the test suite,
+so "reviewed, tested, then published" is the pipeline, not a habit.
+
+**If the review is not back, the release waits.** A late review costs a day; a tag before it
+costs a version number that can never be reused.
+
 ## The order matters
 
 The application vendors the engine and verifies its SHA-256, so the engine goes first. A re-pin of
@@ -34,7 +74,7 @@ cd "D:\Security Code GitHub\Sec_Daily_report-"
 
 The gate runs code. It cannot see a webhook shown in clear on a shared screen, a field saved
 without validation, or a comment that no longer describes the function under it. Five such remarks
-arrived from a Reddit review of pp.py and none of them would ever fail a test.
+arrived from a Reddit review of `app.py` and none of them would ever fail a test.
 
 So before the tag, read what changed since the last one, with this checklist in hand:
 
@@ -46,10 +86,9 @@ So before the tag, read what changed since the last one, with this checklist in 
 5. a typo, or a comment that no longer matches the code;
 6. a swallowed exception that hides a real failure.
 
-Everything mechanisable in that list is already a test: 	ests/test_relecture.py refuses an entry
+Everything mechanisable in that list is already a test: `tests/test_relecture.py` refuses an entry
 of a secret without show=, a credential in a log line, an environment variable in mixed case, an
-except Exception: pass without its 
-oqa, and a known typo in a comment. It runs with the suite,
+except Exception: pass without its `noqa`, and a known typo in a comment. It runs with the suite,
 so it runs on every commit and, therefore, before any tag. The six categories that remain need a
 reader: not a linter, a person or an agent who has not written the lines.
 
@@ -189,15 +228,16 @@ a defect.
 ## After the tag
 
 The version comes from `tools/bump_version.py patch`: only the last digit moves, whatever the
-change (README, section Versioning).
+change (README, section Versioning). Never write the tag by hand: `tools/etiqueter.py` records
+the review in the annotation, and the workflow refuses a tag without one (see above).
 
 ```powershell
-git tag -a vX.Y.Z -m "SecDailyBrief X.Y.Z" && git push origin vX.Y.Z
-gh run watch                      # linux, windows, publier
-gh release view vX.Y.Z --json assets
+python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
+git push origin vX.Y.Z
 ```
 
-A version is published once. If a tag is moved after publication, the release turns into a
+Then watch the run — `revue`, `windows`, `linux`, `publier` — and verify the four archives as
+usual. A version is published once. If a tag is moved after publication, the release turns into a
 draft; do not republish that number: bump with `tools/bump_version.py patch`, tag the next
 number, and delete the stale draft (`gh release delete vX.Y.Z --yes`). The release job refuses
 a version that is already published; it only completes a draft.

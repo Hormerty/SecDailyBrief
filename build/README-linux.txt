@@ -1,4 +1,4 @@
-SecDailyBrief 1.7.10
+SecDailyBrief 1.7.11
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
@@ -9,7 +9,7 @@ nothing and transmits nothing to its author. It downloads information from publi
 summarises it, then sends the result to the address you chose, through your own mail server.
 Your settings stay on this machine and are erased with one click.
 
-The program does not run continuously: it wakes up, works for one to two minutes, then
+The program does not run continuously: it wakes up, works for three to six minutes, then
 stops.
 
 

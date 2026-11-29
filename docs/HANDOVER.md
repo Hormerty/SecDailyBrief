@@ -36,37 +36,30 @@ Sec_Daily_report-  main, all pushed, clean, 121 tests green, at 9059780
 CI on `2db4e5c`: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and `CodeQL` ✓
 on `9059780`.
 
-## What 1.7.11 must fix, in order
+## Since 1.7.10: the 1.7.11 work, not yet released
 
-1. **"Delete all my data" can still be clicked during a run.** The button is not in
-   `boutons_action`, so `_activer_boutons` never disables it, and `_effacer_donnees` does not test
-   `self._en_cours`: the child engine survives `racine.destroy()`, rewrites state after the erase
-   and may still send the mail. The external read of 29 November found it *after* 1.7.10 was
-   published. Fix: refuse the erase while a run is in flight (message, return), keep the `Popen`
-   reference so a later path can stop it, and add `historique.verrou` and `*.tmp` to the deletion
-   list. One test per path.
-2. **The secret file is rewritten in place.** `secrets.enregistrer` truncates the file it holds
-   (`O_TRUNC`), so a crash during the write loses every secret, not just one; the startup
-   migration re-writes the whole blob. Fix: write a temporary file, `os.replace`, `fsync`, and
-   journal the exception instead of `return` in silence.
-3. **The scheduled task kills the run before the runner's own limit.** `schedule.py` sets
-   `PT20M` from launch, while `runner.DELAI_MAX` counts from the engine's start, after preflight:
-   on the scheduled path the Planificateur always wins and the `delai` status is never recorded.
-   Fix: `PT30M` on the task, or `DELAI_MAX = 15 min`.
-4. **`terminate()` is not a graceful stop on Windows.** It is `TerminateProcess`; the engine closes
-   nothing, and `DELAI_GRACE` is an empty wait. The changelog says "asked to stop". Fix the
-   wording, or accept the brutal stop in the note.
-5. **Documentation the same read found wrong**: `build/README.txt` still says eleven checks
-   including a perimeter file (there are ten, eleven on Linux with the systemd session, and no
-   perimeter check); it says a run lasts "one to two minutes" where the runner says three to six;
-   `build/uninstall.ps1` removes only `SecDailyBrief`, not `SecDailyBrief-Alerte`; `README.md`
-   says both archives carry `uninstall.ps1` where Linux carries `uninstall.sh`; the 1.7.10
-   changelog says NVD falls back to "ten analyses a month" where the engine caps **per run**;
-   `runner.Resultat.statut` lists four statuses and the code produces six.
-6. **`historique._verrou` reclaims a lock it does not own.** After `ATTENTE_VERROU` it unlinks a
-   lock that may belong to a live writer, and the first writer's `finally` then removes the
-   second's. Fix: lock a file that is never deleted (`flock`/`msvcrt.locking`), which the OS
-   releases on death, so no orphan exists to reclaim.
+Four commits on `main`, all with their tests, all green on Windows and Linux:
+
+1. **`dd3a76c` — erasing under a running engine is refused.** The delete button was never
+   disabled and the check was missing: the child engine survived the window, rewrote state after
+   the erase and could still send the mail. The erase now says why it waits, and removes
+   `historique.verrou` and `historique.tmp` with the rest. The same commit writes the secret file
+   atomically (temporary 0600 file, `fsync`, `os.replace`), so a failed write leaves the previous
+   file intact, and journals a refused migration instead of returning in silence.
+2. **`f3d70c1` — the task no longer kills the run before the runner.** `ExecutionTimeLimit` was
+   `PT20M` from launch while `DELAI_MAX` counts from the engine's start, after preflight; both
+   task definitions now allow thirty minutes, and a test keeps the margin positive.
+3. **`308e887` — the history lock comes from the system.** `flock` on Linux and `msvcrt.locking`
+   on Windows are released by the kernel on death, so the old "reclaim after two seconds" — which
+   could unlink a live writer's lock — is gone.
+4. **`71ad5a5` — documentation corrected.** The Windows README's eleven checks and one-to-two
+   minutes, `uninstall.ps1` removing only the daily task, `README.md`'s `uninstall.ps1` in both
+   archives, and the 1.7.10 notes' "ten analyses a month" and "asked to stop".
+
+What remains before the 1.7.11 release: read the diff with the `docs/RELEASE.md` grid (the
+`terminate()` wording, the DST gap for a chosen hour, the API-key shapes), then `bump_version.py
+patch` (1.7.10 → 1.7.11), cut `Unreleased`, tag, publish, verify the four archives and the Linux
+`--doctor`.
 
 Then, unchanged: five Dependabot pull requests, performance P4–P6, CodeQL cosmetics, the branch
 protection note (a direct push bypasses the `controles` check), and the documentation drift.
@@ -91,6 +84,10 @@ number. Read the diff before the tag next time, even when the owner asks for "no
 - **PowerShell console encoding lies about UTF-8.** `SOURCES.md` was reported as mojibake by a
   reviewer reading `Get-Content`; the file is clean, and the `read` tool or a Python `count('Ã©')`
   settles it. Never diagnose encoding from the console.
+- **`Get-Content -Raw` then `Set-Content` corrupts accents in a source file.** A one-line regex
+  fix on `tests/test_app_smoke.py` turned `·` and `©` into mojibake and failed the footer test;
+  the file was restored from git and the change reapplied with the editor. Edit UTF-8 sources with
+  the file tools, never through the shell.
 - **`wsl bash -lc` and quotes**: pass a double-quoted PowerShell string containing single quotes.
 - **`head_sha` filters need the full SHA**; a short SHA returns zero runs and looks like "the
   workflow never started".

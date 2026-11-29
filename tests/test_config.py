@@ -1,6 +1,8 @@
 """Tests de la configuration de l'application et du périmètre du moteur."""
 from __future__ import annotations
 
+import pytest
+
 from secdailybrief import config, secrets
 
 
@@ -131,3 +133,20 @@ def test_un_port_hors_bornes_est_signale():
 def test_un_port_valide_ou_absent_passe():
     assert "courriel.port" not in config.valider({**BASE_VALIDE, "smtp_port": "587"})
     assert "courriel.port" not in config.valider(BASE_VALIDE)
+
+
+def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
+    """Le fichier porte tous les secrets : le tronquer en place en perdait plusieurs d'un coup."""
+    chemin = tmp_path / "secret.dpapi"
+    secrets.enregistrer_jetons(chemin, {"smtp_password": "ancien", "github_token": "ghp_x"})
+
+    def refuse(*a, **k):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(secrets.os, "replace", refuse)
+
+    with pytest.raises(OSError):
+        secrets.enregistrer_jetons(chemin, {"smtp_password": "nouveau"})
+
+    assert secrets.charger_jetons(chemin)["smtp_password"] == "ancien"
+    assert not list(tmp_path.glob("*.tmp")), "aucun provisoire ne doit rester"

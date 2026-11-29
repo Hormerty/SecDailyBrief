@@ -205,3 +205,19 @@ def test_la_borne_d_alerte_vient_du_calcul_de_prochain_creneau(monkeypatch):
     xml = schedule.construire_xml_alerte(Path("SecDailyBrief.exe"))
 
     assert "2026-11-30T15:17:00" in xml
+
+
+def test_la_limite_de_la_tache_laisse_le_lanceur_arreter_le_moteur():
+    """La tache doit laisser le lanceur abandonner le premier.
+
+    Le Planificateur compte depuis le lancement, le lanceur depuis le demarrage du moteur,
+    apres le pre-vol : a limite egale, la tache tuait le run avant que le statut « delai » ne
+    soit ecrit. La marge doit rester positive dans les deux XML.
+    """
+    from secdailybrief import runner
+
+    for xml in (schedule.construire_xml(Path("SecDailyBrief.exe")),
+                schedule.construire_xml_alerte(Path("SecDailyBrief.exe"))):
+        import re
+        minutes = int(re.search(r"<ExecutionTimeLimit>PT(\d+)M<", xml).group(1))
+        assert minutes * 60 > runner.DELAI_MAX

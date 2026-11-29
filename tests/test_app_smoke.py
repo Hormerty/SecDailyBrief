@@ -964,11 +964,11 @@ def test_effacer_donnees_signale_ce_qui_resiste(application, monkeypatch, tmp_pa
 
 
 def test_effacer_donnees_retire_aussi_le_secret_du_trousseau(application, monkeypatch):
-    """Le fichier ne porte pas toujours le secret : le trousseau doit etre vide aussi.
+    """Le fichier ne porte pas toujours le secret : le trousseau doit être vidé aussi.
 
     La substitution porte sur `plateforme.oublier_secret`, un cran sous `secrets` : le test
-    couvre ainsi le panneau, la delegation de `secrets.oublier_trousseau` et la couche
-    systeme, au lieu de s'arreter juste avant la ligne a prouver.
+    couvre ainsi le panneau, la délégation de `secrets.oublier_trousseau` et la couche système,
+    au lieu de s'arrêter juste avant la ligne à prouver.
     """
     appels = []
     monkeypatch.setattr(app.secrets.plateforme, "oublier_secret",
@@ -980,3 +980,35 @@ def test_effacer_donnees_retire_aussi_le_secret_du_trousseau(application, monkey
     application._effacer_donnees()
 
     assert appels == [True]
+
+
+def test_effacer_donnees_refuse_pendant_une_execution(application, monkeypatch):
+    """Un moteur qui tourne réécrirait l'état après la remise à zéro, et pourrait envoyer."""
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showwarning",
+                        lambda titre, texte: vus.append(texte))
+    monkeypatch.setattr(app.messagebox, "askyesno",
+                        lambda *a, **k: pytest.fail("aucune confirmation ne doit être demandée"))
+    application._en_cours = True
+
+    application._effacer_donnees()
+
+    assert vus == [application._texte("panneau.effacer.occupe")]
+
+
+def test_effacer_donnees_retire_le_verrou_et_le_provisoire_de_l_historique(application,
+                                                                          monkeypatch):
+    """Deux fichiers voisins de l'historique survivaient à la remise à zéro."""
+    verrou = paths.chemin_etat("historique.verrou")
+    provisoire = paths.chemin_etat("historique.tmp")
+    for chemin in (verrou, provisoire):
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        chemin.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_donnees()
+
+    assert not verrou.exists()
+    assert not provisoire.exists()

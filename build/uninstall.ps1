@@ -4,16 +4,20 @@
 # de l'ANSI, et les accents y deviennent des caracteres invalides.
 
 $ErrorActionPreference = "Continue"
-$tache = "SecDailyBrief"
+# Les deux taches : l'application installe aussi l'alerte immediate, qui continuait de tourner
+# toutes les trois heures apres une desinstallation.
+$taches = @("SecDailyBrief", "SecDailyBrief-Alerte")
 
 Write-Host "== SecDailyBrief : desinstallation =="
 
-schtasks /Query /TN $tache *> $null
-if ($LASTEXITCODE -eq 0) {
-    schtasks /Delete /TN $tache /F | Out-Null
-    Write-Host "Tache planifiee supprimee."
-} else {
-    Write-Host "Aucune tache planifiee a retirer."
+foreach ($tache in $taches) {
+    schtasks /Query /TN $tache *> $null
+    if ($LASTEXITCODE -eq 0) {
+        schtasks /Delete /TN $tache /F | Out-Null
+        Write-Host "Tache planifiee supprimee : $tache"
+    } else {
+        Write-Host "Aucune tache planifiee a retirer : $tache"
+    }
 }
 
 $donnees = Join-Path $env:APPDATA "SecDailyBrief"
