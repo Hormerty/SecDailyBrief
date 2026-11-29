@@ -293,7 +293,11 @@ class Application:
             jetons.setdefault(cle, valeur)
         try:
             secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
-        except Exception:      # noqa: BLE001 - sans magasin, mieux vaut la clé lisible que perdue
+        except Exception as exc:      # noqa: BLE001 - sans magasin, la copie lisible reste
+            # Silencieux, l'échec laissait une clé en clair sans que personne ne le sache ;
+            # l'écriture est atomique, donc le fichier précédent est intact.
+            logging_setup.journaliser(paths.chemin_journal()).warning(
+                "Migration des cles impossible, la copie de config.json est conservee : %s", exc)
             return
         self.jetons = jetons
         for cle in heritees:
@@ -1492,6 +1496,13 @@ class Application:
                    command=fenetre.destroy).pack(pady=(0, 12))
 
     def _effacer_donnees(self) -> None:
+        # Un moteur peut tourner : effacer sous lui réécrirait seen.json, stats.db et le HTML
+        # après la remise à zéro, et un courriel pouvait partir d'une configuration qu'on venait
+        # de supprimer. On refuse, en le disant, au lieu de détruire sous un processus vivant.
+        if getattr(self, "_en_cours", False) or getattr(self, "_maj_en_cours", False):
+            messagebox.showwarning(self._texte("panneau.effacer"),
+                                   self._texte("panneau.effacer.occupe"))
+            return
         if not messagebox.askyesno(self._texte("panneau.effacer"),
                                    self._texte("panneau.effacer.confirme")):
             return
@@ -1507,7 +1518,12 @@ class Application:
         restants: list[str] = []
         for chemin in (paths.chemin_config(), paths.chemin_secret(),
                        configuration.chemin_perimetre(self.dossier), journal,
-                       paths.chemin_etat("historique.json"), paths.chemin_etat("seen.json"),
+                       paths.chemin_etat("historique.json"),
+                       # Le verrou et le provisoire de l'historique : deux fichiers voisins que
+                       # la remise à zéro laissait derrière elle.
+                       paths.chemin_etat("historique.verrou"),
+                       paths.chemin_etat("historique.tmp"),
+                       paths.chemin_etat("seen.json"),
                        paths.chemin_etat("stats.db"), paths.chemin_etat("alertes_envoyees.json"),
                        paths.chemin_etat("kev_cache.json"),
                        paths.chemin_etat("ssvc_cache.json"),
