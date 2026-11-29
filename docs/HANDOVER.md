@@ -25,8 +25,8 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main, all pushed, clean, 226 tests green on Windows (5 skipped: three fcntl,
-                   two keyring that only run on Linux)
+SecDailyBrief      main, three commits ahead of origin, clean, 247 tests green on Windows
+                   (6 skipped: three fcntl, two keyring that only run on Linux, one bash script)
 Sec_Daily_report-  main, all pushed, clean, 121 tests green
 ```
 
@@ -40,8 +40,12 @@ unlinking (Windows kept the journal), remove the engine caches and name what res
 answered `OK` where the test expected a warning; the uninstaller now asks `secret-tool` to forget
 the same entry; two tests pin the warning for a world-readable secret file; and `b9d2f2e` checks
 the shape of the three API keys before saving them and moves a key left in `config.json` into the
-secret store at startup. The tag `v1.7.9` and its five assets are untouched, and the version in
-the code is still 1.7.9 until the next release bumps it.
+secret store at startup; and `db04770` closes the remaining findings of the external audit PR #11:
+a bounded wait on the engine with a clean stop, the history read under its write lock, a task
+boundary never in the past, `smtp_port` validated, the hour documented as local time in the wizard
+and the three READMEs, plus two corrupted words repaired in the 1.7.8 changelog. The tag `v1.7.9`
+and its five assets are untouched, and the version in the code is still 1.7.9 until the next
+release bumps it.
 
 ## How the publication actually went
 
