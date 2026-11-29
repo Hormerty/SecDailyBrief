@@ -1,132 +1,112 @@
-# Handover, 28 November 2026, late evening
+# Handover, 29 November 2026
 
-State of the two repositories when 1.7.9 was published. Read this with `docs/RELEASE.md`, which
+State of the two repositories after 1.7.10 was published. Read this with `docs/RELEASE.md`, which
 holds the working rules and the audit procedure.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.7.9 | tagged at `cfeb49e`, published, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `6da5775` | pinned and vendored by the application: `sha256 605f3ddc…`, 253 947 octets |
+| `SecDailyBrief` | 1.7.10 | tagged at `2db4e5c`, published, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `9059780` | vendored and pinned by the application: `sha256 f5c92a4b…`, 254 411 octets |
 
-1.7.9 carries what 1.7.8 did not: the Linux archive's own README, the `ALERTES.md` nuance about
-encryption, the API-key page, and four fixes found by two external reads before the tag.
+1.7.10 carries ten fixes and one source: "Delete all my data" now clears the keyring entry, the
+journal and the engine caches; the three API keys are validated and migrated out of
+`config.json`; a stuck engine is stopped instead of freezing the window; the history is written
+under its lock; the task boundary is never in the past; the hour is documented as local time; and
+the engine adds **CERT Santé**, the French health-sector CERT.
 
 Verification after publication, all green:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files;
-- the Linux archive holds `SecDailyBrief/` with `README.txt`, `LICENSE`, `CHANGELOG.md`,
-  `uninstall.sh`, the binary at `755`, and its README is the Linux text (no `%APPDATA%`, no `.exe`);
-- both Linux archives answer `--doctor` with `Moteur commit 6da5775, 253947 octets, empreinte verifiee`
-  and eleven checks;
-- the Windows archive carries `1.7.9`, `LICENSE`, `CHANGELOG.md`, `uninstall.ps1`, the `.exe`.
+- the Linux archive answers `--doctor` with `Moteur commit 9059780, 254411 octets, empreinte
+  verifiee`, and holds `SecDailyBrief/` with `README.txt`, `LICENSE`, `CHANGELOG.md`,
+  `uninstall.sh` and the binary;
+- the Windows archive carries `1.7.10`, `LICENSE`, `CHANGELOG.md`, `uninstall.ps1`, the `.exe`;
+- the release run `46250849251` finished success.
 
 ## Repository state
 
 ```
-SecDailyBrief      main, six commits ahead of origin, clean, 247 tests green on Windows
+SecDailyBrief      main, all pushed, clean, 247 tests green on Windows
                    (6 skipped: three fcntl, two keyring that only run on Linux, one bash script)
 Sec_Daily_report-  main, all pushed, clean, 121 tests green, at 9059780
 ```
 
-CI on the published commit: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and
-`CodeQL` ✓ on `6da5775`. The release run `46185545430` finished success. The engine's `9059780`,
-pushed after the tag, is green too (`Vérifier` and `CodeQL`).
+CI on `2db4e5c`: `tests` ✓ on Windows and Linux, `CodeQL` ✓; engine `Vérifier` ✓ and `CodeQL` ✓
+on `9059780`.
 
-**Since the tag**, `main` carries commits that belong to 1.7.10, not to the published archive:
-`577e3c2` makes "Delete all my data" clear the keyring entry, close the log handlers before
-unlinking (Windows kept the journal), remove the engine caches and name what resists;
-`fcb4376` makes its new doctor test independent of the platform, because the Linux job rightly
-answered `OK` where the test expected a warning; the uninstaller now asks `secret-tool` to forget
-the same entry; two tests pin the warning for a world-readable secret file; and `b9d2f2e` checks
-the shape of the three API keys before saving them and moves a key left in `config.json` into the
-secret store at startup; and `db04770` closes the remaining findings of the external audit PR #11:
-a bounded wait on the engine with a clean stop, the history read under its write lock, a task
-boundary never in the past, `smtp_port` validated, the hour documented as local time in the wizard
-and the three READMEs, plus two corrupted words repaired in the 1.7.8 changelog. Finally
-`c348b5f` re-pins the vendored engine to `9059780`, which adds **CERT Santé**, the French
-health-sector CERT, to the advisory sources — four added lines in `veille.py`, a new checksum,
-and the health angle the engine itself listed as missing. The tag `v1.7.9` and its five assets are
-untouched, and the version in the code is still 1.7.9 until the next release bumps it.
+## What 1.7.11 must fix, in order
 
-## How the publication actually went
+1. **"Delete all my data" can still be clicked during a run.** The button is not in
+   `boutons_action`, so `_activer_boutons` never disables it, and `_effacer_donnees` does not test
+   `self._en_cours`: the child engine survives `racine.destroy()`, rewrites state after the erase
+   and may still send the mail. The external read of 29 November found it *after* 1.7.10 was
+   published. Fix: refuse the erase while a run is in flight (message, return), keep the `Popen`
+   reference so a later path can stop it, and add `historique.verrou` and `*.tmp` to the deletion
+   list. One test per path.
+2. **The secret file is rewritten in place.** `secrets.enregistrer` truncates the file it holds
+   (`O_TRUNC`), so a crash during the write loses every secret, not just one; the startup
+   migration re-writes the whole blob. Fix: write a temporary file, `os.replace`, `fsync`, and
+   journal the exception instead of `return` in silence.
+3. **The scheduled task kills the run before the runner's own limit.** `schedule.py` sets
+   `PT20M` from launch, while `runner.DELAI_MAX` counts from the engine's start, after preflight:
+   on the scheduled path the Planificateur always wins and the `delai` status is never recorded.
+   Fix: `PT30M` on the task, or `DELAI_MAX = 15 min`.
+4. **`terminate()` is not a graceful stop on Windows.** It is `TerminateProcess`; the engine closes
+   nothing, and `DELAI_GRACE` is an empty wait. The changelog says "asked to stop". Fix the
+   wording, or accept the brutal stop in the note.
+5. **Documentation the same read found wrong**: `build/README.txt` still says eleven checks
+   including a perimeter file (there are ten, eleven on Linux with the systemd session, and no
+   perimeter check); it says a run lasts "one to two minutes" where the runner says three to six;
+   `build/uninstall.ps1` removes only `SecDailyBrief`, not `SecDailyBrief-Alerte`; `README.md`
+   says both archives carry `uninstall.ps1` where Linux carries `uninstall.sh`; the 1.7.10
+   changelog says NVD falls back to "ten analyses a month" where the engine caps **per run**;
+   `runner.Resultat.statut` lists four statuses and the code produces six.
+6. **`historique._verrou` reclaims a lock it does not own.** After `ATTENTE_VERROU` it unlinks a
+   lock that may belong to a live writer, and the first writer's `finally` then removes the
+   second's. Fix: lock a file that is never deleted (`flock`/`msvcrt.locking`), which the OS
+   releases on death, so no orphan exists to reclaim.
 
-Not a straight line, and the sequence matters for the next session:
+Then, unchanged: five Dependabot pull requests, performance P4–P6, CodeQL cosmetics, the branch
+protection note (a direct push bypasses the `controles` check), and the documentation drift.
 
-1. The tag `v1.7.9` was first pushed on `68aacb8`; the first external read arrived minutes later
-   with seven findings. The release run was cancelled **before** the `publier` job, so no release
-   object and no asset ever existed.
-2. The owner kept the number, having confirmed that 1.7.9 was never published. The tag was deleted
-   locally and remotely, then created again on `cfeb49e`. Moving a tag is only acceptable while the
-   version has not been published; a published number is never republished.
-3. Two more review rounds followed: the second found that the doctor compared the raw bytes of the
-   secret file to `secret-service` while the file holds base64 of it, and that the portable wording
-   had over-corrected. Both were fixed, then the reviewer answered **Aller**.
+## How the 1.7.10 publication went
 
-## What 1.7.9 fixed, beyond the Linux README and the ALERTES nuance
+Straight line, unlike 1.7.9: seven commits pushed, CI green, `bump_version.py patch`, changelog
+cut as `## 1.7.10, 29 November 2026`, tag `v1.7.10` on `2db4e5c`, release run success, archives
+verified. The external read arrived **after** the tag and found the delete-all window above, which
+is why it heads the 1.7.11 list: a published version is never republished, so the fix takes a new
+number. Read the diff before the tag next time, even when the owner asks for "now".
 
-- **The first "Terminer" no longer dies when the task cannot be scheduled.** `var_statut` was
-  created by `afficher_panneau`, which the wizard has not reached yet when `_programmer` fails; the
-  message went to an `AttributeError`. It is created once in `__init__`, and follows the language
-  when it still shows the default.
-- **The suite no longer touches the machine.** `_terminer` calls `_programmer` on its real path, so
-  two smoke tests rewrote the `SecDailyBrief` tasks with the venv interpreter and the test's hour.
-  An autouse fixture in `tests/conftest.py` makes `installer`, `supprimer` and `existe` inert, with
-  a guard test in `tests/test_schedule.py`.
-- **`--doctor` tells the truth about the secret on Linux.** It decodes the base64 the file holds
-  (`secret-service` marker → keyring, anything else → base64 readable by its owner), reports the
-  real mode instead of asserting `0600`, names `libsecret-tools` when missing, and reports a
-  damaged secret file as a failed check instead of dying on it.
-- **The archive READMEs match what the program does**: they enter the folder the archive creates,
-  say the first configuration needs a display, list the real eleven checks, state glibc 2.35, say
-  which secrets a portable folder carries (none under DPAPI or a keyring; clear-text base64 without
-  a keyring, readable by whoever takes the stick), and no longer claim that "Delete all my data"
-  erases everything.
-
-## What remains, in order
-
-1. **Dependabot**: five open pull requests bump action versions and pytest. Each pinned reference
-   carries its version comment now, so the bump is reviewable.
-2. **Performance, P2 to P6**: P2 measured on 29 November, **3 ms per banner redraw at 1400 px,
-   rendering included, and only while the window is resized**; left as is deliberately, with the
-   measurement written above the function. P3 (the whole log read for its tail) left too: the panel
-   opens it on demand. P1 is fixed in the engine; P4 to P6 untouched.
-3. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, and the import notes.
-4. **Branch protection**: the engine's `main` requires the `controles` status, produced by the
-   `controles` job of `Vérifier`. A direct push from this token bypasses it — GitHub answers
-   `Bypassed rule violations … Required status check "controles" is expected`. Only a pull request
-   makes the check block.
-5. **Documentation debt the reviews listed**, none blocking: `build/README.txt` still says eleven
-   checks including a perimeter file; `docs/RELEASE.md` has a tab and a split `noqa`; `docs/HANDOVER`
-   references moved during the session.
-
-## Traps met this session
+## Traps met in these sessions
 
 - **A test that invents the storage format proves nothing.** The doctor's first keyring test wrote
-  the raw marker to the file; the real path writes base64 of it. The test was green and the code was
-  wrong. Write through the production writer (`secrets.enregistrer_jetons`), never by hand.
-- **A tag before the review costs a cancellation.** The build takes about ten minutes, which is the
-  only window in which `publier` can still be stopped. Read the diff first, tag second.
-- **`git push` prints `Bypassed rule violations`** on this machine. It is not an error: the token
-  bypasses the required check. The push itself succeeds.
-- **`wsl bash -lc` and quotes**: pass a double-quoted PowerShell string containing single quotes;
-  `$?` and nested double quotes are eaten before bash sees them.
-- **`head_sha` filters need the full SHA**; a short SHA silently returns zero runs, which looks like
-  "the workflow never started".
-- **A cancelled run leaves no trace to clean** but a grey run; deletion is for red ones only.
+  the raw marker to the file; the real path writes base64 of it. Write through the production
+  writer (`secrets.enregistrer_jetons`), never by hand.
+- **A tag before the review costs a version.** 1.7.9 was retagged while unpublished; 1.7.10 shipped
+  before its reviewer answered. The build takes ten minutes, the read takes twenty: read first.
+- **`git push` prints `Bypassed rule violations`** on this machine. The token bypasses the required
+  check; the push itself succeeds. Only a pull request makes the check block.
+- **PowerShell console encoding lies about UTF-8.** `SOURCES.md` was reported as mojibake by a
+  reviewer reading `Get-Content`; the file is clean, and the `read` tool or a Python `count('Ã©')`
+  settles it. Never diagnose encoding from the console.
+- **`wsl bash -lc` and quotes**: pass a double-quoted PowerShell string containing single quotes.
+- **`head_sha` filters need the full SHA**; a short SHA returns zero runs and looks like "the
+  workflow never started".
+- **A review of a moving branch must be pinned.** The 1.7.10 reviewer read `v1.7.9..HEAD` while the
+  release commit landed, so it saw fourteen commits instead of seven. Say the range, or the hash.
 
 ## Traps from earlier sessions, still true
 
 - The sandbox writes at the workspace root only; the file tools do not go through it.
 - `gh` is not installed. The live token is the Windows credential store entry, read with `CredRead`
-  and handed to git through `GIT_ASKPASS`; the files named `Git token.txt` and `github_pat_…txt` are
-  expired.
-- PowerShell splits a `git commit -m` argument containing double quotes; keep quotes out of messages.
-- PowerShell heredocs mangle quotes in Python code. Write the patch to a file, then run it.
+  and handed to git through `GIT_ASKPASS`; the files named `Git token.txt` and `github_pat_…txt`
+  are expired.
+- PowerShell splits a `git commit -m` argument containing double quotes; keep quotes out of
+  messages. Heredocs mangle quotes in Python code: write the patch to a file, then run it.
 - `_check_veille.py` is not run by pytest; CI runs it, and it broke the trend unnoticed.
-- A test that asserts a French label fails on an English runner; CI pins `LANG=C.UTF-8`.
-- A test that reads the system time zone fails on a UTC runner; neutralise `TZ` and the
-  `/etc/localtime` link.
+- A test that asserts a French label fails on an English runner; CI pins `LANG=C.UTF-8`. A test
+  that reads the system time zone fails on a UTC runner; neutralise `TZ` and `/etc/localtime`.
 - `bash -n` on the Windows checkout lies because of CRLF; check an LF copy.
 - A red proof that stays green accuses the test, not the code.
