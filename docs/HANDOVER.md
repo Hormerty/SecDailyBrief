@@ -73,10 +73,10 @@ never reused.
 
 ## What remains, in order
 
-1. **Performance P5–P6**: P4 is done — the result keeps the last `runner.LIGNES_MAX` (200) lines
-   of the engine output and the journal keeps everything, so a chatty run no longer grows the
-   result without bound. The banner (P2) is measured and deliberately left; P3 (whole log read
-   for its tail) too.
+1. **Performance P6**: P5 is done — the witness probe uses `stream=True` and closes on the
+   headers, so it no longer downloads the 1.9 MB CISA JSON nor waits 4.7 s for the CERT feed
+   (0.55 s and 0.22 s, headers only). P4 is done too. The banner (P2) is measured and
+   deliberately left; P3 (whole log read for its tail) too.
 2. **CodeQL**: the notes that were ours are cleared (19 → 8 in the application, 8 → 2 in the
    engine); what is left is deliberate (tkinter imports, the PyInstaller import in `main.py`) or
    lives in `vendor/veille.py`, whose fix would need a re-pin.

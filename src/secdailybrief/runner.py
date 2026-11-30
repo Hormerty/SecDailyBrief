@@ -69,19 +69,36 @@ class Resultat:
     lignes: list[str] = field(default_factory=list)
 
 
+def _sonde(url: str, delai: int) -> bool:
+    """Une requête témoin : le code de statut suffit, le corps ne sert à rien.
+
+    Sans `stream=True`, `requests` téléchargeait le corps entier — 1,9 Mo de JSON pour la
+    CISA — à chaque exécution, et le flux du CERT-FR mettait 4,7 s au lieu de 0,55 s. On ferme
+    dès les en-têtes : la sonde ne lit jamais le corps. Ne pas retirer ce paramètre.
+    """
+    try:
+        reponse = requests.get(url, timeout=delai, stream=True,
+                               headers={"User-Agent": "SecDailyBrief"})
+    except (requests.RequestException, OSError):
+        # OSError couvre le cas où le paquet de certificats manque : ssl lève un OSError, pas
+        # une RequestException, et la sonde faisait tomber l'application entière.
+        return False
+    try:
+        return reponse.status_code < 400
+    finally:
+        reponse.close()
+
+
 def reseau_disponible(urls=URLS_TEMOIN, delai: int = DELAI_SONDE,
                       essais: int = ESSAIS_SONDE) -> bool:
-    """Vrai dès qu'une des URLs témoins répond : le réseau existe, les sources feront leur vie."""
+    """Vrai dès qu'une des URLs témoins répond : le réseau existe, les sources feront leur vie.
+
+    Deux essais restent nécessaires : un serveur peut hoqueter une fois. Le pire cas borne
+    l'attente à `essais × len(urls) × delai`, hors du fil d'interface.
+    """
     for _ in range(essais):
         for url in urls:
-            try:
-                reponse = requests.get(url, timeout=delai,
-                                       headers={"User-Agent": "SecDailyBrief"})
-            # OSError couvre le cas où le paquet de certificats manque : ssl lève un OSError,
-            # pas une RequestException, et la sonde faisait tomber l'application entière.
-            except (requests.RequestException, OSError):
-                continue
-            if reponse.status_code < 400:
+            if _sonde(url, delai):
                 return True
     return False
 

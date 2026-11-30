@@ -35,6 +35,10 @@ CONFIG = {
 class _Reponse:
     def __init__(self, code: int) -> None:
         self.status_code = code
+        self.fermee = False
+
+    def close(self) -> None:
+        self.fermee = True
 
 
 def test_reseau_disponible_des_qu_une_source_repond(monkeypatch):
@@ -405,3 +409,75 @@ def test_le_resultat_ne_garde_que_la_fin_de_la_sortie(tmp_path, monkeypatch):
     contenu = (tmp_path / "journal.log").read_text(encoding="utf-8")
     assert "ligne 1" in contenu
     assert "ligne 500" in contenu
+
+
+def test_la_sonde_ne_telecharge_pas_le_corps(monkeypatch):
+    """Le corps des témoins ne sert à rien : 1,9 Mo de JSON partaient à chaque exécution."""
+    appels = []
+    fermetures = []
+
+    class Reponse:
+        status_code = 200
+
+        def close(self):
+            fermetures.append(True)
+
+    def faux_get(url, **options):
+        appels.append((url, options))
+        return Reponse()
+
+    monkeypatch.setattr(runner.requests, "get", faux_get)
+
+    assert runner._sonde("https://exemple.test/feed", 5) is True
+    assert appels[0][1]["stream"] is True
+    assert appels[0][1]["timeout"] == 5
+    assert fermetures == [True]
+
+
+def test_la_sonde_ferme_la_reponse_meme_sur_erreur(monkeypatch):
+    fermetures = []
+
+    class Reponse:
+        status_code = 503
+
+        def close(self):
+            fermetures.append(True)
+
+    monkeypatch.setattr(runner.requests, "get", lambda url, **options: Reponse())
+
+    assert runner._sonde("https://exemple.test/feed", 5) is False
+    assert fermetures == [True]
+
+
+def test_reseau_absent_apres_tous_les_essais(monkeypatch):
+    appels = []
+
+    def faux_get(url, **options):
+        appels.append(url)
+        raise runner.requests.ConnectionError("injoignable")
+
+    monkeypatch.setattr(runner.requests, "get", faux_get)
+
+    assert runner.reseau_disponible(("a", "b"), essais=2) is False
+    assert appels == ["a", "b", "a", "b"]
+
+
+def test_le_premier_temoin_qui_repond_suffit(monkeypatch):
+    appels = []
+
+    class Reponse:
+        status_code = 200
+
+        def close(self):
+            pass
+
+    def faux_get(url, **options):
+        appels.append(url)
+        if url == "a":
+            raise runner.requests.Timeout("trop lent")
+        return Reponse()
+
+    monkeypatch.setattr(runner.requests, "get", faux_get)
+
+    assert runner.reseau_disponible(("a", "b"), essais=2) is True
+    assert appels == ["a", "b"]
