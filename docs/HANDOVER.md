@@ -101,7 +101,7 @@ never reused.
 - **D: is synchronised with pCloud.** Everything written there leaves the machine. Tokens live in
   the Windows credential store (`git:https://github.com`), never in a file: on 30 November a scan
   found three plaintext token files in `D:\Security Code GitHub` — two expired, one still valid —
-  all deleted, and the valid one had to be revoked by hand, because deleting a file does not
+  all deleted, and the valid one revoked by hand the same day, because deleting a file does not
   revoke a token. The application data in `D:\SecDailyBrief-data` holds `secret.dpapi`, DPAPI
   ciphertext that is useless outside this Windows account, but it is uploaded all the same.
 - **A gate must be tested on the real pipeline.** The verifier passed locally and failed in CI

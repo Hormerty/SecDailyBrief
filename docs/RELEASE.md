@@ -239,5 +239,5 @@ git push origin vX.Y.Z
 Then watch the run — `revue`, `windows`, `linux`, `publier` — and verify the four archives as
 usual. A version is published once. If a tag is moved after publication, the release turns into a
 draft; do not republish that number: bump with `tools/bump_version.py patch`, tag the next
-number, and delete the stale draft (`gh release delete vX.Y.Z --yes`). The release job refuses
+number, and delete the stale draft (bouton *Delete release* dans l'interface GitHub, ou `DELETE /repos/Hormerty/SecDailyBrief/releases/<id>` avec le jeton). The release job refuses
 a version that is already published; it only completes a draft.
