@@ -36,10 +36,22 @@ def fermer() -> None:
 
 
 def journaliser(chemin: Path, niveau: int = logging.INFO) -> logging.Logger:
-    """Configure le journal applicatif et renvoie son logger."""
+    """Configure le journal applicatif et renvoie son logger.
+
+    Sans effet de bord quand le fichier est déjà celui du gestionnaire en place : fermer puis
+    rouvrir à chaque appel retirait les gestionnaires sous les pieds des autres fils — l'appel
+    vient du panneau comme des fils de travail — et `logging` signalait alors
+    « --- Logging error --- » en perdant la ligne.
+    """
+    chemin = Path(chemin)
     chemin.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("secdailybrief")
     logger.setLevel(niveau)
+    for gestionnaire in list(logger.handlers):
+        if (isinstance(gestionnaire, RotatingFileHandler)
+                and gestionnaire.stream is not None
+                and Path(gestionnaire.baseFilename).resolve() == chemin.resolve()):
+            return logger
     # clear() sans close() laissait un descripteur ouvert à chaque appel : le journal était
     # rouvert des dizaines de fois dans une session.
     fermer()

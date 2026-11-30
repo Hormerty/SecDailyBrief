@@ -150,3 +150,41 @@ def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
 
     assert secrets.charger_jetons(chemin)["smtp_password"] == "ancien"
     assert not list(tmp_path.glob("*.tmp")), "aucun provisoire ne doit rester"
+
+
+def test_un_fichier_json_qui_n_est_pas_un_objet_est_refuse(tmp_path):
+    """`[]`, `null`, `"x"` doivent lever ValueError, pas TypeError ou AttributeError.
+
+    L'appelant ne rattrape que ValueError : c'est ce qui permet a `reglages_initiaux` de repartir
+    des defauts au lieu de ne pas ouvrir la fenetre.
+    """
+    import pytest
+
+    for forme in ("[]", "null", '"x"', "[1, 2]"):
+        (tmp_path / "config.json").write_text(forme, encoding="utf-8")
+        with pytest.raises(ValueError):
+            config.charger(tmp_path)
+        (tmp_path / "perimetre.json").write_text(forme, encoding="utf-8")
+        with pytest.raises(ValueError):
+            config.charger_perimetre(tmp_path)
+
+
+def test_un_fichier_illisible_est_refuse_en_value_error(tmp_path):
+    """Un dossier a la place du fichier : OSError converti, donc rattrape par l'appelant."""
+    import pytest
+
+    (tmp_path / "config.json").mkdir()
+    with pytest.raises(ValueError):
+        config.charger(tmp_path)
+
+
+def test_une_adresse_collee_a_une_autre_est_refusee():
+    """`match` n'ancrait qu'au debut : deux adresses separees par une virgule passaient."""
+    for valeur in ("a@b.co, other@c.de", "a@b.co bcc:x", "a@b.co\nBcc: x@y.zz"):
+        problemes = config.valider({**BASE_VALIDE, "email_user": valeur})
+        assert "courriel.expediteur" in problemes, valeur
+
+
+def test_une_adresse_entouree_d_espaces_reste_acceptee():
+    assert "courriel.expediteur" not in config.valider(
+        {**BASE_VALIDE, "email_user": "  bot@example.com\n"})
