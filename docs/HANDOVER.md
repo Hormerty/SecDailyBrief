@@ -34,17 +34,18 @@ Everything this project writes lives on **D:**:
 
 - repositories and virtualenvs: `D:\Security Code GitHub\…` (about 560 MB);
 - release archives downloaded for verification: `.tmp\release*`;
-- application data: `D:\SecDailyBrief-data`, selected by the user variable `SECDailyBrief_DATA`.
-  The old copy in `%APPDATA%\SecDailyBrief` (2.5 MB) is kept as a backup until the next scheduled
-  run confirms the move; the variable is read at each launch, including by the Task Scheduler;
+- application data: `D:\SecDailyBrief-data`, selected by the user variable `SECDailyBrief_DATA`,
+  which the Task Scheduler reads at each launch. Confirmed on 30 November: the 07:00 run and the
+  alert runs wrote there (the journal grew to 669 KB), and the old copy in
+  `%APPDATA%\SecDailyBrief` was deleted. It was the last of ours on C: besides the harness;
 - the WSL distribution and its disk: `D:\WSL\Ubuntu` (2.7 GB) — the Linux tests cost nothing on C:;
 - temporary files: `.tmp\temp` and `.tmp\pip`, exported by `.tmp\env.ps1`. Source it before any
   test or build, because pytest's `tmp_path` follows `TEMP`.
 
-What must stay on **C:**, with its size: only the harness runtime, `C:\Users\itsan\.dsh`, about
-**305 MB** — the project cannot move it. Nothing else of ours remains there; `%TEMP%` otherwise
-holds other applications' files (a 351 MB WSL installer was left there and can be deleted by
-hand).
+What must stay on **C:**, with its size: only the harness, about **325 MB** — the runtime
+(`.dsh\dsh-runtimes`, 259 MB), the session transcripts (38), the attachments (8) and the
+configuration in `AppData\Roaming\@deepseek-ai` (20). The project cannot move them. Nothing else
+of ours remains there.
 
 On 29 November, 615 MB of old release extractions were removed from `%TEMP%` (1.7.6 and 1.7.8
 archives, build output), with the pip cache; C: went from 10.3 to 10.9 GB free. **Never extract an
