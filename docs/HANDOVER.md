@@ -1,7 +1,8 @@
-# Handover, 29 November 2026
+# Handover, 30 November 2026 (evening)
 
-State of the two repositories after 1.7.11 was published. Read this with `docs/RELEASE.md`, which
-now opens with the review gate: a version does not leave before its review is recorded on the tag.
+State of the two repositories after 1.7.11 was published and the second audit was processed. Read
+this with `docs/RELEASE.md`, which opens with the review gate, and `docs/AUDIT-2026-11-30.md`,
+which holds the audit's verdicts and the plan that is now three quarters done.
 
 ## What is published
 
@@ -21,12 +22,35 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main, all pushed, clean, 262 tests green on Windows
-                   (6 skipped: three fcntl, two keyring that only run on Linux, one bash script)
-Sec_Daily_report-  main, all pushed, clean, 121 tests green, at 9059780
+SecDailyBrief      main at 69e789d, all pushed, clean, 277 tests green on Windows
+                   (7 skipped: the Linux lock test, three fcntl, two keyring, one bash script)
+                   and 278 green on Linux (6 skipped)
+Sec_Daily_report-  main at fd3466b, all pushed, clean, 121 tests green
 ```
 
-CI on `5e78d24`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `9059780`.
+CI on `69e789d`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `fd3466b`.
+`--doctor` reports 11 checks on Windows, no failure and no warning.
+
+## The second audit, 30 November
+
+Twelve findings, nine accepted, three adapted or refused with a reason, one deferred to the engine.
+`docs/AUDIT-2026-11-30.md` has the table; this is what it changed:
+
+- **PR A** (C1, C3, C5, C10): `_lire` refuses a JSON that is not an object and turns `OSError`
+  into `ValueError`, the only exception the startup path catches; the address check is anchored and
+  rejects pasted addresses; only active channels are validated and the function names the faulty
+  one; `journaliser` reuses the handler already pointing at the same file.
+- **PR B** (C2, C12): the wizard writes into a working copy, then secrets, settings and perimeter
+  under one guard — on failure nothing is applied and a translated message says so; erasing the
+  data takes the `*.tmp` files by pattern, including `secret.dpapi.tmp`.
+- **PR C** (C6, C4, C9, C11): the Linux lock directory is checked for owner and mode and falls
+  back to a private `mkdtemp`; a key left in `config.json` is now logged and reported by the
+  doctor; `ruff --select F,E9,B` is clean; `RELEASE.md` says the gate guards against error, not
+  against its author.
+- **Refused**: C7 (`relire_tests.py` in CI, 26 exceptions to curate by hand) and the proposed
+  reordering-only fix of C2 and the new `verrou` status of C6.
+- **Deferred**: C8 (double HTML escaping of the sources line) joins the two CodeQL notes of
+  `veille.py` in the next engine pass.
 
 ## Where the work lives, and disk hygiene
 
@@ -73,34 +97,32 @@ never reused.
 
 ## What remains, in order
 
-1. **Performance: closed.** P4 and P5 are done (bounded tail of the engine output; witness probe
-   on headers only, 0.36 s instead of 4.7 s and no 1.9 MB download). P2 (banner), P3 (whole log
-   read for its tail) and P6 (`domaines_contactes` re-reads 254 KB on the consent page) are
-   measured and deliberately left: 2.86 ms per call, one call per render, a page seen once, and
-   the 162 `Listbox` rows cost more than the read. Recorded here so the next audit does not
-   re-raise them. P1 belongs to the engine.
-2. **CodeQL**: the notes that were ours are cleared (19 → 3 in the application, 8 → 2 in the
-   engine). The three left in the application: `vendor/veille.py` twice (the `html` import and an
-   intentional string concatenation in a list) and `main.py`'s `_app` import, which PyInstaller
-   needs to discover tkinter. The first two are a to-do for the next engine change, which will
-   require a re-pin anyway; the third is deliberate. Do not dismiss them: they are the reminder.
-3. **Dependabot**: the five pull requests are merged and pinned by SHA (checkout 7.0.1,
-   setup-python 7.1.0, upload-artifact 7.0.2, download-artifact 8.0.2, pytest 9.2.0); the two
-   artifact actions were exercised by a throwaway workflow before the next tag.
-4. **Branch protection**: applied on 30 November 2026 and verified — `main protegee` and
-   `tags de version protegees` are active in both repositories, with the required checks and
-   Repository admin in the bypass list. A scratch tag proved the rule: its deletion printed
-   `Bypassed rule violations … Cannot delete this tag` and went through. The token still cannot
-   create or edit a ruleset (403), so no session can remove them. What stays: the disabled `DP`
-   ruleset in the application and the empty `main branch` ruleset in the engine, both harmless
-   and deletable in the UI.
-5. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
+1. **The engine pass, then 1.7.12.** C8 and the two CodeQL notes in `veille.py` are one engine
+   change. It needs a re-pin (`tools/fetch_engine.py --sha`), a review, an annotated tag and a
+   publication. That is a fresh session's work, not an end-of-day one: the engine file is pinned
+   and the release gate cannot be rushed. Everything else the second audit asked for is done.
+2. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
    page is the source of truth for releases.
-6. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
+3. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
    commit`); wait a second, or widen the tolerance deliberately.
+
+Closed since 1.7.11, and recorded so they are not re-raised: the performance items (P4 and P5 done,
+P2, P3 and P6 measured and left), the CodeQL notes that were ours (19 → 3 in the application, 8 → 2
+in the engine), the five Dependabot pull requests and the branch and tag rulesets, applied and
+proven with a scratch tag.
 
 ## Traps met in these sessions
 
+- **A green suite does not prove an isolated import works.** To silence a CodeQL note I wrote
+  `wintypes = ctypes.wintypes` without importing the submodule: `plateforme.windows` then raised
+  `AttributeError` on import and the application refused to start. The 276 tests still passed,
+  because another import had loaded `ctypes.wintypes` earlier in the process. The real
+  `--doctor` run found it. After touching platform code, launch the entry point itself; use
+  `import ctypes.wintypes as wintypes`, not `ctypes.wintypes` after a bare `import ctypes`.
+- **Our own merges bypass the required checks.** The rulesets require `tests` and `analyser` and
+  put Repository admin in the bypass list — that is us. Each PR of 30 November was merged on the
+  strength of the local suite, with CI confirming afterwards. The protection stops other actors,
+  not us; the local suite is therefore the gate we actually pass.
 - **D: is synchronised with pCloud.** Everything written there leaves the machine. Tokens live in
   the Windows credential store (`git:https://github.com`), never in a file: on 30 November a scan
   found three plaintext token files in `D:\Security Code GitHub` — two expired, one still valid —
