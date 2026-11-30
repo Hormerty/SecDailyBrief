@@ -1059,3 +1059,24 @@ def test_effacer_donnees_retire_les_provisoires(application, monkeypatch):
     application._effacer_donnees()
 
     assert not any(chemin.exists() for chemin in provisoires)
+
+
+def test_effacer_donnees_retire_l_apercu_texte_et_le_perimetre_mis_de_cote(application,
+                                                                          monkeypatch):
+    """C12, deuxième passe : le texte du rapport et l'ancien périmètre survivaient.
+
+    `preview.txt` est le rapport complet en clair, et `perimetre.json.invalide` porte les pays,
+    la stack et les cibles d'avant la restauration. La confirmation promet que tout est
+    supprimé : ces deux fichiers du dossier de données doivent partir avec le reste.
+    """
+    restes = [application.dossier / "preview.txt",
+              application.dossier / "perimetre.json.invalide"]
+    for chemin in restes:
+        chemin.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_donnees()
+
+    assert not any(chemin.exists() for chemin in restes)

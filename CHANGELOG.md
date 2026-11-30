@@ -8,14 +8,49 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Fixed
 
+- **A hand-edited `config.json` or `perimetre.json` no longer keeps the window from opening.**
+  A file whose JSON is not an object (`[]`, `null`, a bare string) or cannot be read stopped the
+  startup path on an exception it did not catch. Both are now refused like an invalid JSON, with
+  the message the startup already knew how to show.
+- **Two addresses pasted into one field are refused when they are saved.** The check was not
+  anchored: `a@b.co, other@c.de` passed, and the engine refused it four minutes later at the
+  06:00 run. The whole value must now be one address; a comma, a semicolon or a colon ends the
+  match.
+- **Unchecking an alert channel is enough to save.** A URL left in a disabled field blocked the
+  save, and the message named another channel. Only active channels are checked, and the faulty
+  one is named from its own field instead of being guessed from the checkboxes.
+- **A failed save is reported, and the tokens in service do not change.** The wizard wrote
+  `config.json` before the secret, so a full disk or a locked keyring left the new addresses with
+  the old webhooks, silently. The three writes — secret, settings, perimeter — now sit under one
+  guard; on failure the journal records the reason, a translated message shows it, and neither
+  the settings nor the webhooks in use are replaced.
+- **"Delete all my data" takes the preview text and the set-aside perimeter.** `preview.txt` is
+  the whole report in plain text, and `perimetre.json.invalide` keeps the countries, stack and
+  targets from before a restore; both survived the erase. The two now follow the same pattern
+  rule as the `*.tmp` files.
+- **A legacy engine key left in `config.json` is named instead of living quietly.** The
+  compatibility copy of an NVD, Ransomware.live or GitHub key predates 1.7.9 and stays readable
+  until it is typed again. The journal logs the key by name on every rewrite, and the doctor
+  reports it as a clear-text secret.
+- **The Linux instance lock checks who prepared its directory.** A predictable folder in a
+  shared `/tmp`, created by another account with loose rights, was used as-is; the owner and the
+  mode are checked now, and the lock falls back to a private `mkdtemp`.
+- **The journal no longer drops lines when two threads write at once.** `journaliser()` closed
+  and reopened the handler of every other caller on each call, and `logging` then reported its
+  own error while losing the line. It reuses the handler that already points at the file.
 - **A source name containing `&` is escaped once, not twice.** The trend block escaped each
   name, then the page escaped the whole line again: a feed called `A & B` displayed its name as
   `A &amp; B`, and the plain-text brief printed the entity too. The line is now plain text, the
   HTML report escapes it once, and both readings show the name as written.
+- **A run keeps only the tail of the engine output, and the network check reads headers only.**
+  The result held every line the engine printed, which the interface never reads, and the
+  connectivity probe downloaded the whole CISA JSON — 1.9 MB — before deciding the network was
+  there. The buffer is bounded to 200 lines (the journal keeps everything) and the probe closes
+  after the headers: 4.7 s become 0.55 s on the CERT feed.
 
 ### Changed
 
-- The engine is re-pinned to `ee244ff`, which carries that fix and clears the last two
+- The engine is re-pinned to `ee244ff`, which carries the escaping fix and clears the last two
   static-analysis notes the engine had: `html` was imported two ways, and the four abutting
   literals of the report head now say `+`.
 
