@@ -73,11 +73,16 @@ never reused.
 
 ## What remains, in order
 
-1. **Dependabot**: five open pull requests bump action versions and pytest.
-2. **Performance P4–P6**: the banner (P2) is measured and deliberately left; P3 (whole log read for
-   its tail) too.
-3. **Cosmetic in CodeQL**: `py/unnecessary-lambda`, the import notes, and `codeql.yml`'s
-   double-encoded comments (12 sequences, comments only).
+1. **Performance P5–P6**: P4 is done — the result keeps the last `runner.LIGNES_MAX` (200) lines
+   of the engine output and the journal keeps everything, so a chatty run no longer grows the
+   result without bound. The banner (P2) is measured and deliberately left; P3 (whole log read
+   for its tail) too.
+2. **CodeQL**: the notes that were ours are cleared (19 → 8 in the application, 8 → 2 in the
+   engine); what is left is deliberate (tkinter imports, the PyInstaller import in `main.py`) or
+   lives in `vendor/veille.py`, whose fix would need a re-pin.
+3. **Dependabot**: the five pull requests are merged and pinned by SHA (checkout 7.0.1,
+   setup-python 7.1.0, upload-artifact 7.0.2, download-artifact 8.0.2, pytest 9.2.0); the two
+   artifact actions were exercised by a throwaway workflow before the next tag.
 4. **Branch protection**: the engine requires `controles`, but a direct push with this token
    bypasses it; PRs are now the rule, not a GitHub-enforced one.
 5. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's

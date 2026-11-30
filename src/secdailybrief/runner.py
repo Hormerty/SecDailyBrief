@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,6 +42,13 @@ DELAI_MAX = 20 * 60
 DELAI_GRACE = 10
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 
+#: Le journal garde toute la sortie du moteur ; le résultat n'en garde que la fin. Un run
+#: bavard produit des milliers de lignes, et l'interface ne lit jamais ce champ : seuls le
+#: panneau — pour la dernière phrase d'erreur — et les tests s'en servent. Deux cents lignes
+#: suffisent a tenir une trace Python entiere et bornent la memoire a quelques dizaines de Ko,
+#: meme sur un moteur qui ecrit sans s'arreter.
+LIGNES_MAX = 200
+
 _NIVEAUX = {
     "DEBUG": logging.DEBUG, "INFO": logging.INFO, "WARNING": logging.WARNING,
     "WARN": logging.WARNING, "ERROR": logging.ERROR, "CRITICAL": logging.CRITICAL,
@@ -49,7 +57,11 @@ _NIVEAUX = {
 
 @dataclass
 class Resultat:
-    """Ce qu'une exécution a produit, pour que le panneau puisse le dire en une phrase."""
+    """Ce qu'une exécution a produit, pour que le panneau puisse le dire en une phrase.
+
+    `lignes` est la fin de la sortie du moteur, bornée par `LIGNES_MAX` : le journal, lui,
+    garde tout. C'est ce qui permet de rapporter une erreur sans retenir un run entier.
+    """
 
     statut: str                     # ok | deja_en_cours | reseau | moteur | delai | erreur
     code: int | None = None
@@ -203,8 +215,8 @@ def commande_application(mode: str = "run") -> list[str]:
 _TRACEBACK = "Traceback (most recent call last):"
 
 
-def _drainer(flux, lignes: list[str], journal: logging.Logger) -> None:
-    """Lit la sortie du moteur ligne à ligne, la journalise et la garde pour le résultat."""
+def _drainer(flux, lignes: deque[str], journal: logging.Logger) -> None:
+    """Lit la sortie du moteur ligne à ligne, la journalise et garde la fin pour le résultat."""
     for brut in flux:
         ligne = _decoder(brut).rstrip("\r\n")
         if not ligne:
@@ -280,7 +292,7 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
-        lignes: list[str] = []
+        lignes: deque[str] = deque(maxlen=LIGNES_MAX)
         assert processus.stdout is not None
         # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
         # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
@@ -324,4 +336,4 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
             historique.enregistrer(statut, duree, mode, origine=origine)
         except OSError as exc:                  # disque plein, dossier en lecture seule…
             journal.warning("Historique non enregistre : %s", exc)
-        return Resultat(statut, code, duree, lignes)
+        return Resultat(statut, code, duree, list(lignes))
