@@ -8,10 +8,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Fixed
 
-- **A hand-edited `config.json` or `perimetre.json` no longer keeps the window from opening.**
-  A file whose JSON is not an object (`[]`, `null`, a bare string) or cannot be read stopped the
-  startup path on an exception it did not catch. Both are now refused like an invalid JSON: the
-  journal records why, and the application starts on its defaults instead of failing to open.
+- **A hand-edited `config.json` or `perimetre.json` that does not hold a JSON object no longer
+  breaks the startup.** The loader took the value as it was: `null` or an unreadable file raised
+  before the window existed, and a `perimetre.json` of the wrong shape crashed on its first
+  access. Both are now refused like an invalid JSON: the journal records why, and the
+  application starts on its defaults instead of failing to open.
 - **Two addresses pasted into one field are refused when they are saved.** The check was not
   anchored: `a@b.co, other@c.de` passed, and the engine refused it four minutes later at the
   06:00 run. The whole value must now be one address; a comma, a semicolon or a colon ends the
