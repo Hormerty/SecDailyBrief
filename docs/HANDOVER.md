@@ -79,9 +79,11 @@ never reused.
    measured and deliberately left: 2.86 ms per call, one call per render, a page seen once, and
    the 162 `Listbox` rows cost more than the read. Recorded here so the next audit does not
    re-raise them. P1 belongs to the engine.
-2. **CodeQL**: the notes that were ours are cleared (19 → 8 in the application, 8 → 2 in the
-   engine); what is left is deliberate (tkinter imports, the PyInstaller import in `main.py`) or
-   lives in `vendor/veille.py`, whose fix would need a re-pin.
+2. **CodeQL**: the notes that were ours are cleared (19 → 3 in the application, 8 → 2 in the
+   engine). The three left in the application: `vendor/veille.py` twice (the `html` import and an
+   intentional string concatenation in a list) and `main.py`'s `_app` import, which PyInstaller
+   needs to discover tkinter. The first two are a to-do for the next engine change, which will
+   require a re-pin anyway; the third is deliberate. Do not dismiss them: they are the reminder.
 3. **Dependabot**: the five pull requests are merged and pinned by SHA (checkout 7.0.1,
    setup-python 7.1.0, upload-artifact 7.0.2, download-artifact 8.0.2, pytest 9.2.0); the two
    artifact actions were exercised by a throwaway workflow before the next tag.
