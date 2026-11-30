@@ -868,7 +868,7 @@ def test_les_cles_d_api_sont_masquees_a_l_ecran(application):
     champs-là sont construits dans une boucle, avec `textvariable=variable`, donc il ne les voit
     pas. Ce test interroge les widgets réels : chaque champ de clé doit porter un masque.
     """
-    from tkinter import ttk
+    import tkinter.ttk as ttk
 
     application.page_planification()
 

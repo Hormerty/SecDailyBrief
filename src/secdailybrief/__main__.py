@@ -84,7 +84,7 @@ def _signaler(erreur: Exception) -> None:
     )
     try:
         import tkinter as tk
-        from tkinter import messagebox
+        import tkinter.messagebox as messagebox
 
         racine = tk.Tk()
         racine.withdraw()

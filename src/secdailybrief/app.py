@@ -20,8 +20,9 @@ import threading
 import webbrowser
 import tkinter as tk
 import tkinter.font as tkfont
+import tkinter.messagebox as messagebox
+import tkinter.ttk as ttk
 from pathlib import Path
-from tkinter import messagebox, ttk
 
 from . import config as configuration
 from . import __version__ as version_actuelle
