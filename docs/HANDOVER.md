@@ -1,56 +1,64 @@
-# Handover, 30 November 2026 (evening)
+# Handover, 30 November 2026 (evening, after 1.7.12)
 
-State of the two repositories after 1.7.11 was published and the second audit was processed. Read
-this with `docs/RELEASE.md`, which opens with the review gate, and `docs/AUDIT-2026-11-30.md`,
-which holds the audit's verdicts and the plan that is now three quarters done.
+State of the two repositories after 1.7.12 was published: the engine pass the second audit had
+deferred, its re-pin, and the audit's PRs A, B and C, which had been merged after 1.7.11 and were
+therefore in no published version until now. Read this with `docs/RELEASE.md`, which opens with
+the review gate, and `docs/AUDIT-2026-11-30.md`, which holds the audit's verdicts and is now
+complete.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.7.11 | merged by PR #12 (`5e78d24`), tagged `v1.7.11`, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `9059780` | vendored and pinned: `sha256 f5c92a4b…`, 254 411 octets, adds CERT Santé |
+| `SecDailyBrief` | 1.7.12 | merged by PR #34 (`c6fec94`), tagged `v1.7.12`, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `ee244ff` | vendored and pinned: `sha256 b249852d…`, 254 617 octets, escapes the sources line once |
 
 Verification after publication, all green:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files;
-- the Linux archive answers `--doctor` with `Moteur commit 9059780` and holds `README.txt`,
-  `LICENSE`, `CHANGELOG.md`, `uninstall.sh`;
-- the Windows archive carries `1.7.11`, `uninstall.ps1` (which now removes both tasks), the `.exe`;
-- release run `46256440926`: `revue` ✓ then `windows` ✓, `linux` ✓, `publier` ✓.
+- both Linux archives answer `--doctor` with `Moteur commit ee244ff`, 254 617 octets, hash
+  verified, and hold `README.txt`, `LICENSE`, `CHANGELOG.md`, `uninstall.sh`;
+- the Windows archive carries `1.7.12` in the `.exe` (FileVersion and ProductVersion 1.7.12.0),
+  `uninstall.ps1` (which removes both tasks), and a README announcing 1.7.12;
+- release run `46481652367`: `revue` ✓ then `windows` ✓, `linux` ✓, `publier` ✓; the release is
+  published, not a draft.
 
 ## Repository state
 
 ```
-SecDailyBrief      main at 69e789d, all pushed, clean, 277 tests green on Windows
-                   (7 skipped: the Linux lock test, three fcntl, two keyring, one bash script)
-                   and 278 green on Linux (6 skipped)
-Sec_Daily_report-  main at fd3466b, all pushed, clean, 121 tests green
+SecDailyBrief      main at c6fec94 (the 1.7.12 tag commit, before this handover's merge),
+                   all pushed, clean, 278 tests green on Windows (7 skipped); CI green on
+                   Windows and Linux
+Sec_Daily_report-  main at ee244ff, all pushed, clean, 122 tests green
 ```
 
-CI on `69e789d`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `fd3466b`.
+CI on `c6fec94`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `ee244ff`.
 `--doctor` reports 11 checks on Windows, no failure and no warning.
 
 ## The second audit, 30 November
 
-Twelve findings, nine accepted, three adapted or refused with a reason, one deferred to the engine.
-`docs/AUDIT-2026-11-30.md` has the table; this is what it changed:
+Twelve findings, nine accepted, three adapted or refused with a reason, one deferred to the engine
+and shipped in 1.7.12. `docs/AUDIT-2026-11-30.md` has the table; this is what it changed:
 
 - **PR A** (C1, C3, C5, C10): `_lire` refuses a JSON that is not an object and turns `OSError`
   into `ValueError`, the only exception the startup path catches; the address check is anchored and
   rejects pasted addresses; only active channels are validated and the function names the faulty
   one; `journaliser` reuses the handler already pointing at the same file.
 - **PR B** (C2, C12): the wizard writes into a working copy, then secrets, settings and perimeter
-  under one guard — on failure nothing is applied and a translated message says so; erasing the
-  data takes the `*.tmp` files by pattern, including `secret.dpapi.tmp`.
+  under one guard — on failure the journal and a translated message say why, and the settings and
+  tokens in service are not replaced (the secret file may already have been rewritten; the guard
+  is not an atomic write); erasing the data takes the `*.tmp` files by pattern, including
+  `secret.dpapi.tmp`, and since 1.7.12 `preview.txt` and the `*.invalide` copies.
 - **PR C** (C6, C4, C9, C11): the Linux lock directory is checked for owner and mode and falls
   back to a private `mkdtemp`; a key left in `config.json` is now logged and reported by the
   doctor; `ruff --select F,E9,B` is clean; `RELEASE.md` says the gate guards against error, not
   against its author.
 - **Refused**: C7 (`relire_tests.py` in CI, 26 exceptions to curate by hand) and the proposed
   reordering-only fix of C2 and the new `verrou` status of C6.
-- **Deferred**: C8 (double HTML escaping of the sources line) joins the two CodeQL notes of
-  `veille.py` in the next engine pass.
+- **Shipped in the engine pass** (1.7.12): C8 (double HTML escaping of the sources line) and the
+  two CodeQL notes of `veille.py`, merged as `Sec_Daily_report-` PR #16 (`ee244ff`), then re-pinned.
+  The engine now carries no open CodeQL alert; the application keeps two, both deliberate or
+  benign: `_app` imported for PyInstaller in `main.py`, and a `chmod` mask in `tests/test_core.py`.
 
 ## Where the work lives, and disk hygiene
 
@@ -97,22 +105,38 @@ never reused.
 
 ## What remains, in order
 
-1. **The engine pass, then 1.7.12.** C8 and the two CodeQL notes in `veille.py` are one engine
-   change. It needs a re-pin (`tools/fetch_engine.py --sha`), a review, an annotated tag and a
-   publication. That is a fresh session's work, not an end-of-day one: the engine file is pinned
-   and the release gate cannot be rushed. Everything else the second audit asked for is done.
-2. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
+1. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
    page is the source of truth for releases.
-3. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
+2. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
    commit`); wait a second, or widen the tolerance deliberately.
+3. **The uninstaller does not read `SECDailyBrief_DATA`**: `build/uninstall.ps1` looks for
+   `%APPDATA%\SecDailyBrief`, while the data now lives in `D:\SecDailyBrief-data` through the user
+   variable. The script only offers to delete the old path; it should honour the variable first.
+4. **The runner reports a failed launch as a lock problem**: the `try` around `executer` catches
+   `OSError` for the lock, so a `Popen` failure (executable or folder gone) is journalled
+   `Verrou indisponible`. Narrow the guard to the lock acquisition.
 
-Closed since 1.7.11, and recorded so they are not re-raised: the performance items (P4 and P5 done,
-P2, P3 and P6 measured and left), the CodeQL notes that were ours (19 → 3 in the application, 8 → 2
-in the engine), the five Dependabot pull requests and the branch and tag rulesets, applied and
-proven with a scratch tag.
+Closed since 1.7.11, and recorded so they are not re-raised: the second audit in full (PRs A, B and
+C plus the engine pass), the performance items (P4 and P5 done, P2, P3 and P6 measured and left),
+the CodeQL notes that were ours (the engine has none open; the application keeps two, both
+deliberate), the five Dependabot pull requests and the branch and tag rulesets, applied and proven
+with a scratch tag.
 
 ## Traps met in these sessions
 
+- **The review reads the changelog, and it is right to.** The 1.7.12 tag was blocked three times on
+  sentences the code contradicted: "the two now follow the same pattern rule" (`preview.txt` is a
+  literal path, only `*.invalide` is a glob), "stays readable until it is typed again" (the startup
+  migration removes the legacy key, and retyping does not), and "stopped the startup path" (an
+  empty array was read as no settings and the window opened). Check every claim against the code,
+  not against an earlier summary of it.
+- **A tag sits mid-history, and the notes must cover everything since it.** `v1.7.11` was 50
+  commits behind the 1.7.12 tree: the second audit's PRs A, B and C and two performance changes had
+  been merged after it and were in no published version. A changelog cut from the last PR alone
+  would have shipped them silently.
+- **PowerShell mangles `HEAD^{tree}`.** `git rev-parse HEAD^{tree}` in an unquoted argument was
+  parsed as a script block, PowerShell re-invoked itself (`-encodedCommand`) and the command
+  returned the commit hash. Quote it: `git rev-parse 'HEAD^{tree}'`.
 - **A green suite does not prove an isolated import works.** To silence a CodeQL note I wrote
   `wintypes = ctypes.wintypes` without importing the submodule: `plateforme.windows` then raised
   `AttributeError` on import and the application refused to start. The 276 tests still passed,
