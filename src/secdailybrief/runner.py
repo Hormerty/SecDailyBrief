@@ -43,10 +43,9 @@ DELAI_GRACE = 10
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 
 #: Le journal garde toute la sortie du moteur ; le résultat n'en garde que la fin. Un run
-#: bavard produit des milliers de lignes, et l'interface ne lit jamais ce champ : seuls le
-#: panneau — pour la dernière phrase d'erreur — et les tests s'en servent. Deux cents lignes
-#: suffisent a tenir une trace Python entiere et bornent la memoire a quelques dizaines de Ko,
-#: meme sur un moteur qui ecrit sans s'arreter.
+#: bavard produit des milliers de lignes, et l'interface ne lit jamais ce champ : les tests
+#: s'en servent. Deux cents lignes suffisent a tenir une trace Python entiere et bornent la
+#: memoire a quelques dizaines de Ko, meme sur un moteur qui ecrit sans s'arreter.
 LIGNES_MAX = 200
 
 _NIVEAUX = {
