@@ -57,8 +57,8 @@ and shipped in 1.7.12. `docs/AUDIT-2026-11-30.md` has the table; this is what it
   reordering-only fix of C2 and the new `verrou` status of C6.
 - **Shipped in the engine pass** (1.7.12): C8 (double HTML escaping of the sources line) and the
   two CodeQL notes of `veille.py`, merged as `Sec_Daily_report-` PR #16 (`ee244ff`), then re-pinned.
-  The engine now carries no open CodeQL alert; the application keeps two, both deliberate or
-  benign: `_app` imported for PyInstaller in `main.py`, and a `chmod` mask in `tests/test_core.py`.
+  The engine now carries no open CodeQL alert; the application keeps one, deliberate:
+  `_app` imported for PyInstaller in `main.py`. The lock test no longer calls `chmod`.
 
 ## Where the work lives, and disk hygiene
 
@@ -118,7 +118,7 @@ never reused.
 
 Closed since 1.7.11, and recorded so they are not re-raised: the second audit in full (PRs A, B and
 C plus the engine pass), the performance items (P4 and P5 done, P2, P3 and P6 measured and left),
-the CodeQL notes that were ours (the engine has none open; the application keeps two, both
+the CodeQL notes that were ours (the engine has none open; the application keeps one,
 deliberate), the five Dependabot pull requests and the branch and tag rulesets, applied and proven
 with a scratch tag.
 
