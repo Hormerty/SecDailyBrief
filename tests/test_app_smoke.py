@@ -627,7 +627,7 @@ def test_les_phrases_du_perimetre_traversent_sans_etre_traduites(application):
 
 def test_le_test_d_envoi_ne_bloque_pas_le_fil_de_l_interface(application, monkeypatch):
     """Vingt secondes sans fenêtre, c'est Windows qui écrit « Ne répond pas » au bout de cinq."""
-    from secdailybrief import app, mail
+    from secdailybrief import mail
 
     application.page_courriel()          # la page construit var_mot_de_passe
     application.var_mot_de_passe.set("motdepasse")

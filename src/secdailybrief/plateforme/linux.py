@@ -119,6 +119,12 @@ def verrou_instance(nom: str = "SecDailyBrief"):
     dossier = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
     propre_dossier = Path(dossier) / f"sdb-{os.getuid()}"
     propre_dossier.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # `mode=0o700` ne s'applique qu'a la creation : un dossier prepare par un autre compte
+    # dans un /tmp partage garde ses droits, et le nom est previsible. On le verifie, puis on
+    # se replie sur un dossier prive que personne n'a pu preparer.
+    info = propre_dossier.lstat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        propre_dossier = Path(tempfile.mkdtemp(prefix=f"sdb-{os.getuid()}-"))
     chemin = propre_dossier / f".{propre}.lock"
     drapeaux = os.O_CREAT | os.O_RDWR
     if hasattr(os, "O_NOFOLLOW"):

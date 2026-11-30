@@ -44,6 +44,12 @@ archive and no release, even when the tag was pushed by hand. Only a forged anno
 would pass, and that is a lie rather than an oversight: no gate reads minds. The same job runs the test suite,
 so "reviewed, tested, then published" is the pipeline, not a habit.
 
+The gate is a guard against **error**, not a proof against its author: the five fields are
+written by `tools/etiqueter.py` in the same gesture, `relu_par` is free text, nothing is
+signed, and the comparison to the commit date yields to `GIT_COMMITTER_DATE`. It makes
+forgetting a review impossible, not lying about one. Signing the tag would add the second
+guard the day a key exists.
+
 **If the review is not back, the release waits.** A late review costs a day; a tag before it
 costs a version number that can never be reused.
 

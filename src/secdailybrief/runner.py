@@ -285,72 +285,78 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
     """
     dossier = dossier or paths.s_assurer_dossier()
 
-    with lock.instance_unique() as seule:
-        if not seule:
-            journal.warning("Une autre execution est deja en cours.")
-            return Resultat("deja_en_cours")
+    try:
+        with lock.instance_unique() as seule:
+            if not seule:
+                journal.warning("Une autre execution est deja en cours.")
+                return Resultat("deja_en_cours")
 
-        if preflight and not reseau_disponible():
-            journal.warning("Reseau injoignable : execution reportee, la journee reste ouverte.")
-            return Resultat("reseau")
+            if preflight and not reseau_disponible():
+                journal.warning("Reseau injoignable : execution reportee, la journee reste ouverte.")
+                return Resultat("reseau")
 
-        # L'empreinte du moteur, avant de l'executer. Le diagnostic la controlait deja, mais
-        # aucun chemin d'execution ne le faisait : un fichier modifie sur disque partait sans
-        # controle, alors que l'application annonce l'avoir epingle.
-        souci = engine.verifier()
-        if souci:
-            journal.error("Moteur refuse : %s", souci)
-            return Resultat("moteur")
+            # L'empreinte du moteur, avant de l'executer. Le diagnostic la controlait deja, mais
+            # aucun chemin d'execution ne le faisait : un fichier modifie sur disque partait sans
+            # controle, alors que l'application annonce l'avoir epingle.
+            souci = engine.verifier()
+            if souci:
+                journal.error("Moteur refuse : %s", souci)
+                return Resultat("moteur")
 
-        env = environnement(config, mot_de_passe, dossier, jetons, journal)
-        debut = time.monotonic()
-        processus = subprocess.Popen(
-            commande_moteur(mode), cwd=str(dossier), env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            env = environnement(config, mot_de_passe, dossier, jetons, journal)
+            debut = time.monotonic()
+            processus = subprocess.Popen(
+                commande_moteur(mode), cwd=str(dossier), env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
-        lignes: deque[str] = deque(maxlen=LIGNES_MAX)
-        assert processus.stdout is not None
-        # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
-        # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
-        lecteur = threading.Thread(target=_drainer,
-                                   args=(processus.stdout, lignes, journal), daemon=True)
-        lecteur.start()
-        try:
-            code = processus.wait(timeout=DELAI_MAX)
-        except subprocess.TimeoutExpired:
-            # Arrêt : on demande la fin, puis on tue après dix secondes. Sous Windows
-            # `terminate()` est TerminateProcess — il n'y a pas de fermeture propre pour un
-            # enfant —, mais l'état du moteur s'écrit par `os.replace`, donc aucun fichier n'est
-            # laissé à moitié. Sans cette borne, une fenêtre restait désarmée jusqu'à sa
-            # fermeture, et rien ne disait pourquoi.
-            journal.error("Moteur sans reponse apres %d s : arret demande", DELAI_MAX)
-            processus.terminate()
+            lignes: deque[str] = deque(maxlen=LIGNES_MAX)
+            assert processus.stdout is not None
+            # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
+            # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
+            lecteur = threading.Thread(target=_drainer,
+                                       args=(processus.stdout, lignes, journal), daemon=True)
+            lecteur.start()
             try:
-                code = processus.wait(timeout=DELAI_GRACE)
+                code = processus.wait(timeout=DELAI_MAX)
             except subprocess.TimeoutExpired:
-                processus.kill()
-                code = processus.wait()
+                # Arrêt : on demande la fin, puis on tue après dix secondes. Sous Windows
+                # `terminate()` est TerminateProcess — il n'y a pas de fermeture propre pour un
+                # enfant —, mais l'état du moteur s'écrit par `os.replace`, donc aucun fichier n'est
+                # laissé à moitié. Sans cette borne, une fenêtre restait désarmée jusqu'à sa
+                # fermeture, et rien ne disait pourquoi.
+                journal.error("Moteur sans reponse apres %d s : arret demande", DELAI_MAX)
+                processus.terminate()
+                try:
+                    code = processus.wait(timeout=DELAI_GRACE)
+                except subprocess.TimeoutExpired:
+                    processus.kill()
+                    code = processus.wait()
+                lecteur.join(timeout=5)
+                duree = time.monotonic() - debut
+                journal.error("Moteur arrete : code=%s, duree=%.1fs, mode=%s", code, duree, mode)
+                try:
+                    historique.enregistrer("delai", duree, mode, origine=origine)
+                except OSError as exc:              # disque plein, dossier en lecture seule…
+                    journal.warning("Historique non enregistre : %s", exc)
+                return Resultat("delai", code, duree, list(lignes))
             lecteur.join(timeout=5)
             duree = time.monotonic() - debut
-            journal.error("Moteur arrete : code=%s, duree=%.1fs, mode=%s", code, duree, mode)
+            statut = "ok" if code == 0 else "erreur"
+            if code == 0:
+                journal.info("Moteur termine : code=%s, duree=%.1fs, mode=%s", code, duree, mode)
+            else:
+                journal.error("Moteur termine en erreur : code=%s, duree=%.1fs, mode=%s",
+                              code, duree, mode)
+            # Une ligne pour l'historique : c'est ce qui permet de repondre « le rapport est-il
+            # parti hier ? » sans ouvrir le journal.
             try:
-                historique.enregistrer("delai", duree, mode, origine=origine)
-            except OSError as exc:              # disque plein, dossier en lecture seule…
+                historique.enregistrer(statut, duree, mode, origine=origine)
+            except OSError as exc:                  # disque plein, dossier en lecture seule…
                 journal.warning("Historique non enregistre : %s", exc)
-            return Resultat("delai", code, duree, list(lignes))
-        lecteur.join(timeout=5)
-        duree = time.monotonic() - debut
-        statut = "ok" if code == 0 else "erreur"
-        if code == 0:
-            journal.info("Moteur termine : code=%s, duree=%.1fs, mode=%s", code, duree, mode)
-        else:
-            journal.error("Moteur termine en erreur : code=%s, duree=%.1fs, mode=%s",
-                          code, duree, mode)
-        # Une ligne pour l'historique : c'est ce qui permet de repondre « le rapport est-il
-        # parti hier ? » sans ouvrir le journal.
-        try:
-            historique.enregistrer(statut, duree, mode, origine=origine)
-        except OSError as exc:                  # disque plein, dossier en lecture seule…
-            journal.warning("Historique non enregistre : %s", exc)
-        return Resultat(statut, code, duree, list(lignes))
+            return Resultat(statut, code, duree, list(lignes))
+    except OSError as exc:
+        # Un verrou impossible (dossier d'un autre compte, /tmp sans droits) ne doit pas
+        # remonter en trace : aucune autre issue n'est journalisée de cette facon.
+        journal.error("Verrou indisponible : %s", exc)
+        return Resultat("erreur")

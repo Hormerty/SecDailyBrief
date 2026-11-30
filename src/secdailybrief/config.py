@@ -9,12 +9,16 @@ Deux fichiers, et c'est volontaire :
   toute section inconnue, et c'est une qualité : on ne la dilue pas en y versant les
   réglages de l'interface.
 
-**Aucun secret n'est écrit ici.** Les mots de passe et jetons passent par DPAPI, dans un
-fichier séparé ; un JSON lisible qui contiendrait un jeton annulerait la précaution.
+**Un seul secret peut encore s'écrire ici**, et il est signalé : une clé du moteur héritée
+d'une version antérieure à 1.7.9 garde sa copie lisible tant que la migration n'a pas eu
+lieu, parce que l'effacer à la première sauvegarde la faisait disparaître sans un mot. Le
+diagnostic la signale, et le journal la nomme à chaque réécriture. Tout le reste — mot de
+passe SMTP, webhooks, jetons — vit dans le fichier chiffré par DPAPI.
 """
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from pathlib import Path
@@ -129,6 +133,11 @@ def enregistrer(dossier: Path, config: dict) -> None:
     for cle in CLES_MOTEUR:
         if config.get(cle):
             reglages[cle] = config[cle]
+            # La copie de compatibilité est un secret lisible : le journal la nomme, plutôt
+            # que de laisser croire que ce fichier n'en contient jamais.
+            logging.getLogger(__name__).warning(
+                "%s ecrite en clair dans config.json : la ressaisir dans Reglages pour "
+                "qu'elle rejoigne le magasin chiffre.", cle)
     _ecrire(chemin_config(dossier), reglages)
 
 

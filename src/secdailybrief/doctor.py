@@ -114,6 +114,17 @@ def verifier_configuration(reglages: dict) -> Verification:
                         f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}")
 
 
+def verifier_cles_en_clair(reglages: dict) -> Verification:
+    """Une clé du moteur restée dans config.json est un secret lisible sur disque."""
+    presentes = [cle for cle in configuration.CLES_MOTEUR
+                 if (reglages.get(cle) or "").strip()]
+    if not presentes:
+        return Verification("Cles d'API", OK, "aucune cle en clair dans config.json")
+    return Verification(
+        "Cles d'API", AVERTISSEMENT,
+        ", ".join(presentes) + " encore dans config.json : la ressaisir dans Reglages")
+
+
 def _droits_du_fichier(chemin: Path) -> int | None:
     """Le mode réel du fichier secret, ou None quand `stat` échoue."""
     try:
@@ -285,6 +296,7 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
         verifier_certificats(),
         verifier_dossier(dossier),
         verifier_configuration(reglages),
+        verifier_cles_en_clair(reglages),
         verifier_secret(jetons, erreur=secret_erreur),
         verifier_fuseau(reglages),
         verifier_reseau(tester_reseau),

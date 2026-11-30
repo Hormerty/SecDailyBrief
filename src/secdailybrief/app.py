@@ -35,7 +35,6 @@ URL_SOUTIEN = "https://www.buymeacoffee.com/bsky.scl"
 URL_ALERTES = ("https://github.com/Hormerty/SecDailyBrief/blob/main/docs/ALERTES.md")
 # Le depot du programme. Le moteur a le sien, et sa ligne porte deja son commit.
 URL_DEPOT = "https://github.com/Hormerty/SecDailyBrief"
-NBSP = "\u00a0"
 
 # Raccourcis proposés dans la liste des fuseaux. La liste complète fait six cents entrées :
 # un menu déroulant de cette taille est inutilisable. Le champ reste éditable, donc toute
@@ -1403,7 +1402,7 @@ class Application:
         colonnes = ("date", "mode", "statut", "duree", "origine")
         table = ttk.Treeview(cadre, columns=colonnes, show="headings")
         for colonne, cle in zip(colonnes, ("histo.date", "histo.mode", "histo.statut",
-                                           "histo.duree", "histo.origine")):
+                                           "histo.duree", "histo.origine"), strict=True):
             table.heading(colonne, text=self._texte(cle))
         table.column("date", width=180)
         table.column("mode", width=110)

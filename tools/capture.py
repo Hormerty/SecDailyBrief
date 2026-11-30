@@ -6,6 +6,7 @@ trouve devant, pas la nôtre — ce qui est arrivé à la première tentative.
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes as wintypes
 import os
 import subprocess
 import sys
@@ -13,7 +14,6 @@ import tempfile
 import time
 from pathlib import Path
 
-wintypes = ctypes.wintypes
 
 from PIL import Image
 
