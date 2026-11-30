@@ -382,3 +382,26 @@ def test_un_moteur_qui_ne_rend_pas_la_main_est_arrete(tmp_path, monkeypatch):
     assert resultat.statut == "delai"
     assert ecoule < 15, "le moteur devait etre arrete, pas attendu"
     assert "arret demande" in (tmp_path / "journal.log").read_text(encoding="utf-8")
+
+
+def test_le_resultat_ne_garde_que_la_fin_de_la_sortie(tmp_path, monkeypatch):
+    """Un moteur bavard ne doit pas remplir la mémoire : le journal garde tout, le résultat la fin."""
+    faux_moteur = tmp_path / "faux_moteur.py"
+    faux_moteur.write_text(
+        "for numero in range(1, 501):\n"
+        "    print(f'INFO ligne {numero}')\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "commande_moteur",
+                        lambda mode="run": [sys.executable, str(faux_moteur)])
+    monkeypatch.setattr(runner, "reseau_disponible", lambda *a, **k: True)
+    journal = logging_setup.journaliser(tmp_path / "journal.log")
+
+    resultat = runner.executer(CONFIG, "motdepasse", journal, dossier=tmp_path)
+
+    assert resultat.statut == "ok"
+    assert len(resultat.lignes) == runner.LIGNES_MAX
+    assert resultat.lignes[-1] == "INFO ligne 500"
+    assert resultat.lignes[0] == "INFO ligne %d" % (500 - runner.LIGNES_MAX + 1)
+    # Le journal, lui, n'a rien perdu.
+    contenu = (tmp_path / "journal.log").read_text(encoding="utf-8")
+    assert "ligne 1" in contenu
+    assert "ligne 500" in contenu
