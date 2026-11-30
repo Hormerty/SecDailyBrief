@@ -10,8 +10,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - **A hand-edited `config.json` or `perimetre.json` no longer keeps the window from opening.**
   A file whose JSON is not an object (`[]`, `null`, a bare string) or cannot be read stopped the
-  startup path on an exception it did not catch. Both are now refused like an invalid JSON, with
-  the message the startup already knew how to show.
+  startup path on an exception it did not catch. Both are now refused like an invalid JSON: the
+  journal records why, and the application starts on its defaults instead of failing to open.
 - **Two addresses pasted into one field are refused when they are saved.** The check was not
   anchored: `a@b.co, other@c.de` passed, and the engine refused it four minutes later at the
   06:00 run. The whole value must now be one address; a comma, a semicolon or a colon ends the
@@ -26,8 +26,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the settings nor the webhooks in use are replaced.
 - **"Delete all my data" takes the preview text and the set-aside perimeter.** `preview.txt` is
   the whole report in plain text, and `perimetre.json.invalide` keeps the countries, stack and
-  targets from before a restore; both survived the erase. The two now follow the same pattern
-  rule as the `*.tmp` files.
+  targets from before a restore; both survived the erase. `preview.txt` is now named in the
+  erase list, and the `*.invalide` copies are taken by pattern, like the `*.tmp` files.
 - **A legacy engine key left in `config.json` is named instead of living quietly.** The
   compatibility copy of an NVD, Ransomware.live or GitHub key predates 1.7.9 and stays readable
   until it is typed again. The journal logs the key by name on every rewrite, and the doctor

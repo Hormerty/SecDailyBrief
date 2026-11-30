@@ -1549,7 +1549,7 @@ class Application:
                        self.dossier / "preview.html", self.dossier / "rapport.html",
                        # Le texte du même aperçu, et le périmètre mis de côté quand une
                        # restauration a remplacé un fichier fautif : deux fichiers du dossier
-                       # de données que la liste nommait pas.
+                       # de données que la liste ne nommait pas.
                        self.dossier / "preview.txt",
                        *self.dossier.glob("*.invalide"),
                        *sauvegardes):
