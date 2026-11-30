@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import sys
 
 import pytest
@@ -229,7 +230,7 @@ def test_l_environnement_porte_les_webhooks_et_le_choix_du_courriel(tmp_path):
     env = runner.environnement(config, "motdepasse", tmp_path, jetons)
 
     assert env["ALERT_MAIL"] == "0"
-    assert "hooks.slack.com" in env["WEBHOOKS"]
+    assert json.loads(env["WEBHOOKS"])[0]["url"] == "https://hooks.slack.com/x"
     # Aucun secret ne doit fuir dans une variable héritée du shell.
     assert "EMAIL_PASSWORD" in env and env["EMAIL_PASSWORD"] == "motdepasse"
 
