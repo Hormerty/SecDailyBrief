@@ -73,10 +73,12 @@ never reused.
 
 ## What remains, in order
 
-1. **Performance P6**: P5 is done — the witness probe uses `stream=True` and closes on the
-   headers, so it no longer downloads the 1.9 MB CISA JSON nor waits 4.7 s for the CERT feed
-   (0.55 s and 0.22 s, headers only). P4 is done too. The banner (P2) is measured and
-   deliberately left; P3 (whole log read for its tail) too.
+1. **Performance: closed.** P4 and P5 are done (bounded tail of the engine output; witness probe
+   on headers only, 0.36 s instead of 4.7 s and no 1.9 MB download). P2 (banner), P3 (whole log
+   read for its tail) and P6 (`domaines_contactes` re-reads 254 KB on the consent page) are
+   measured and deliberately left: 2.86 ms per call, one call per render, a page seen once, and
+   the 162 `Listbox` rows cost more than the read. Recorded here so the next audit does not
+   re-raise them. P1 belongs to the engine.
 2. **CodeQL**: the notes that were ours are cleared (19 → 8 in the application, 8 → 2 in the
    engine); what is left is deliberate (tkinter imports, the PyInstaller import in `main.py`) or
    lives in `vendor/veille.py`, whose fix would need a re-pin.
