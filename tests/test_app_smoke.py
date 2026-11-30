@@ -15,7 +15,7 @@ import tkinter as tk
 
 import pytest
 
-from secdailybrief import app, config, historique, paths, secrets
+from secdailybrief import __version__, app, config, historique, paths, secrets
 
 pied_attendu = "Developed by Hormerty · © 2026"
 
@@ -440,11 +440,9 @@ def test_revenir_des_canaux_ne_perd_pas_les_webhooks(application):
 def test_about_affiche_la_version_du_paquet(application):
     """La fenêtre annonçait « 1.0.0 » en dur, six versions durant, pendant que le panneau et
     le badge des versions disaient autre chose."""
-    import secdailybrief
-
     lignes = application._lignes_about()
 
-    assert lignes[0] == f"SecDailyBrief {secdailybrief.__version__}"
+    assert lignes[0] == f"SecDailyBrief {__version__}"
     assert "1.0.0" not in "\n".join(lignes)
 
 

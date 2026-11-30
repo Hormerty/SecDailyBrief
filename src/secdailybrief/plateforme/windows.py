@@ -14,8 +14,9 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import os
-from ctypes import wintypes
 from pathlib import Path
+
+wintypes = ctypes.wintypes
 
 NOM = "DPAPI (Windows)"
 
