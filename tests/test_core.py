@@ -304,8 +304,12 @@ def test_un_dossier_de_verrou_prepare_par_un_autre_compte_est_evite(tmp_path, mo
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     usager = tmp_path / f"sdb-{os.getuid()}"
-    usager.mkdir(mode=0o755)
-    os.chmod(usager, 0o755)
+    # Le dossier simule celui qu'un autre compte pourrait preparer dans un /tmp partage. Le
+    # mode est force apres mkdir, parce que l'umask peut retirer les bits demandes. 0o750
+    # suffit a declencher le repli, qui refuse tout bit de groupe ou de monde (0o077) : rien
+    # n'oblige a ouvrir le dossier a tout le monde pour le prouver.
+    usager.mkdir(mode=0o750)
+    os.chmod(usager, 0o750)
 
     with linux.verrou_instance("SecDailyBrief-test-dossier") as seule:
         assert seule is True
