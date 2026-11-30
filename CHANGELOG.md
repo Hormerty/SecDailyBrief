@@ -4,6 +4,21 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.12, 30 November 2026
+
+### Fixed
+
+- **A source name containing `&` is escaped once, not twice.** The trend block escaped each
+  name, then the page escaped the whole line again: a feed called `A & B` displayed its name as
+  `A &amp; B`, and the plain-text brief printed the entity too. The line is now plain text, the
+  HTML report escapes it once, and both readings show the name as written.
+
+### Changed
+
+- The engine is re-pinned to `ee244ff`, which carries that fix and clears the last two
+  static-analysis notes the engine had: `html` was imported two ways, and the four abutting
+  literals of the report head now say `+`.
+
 ## 1.7.11, 29 November 2026
 
 ### Fixed

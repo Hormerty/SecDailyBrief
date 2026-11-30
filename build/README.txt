@@ -1,4 +1,4 @@
-SecDailyBrief 1.7.11
+SecDailyBrief 1.7.12
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
