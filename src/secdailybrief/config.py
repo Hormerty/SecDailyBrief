@@ -21,7 +21,10 @@ from pathlib import Path
 
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
-ADRESSE_VALIDE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]{2,}")
+#: `fullmatch` et non `match` : sans ancrage, « a@b.co, other@c.de » passait pour une adresse,
+#: et le moteur la refusait quatre minutes plus tard, au run de 06:00. La virgule, le point-virgule
+#: et le deux-points sont exclus : deux adresses collees ne doivent pas en former une.
+ADRESSE_VALIDE = re.compile(r"[^@\s,;:]+@[^@\s,;:]+\.[^@\s,;:]{2,}")
 HEURE_VALIDE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SECURITES_SMTP = ("ssl", "starttls")
 SECTIONS_PERIMETRE = ("countries", "stack", "targets")
@@ -58,12 +61,24 @@ def chemin_perimetre(dossier: Path) -> Path:
 
 
 def _lire(chemin: Path) -> dict:
+    """Contenu du fichier, ou ValueError si sa forme n'est pas celle attendue.
+
+    L'appelant ne rattrape que `ValueError` : un fichier en lecture refusée (`OSError`) ou un
+    JSON qui n'est pas un objet (`[]`, `null`, `"x"`) doivent donc arriver ici sous cette forme,
+    sinon la fenêtre ne s'ouvre pas — exactement ce que le repli de `reglages_initiaux` promet
+    d'éviter.
+    """
     if not chemin.exists():
         return {}
     try:
-        return json.loads(chemin.read_text(encoding="utf-8-sig"))
+        donnees = json.loads(chemin.read_text(encoding="utf-8-sig"))
+    except OSError as exc:
+        raise ValueError(f"{chemin.name} illisible ({exc.strerror or exc})") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"{chemin.name} illisible (JSON invalide, ligne {exc.lineno})") from exc
+    if not isinstance(donnees, dict):
+        raise ValueError(f"{chemin.name} : objet JSON attendu, {type(donnees).__name__} trouve")
+    return donnees
 
 
 def _ecrire(chemin: Path, donnees: dict) -> None:
@@ -117,14 +132,19 @@ def enregistrer(dossier: Path, config: dict) -> None:
     _ecrire(chemin_config(dossier), reglages)
 
 
+def _adresse_valide(valeur: str | None) -> bool:
+    """Vrai si la valeur entiere est une adresse : `fullmatch`, jamais `match`."""
+    return ADRESSE_VALIDE.fullmatch((valeur or "").strip()) is not None
+
+
 def valider(config: dict) -> list[str]:
     """Liste des problèmes, en clair et dans l'ordre de l'écran. Vide = tout va bien."""
     problemes: list[str] = []
     expediteur = (config.get("email_user") or "").strip()
-    if not ADRESSE_VALIDE.match(expediteur):
+    if not _adresse_valide(expediteur):
         problemes.append("courriel.expediteur")
     destinataire = (config.get("recipient_email") or "").strip()
-    if destinataire and not ADRESSE_VALIDE.match(destinataire):
+    if destinataire and not _adresse_valide(destinataire):
         problemes.append("courriel.destinataire")
     if not HEURE_VALIDE.match((config.get("heure") or "").strip()):
         problemes.append("planif.heure")
@@ -226,41 +246,48 @@ def enregistrer_perimetre(dossier: Path, perimetre: dict) -> None:
     _ecrire(chemin_perimetre(dossier), propre)
 
 
-def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]) -> str | None:
-    """Ce qui empêcherait un canal de fonctionner : « vide », « url », « jeton », « chat » ou None.
+def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
+                     ) -> tuple[str, str] | None:
+    """Premier canal actif qui ne peut pas fonctionner : ``(canal, raison)``, sinon ``None``.
 
     Un webhook et un jeton sont des secrets qu'on ne peut pas deviner : une faute de frappe ne se
     voit pas, elle se traduit par une alerte qui ne part jamais. Ces cas se refusent au moment de
     l'enregistrement, pas trois jours plus tard devant un silence.
 
-    Telegram demande deux valeurs : le jeton dit qui parle, l'identifiant de conversation dit à qui.
-    `runner.canaux_alerte` exige les deux et écarte le canal en silence quand l'un manque : un
-    identifiant vide laissait donc un canal coché, muet, et sans le moindre message.
+    Seuls les canaux **actifs** sont contrôlés : une URL restée dans un champ décoché ne
+    bloquait l'enregistrement que parce que la condition regardait la valeur sans regarder la
+    case. Et le canal est rendu par la fonction, pour que le message le nomme sans le deviner.
+
+    Telegram demande deux valeurs : le jeton dit qui parle, l'identifiant de conversation dit à
+    qui. `runner.canaux_alerte` exige les deux et écarte le canal en silence quand l'un manque :
+    un identifiant vide laissait donc un canal coché, muet, et sans le moindre message.
     """
     for nom in ("slack", "discord"):
+        if not actifs.get(nom):
+            continue
         valeur = (valeurs.get(nom) or "").strip()
-        if actifs.get(nom) and not valeur:
-            return "vide"
+        if not valeur:
+            return (nom, "vide")
         # On refuse une adresse sans schema, pas une adresse en http : un webhook auto-heberge
         # (Mattermost, proxy interne) est legitimement en http, et le refuser casserait une
         # installation qui marche. La regle sert a attraper une faute de frappe, pas a imposer
         # une politique que le canal distant decide de toute facon.
-        if valeur and not valeur.startswith(("http://", "https://")):
-            return "url"
-    jeton = (valeurs.get("telegram") or "").strip()
+        if not valeur.startswith(("http://", "https://")):
+            return (nom, "url")
     if actifs.get("telegram"):
+        jeton = (valeurs.get("telegram") or "").strip()
         if not jeton:
-            return "vide"
+            return ("telegram", "vide")
         if ":" not in jeton or len(jeton) < 20:
-            return "jeton"
+            return ("telegram", "jeton")
         # L'identifiant de conversation : un nombre (toi), un nombre negatif (un groupe) ou
         # @nom_de_canal. On verifie la forme, pas l'existence : un identifiant bien forme mais
         # inconnu ne se detecte qu'a l'envoi, faute d'un bouton pour tester le canal.
         chat = (valeurs.get("telegram_chat") or "").strip()
         if not chat:
-            return "vide"
+            return ("telegram", "vide")
         if not re.fullmatch(r"@\w+|-\d+|\d+", chat):
-            return "chat"
+            return ("telegram", "chat")
     return None
 
 

@@ -854,20 +854,19 @@ class Application:
 
     def _canaux_invalides(self) -> str | None:
         """Le message a afficher si un canal ne peut pas fonctionner, sinon None."""
-        raison = configuration.canaux_invalides(
+        souci = configuration.canaux_invalides(
             {"slack": self.var_slack_on.get(), "discord": self.var_discord_on.get(),
              "telegram": self.var_telegram_on.get()},
             {"slack": self.var_slack.get(), "discord": self.var_discord.get(),
              "telegram": self.var_telegram_token.get(),
              "telegram_chat": self.var_telegram_chat.get()},
         )
-        if raison is None:
+        if souci is None:
             return None
-        canal = "Telegram" if raison in ("jeton", "chat") else (
-            "Slack" if self.var_slack_on.get() else "Discord")
-        if raison == "vide" and self.var_telegram_on.get() and not self.var_telegram_token.get().strip():
-            canal = "Telegram"
-        return f"{canal} : {self._texte(f'canaux.{raison}')}"
+        # La fonction dit quel canal a échoué : le message le nomme sans le déduire des cases.
+        canal, raison = souci
+        libelle = {"slack": "Slack", "discord": "Discord", "telegram": "Telegram"}[canal]
+        return f"{libelle} : {self._texte(f'canaux.{raison}')}"
 
     def _cles_invalides(self) -> str | None:
         """La première clé d'API qui ne peut pas en être une, nommée, sinon None.
