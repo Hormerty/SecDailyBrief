@@ -26,14 +26,37 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main at c6fec94 (the 1.7.12 tag commit, before this handover's merge),
-                   all pushed, clean, 278 tests green on Windows (7 skipped); CI green on
-                   Windows and Linux
-Sec_Daily_report-  main at ee244ff, all pushed, clean, 122 tests green
+SecDailyBrief      main at c56d7db (docs PRs #35 and #38 merged after the tag), all pushed,
+                   clean, 278 tests green on Windows (7 skipped); tag v1.7.12 on c6fec94;
+                   CI green on Windows and Linux
+Sec_Daily_report-  main at ebc1cc8, all pushed, clean, 123 tests green
 ```
 
-CI on `c6fec94`: `tests` and `CodeQL` ✓; engine `Vérifier` and `CodeQL` ✓ on `ee244ff`.
+CI on `c56d7db`: `tests` and `CodeQL` ✓; engine `Vérifier` ✓ on `ebc1cc8`.
 `--doctor` reports 11 checks on Windows, no failure and no warning.
+
+## Sources added after 1.7.12, not yet published
+
+The engine main moved again after the release: `Sec_Daily_report-` PR #17 (`ebc1cc8`) adds
+**VulnCheck**, **Ivanti Advisories** and **CERT-FR SCADA**. The engine is tested (123) but
+**not vendored**: the application still pins `ee244ff`, so no user sees the new sources until
+1.7.13. The application README still says 124 sources; the engine now counts 122 feeds and 129
+sources, API collectors included.
+
+The three were chosen from seven candidates, each run through the real filters over 30 days and
+compared with 1,311 existing items:
+
+- **VulnCheck** (INTEL, weight 2): original research (Node-RED in ICS, CWP2Shell, FortiGate
+  fingerprinting, Glasswing); only Java4Shell was already covered by 18 items.
+- **Ivanti Advisories** (ALERTS, weight 3): the monthly vendor rollup, absent from every source;
+  it joins the alert mode only when Ivanti is in the user's perimeter.
+- **CERT-FR SCADA** (ALERTS, `country: FR`, `translate: fr`, weight 3): the ICS advisories the
+  combined feed misses (Moxa, Belden, macmon, Kerberos); Siemens and Schneider already come from
+  CISA ICS, with different links.
+- **Deferred**: CERT-FR menaces (French prose, FR and EN versions of some reports, no dedup).
+- **Refused**: Risky Bulletin (a digest of stories already covered, plus podcast episodes) and
+  both heise feeds (German prose that the formula table cannot translate, 2 to 5 items a day).
+
 
 ## The second audit, 30 November
 
@@ -105,16 +128,24 @@ never reused.
 
 ## What remains, in order
 
-1. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
+1. **Re-pin to `ebc1cc8` and publish 1.7.13.** `tools/fetch_engine.py --sha ebc1cc8`, then
+   `--verify`; `tools/bump_version.py patch` (1.7.12 to 1.7.13); a changelog section that names
+   the three sources and their categories; the application README counts move from 124 to 129
+   sources (122 feeds and 7 API collectors). Then the full gate: suite, `ruff`, `--doctor`,
+   `audit_sortie`, external review, annotated tag, release, and the four archives verified.
+   The engine commit is already merged and tested; nothing else is pending there.
+2. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
    page is the source of truth for releases.
-2. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
+3. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=
    commit`); wait a second, or widen the tolerance deliberately.
-3. **The uninstaller does not read `SECDailyBrief_DATA`**: `build/uninstall.ps1` looks for
+4. **The uninstaller does not read `SECDailyBrief_DATA`**: `build/uninstall.ps1` looks for
    `%APPDATA%\SecDailyBrief`, while the data now lives in `D:\SecDailyBrief-data` through the user
    variable. The script only offers to delete the old path; it should honour the variable first.
-4. **The runner reports a failed launch as a lock problem**: the `try` around `executer` catches
+5. **The runner reports a failed launch as a lock problem**: the `try` around `executer` catches
    `OSError` for the lock, so a `Popen` failure (executable or folder gone) is journalled
    `Verrou indisponible`. Narrow the guard to the lock acquisition.
+6. **The GitHub description still says 124 feeds**; update it with the 1.7.13 counts, if the
+   metadata is worth the gesture.
 
 Closed since 1.7.11, and recorded so they are not re-raised: the second audit in full (PRs A, B and
 C plus the engine pass), the performance items (P4 and P5 done, P2, P3 and P6 measured and left),
