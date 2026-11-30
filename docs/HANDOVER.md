@@ -85,12 +85,13 @@ never reused.
 3. **Dependabot**: the five pull requests are merged and pinned by SHA (checkout 7.0.1,
    setup-python 7.1.0, upload-artifact 7.0.2, download-artifact 8.0.2, pytest 9.2.0); the two
    artifact actions were exercised by a throwaway workflow before the next tag.
-4. **Branch protection**: `docs/PROTECTION.md` holds the measured state and the two rulesets to
-   apply (main protected, version tags protected). The token can push and merge but is refused
-   when it tries to create a ruleset (403), so the owner applies them in Settings → Rules; the
-   account bypasses rulesets, so the protection is against everyone but us, and a direct push by
-   us shows as a bypass. The engine requires `controles`, but a direct push with this token
-   bypasses it too; PRs are the rule, not a GitHub-enforced one for us.
+4. **Branch protection**: applied on 30 November 2026 and verified — `main protegee` and
+   `tags de version protegees` are active in both repositories, with the required checks and
+   Repository admin in the bypass list. A scratch tag proved the rule: its deletion printed
+   `Bypassed rule violations … Cannot delete this tag` and went through. The token still cannot
+   create or edit a ruleset (403), so no session can remove them. What stays: the disabled `DP`
+   ruleset in the application and the empty `main branch` ruleset in the engine, both harmless
+   and deletable in the UI.
 5. **Documentation drift**: `docs/RELEASE.md` still carries a few tool-era references; the gate's
    page is the source of truth for releases.
 6. **Gate edge**: a tag created in the same second as the merge commit is refused (`relu <=

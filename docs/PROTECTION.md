@@ -6,11 +6,20 @@ and the automation are the same GitHub account, and that account bypasses rulese
 
 ## What is true today
 
+Applied on 30 November 2026 and verified the same evening.
+
 | | `SecDailyBrief` | `Sec_Daily_report-` |
 |---|---|---|
-| Ruleset on `main` | `DP`, **disabled** (rule: deletion only) | `main branch`, active (deletion, non fast forward, creation, update) |
-| Does it stop a direct push | nothing to stop it | **no**: a push from this account goes through, and the branch creation test was accepted with the rule active |
+| Ruleset on `main` | `main protegee`, **active**: deletion, non fast forward, pull request, required checks (`pytest (windows-latest)`, `pytest (ubuntu-22.04)`, `analyser`) | `main protegee`, **active**: same rules, checks `controles` and `analyser` |
+| Ruleset on version tags | `tags de version protegees`, **active** on `refs/tags/v*`: deletion and non fast forward | same |
+| Bypass list | Repository admin | Repository admin |
+| Does it stop a third party | yes: no other actor can push, force-push, delete or move | yes |
+| Does it stop us | **no**: we are the administrators, and GitHub says so | same |
 | Can the automation change the rules | **no**: the token is refused (403) when it tries to create a ruleset | same |
+
+The verification used a scratch tag: its deletion printed `Bypassed rule violations for
+refs/tags/v0.0.0-test-ruleset: Cannot delete this tag` and then succeeded. That message is the
+proof that the rule is live and that we are the ones bypassing it.
 
 Two conclusions, both useful:
 
@@ -24,10 +33,10 @@ If the goal ever becomes "the agent must not be able to push to `main`", the onl
 **separate identity** for the agent: a GitHub App or a bot account with write access, whose token
 is not an administrator. Ask for that before promising the stricter rule.
 
-## The two rulesets to create
+## The two rulesets, as applied
 
-Apply them in Settings → Rules → New ruleset → Import (or through the API with an administrator
-token; the automation's token is refused). Both use **Repository admin** in the bypass list, so
+They were imported on 30 November 2026 through Settings → Rules → New ruleset → Import (the
+automation's token is refused with a 403). Both use **Repository admin** in the bypass list, so
 the two of us keep working as we do, and everything else is refused.
 
 ### `main` protected, in both repositories
