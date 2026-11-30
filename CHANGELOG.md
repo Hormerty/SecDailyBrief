@@ -28,10 +28,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the whole report in plain text, and `perimetre.json.invalide` keeps the countries, stack and
   targets from before a restore; both survived the erase. `preview.txt` is now named in the
   erase list, and the `*.invalide` copies are taken by pattern, like the `*.tmp` files.
-- **A legacy engine key left in `config.json` is named instead of living quietly.** The
-  compatibility copy of an NVD, Ransomware.live or GitHub key predates 1.7.9 and stays readable
-  until it is typed again. The journal logs the key by name on every rewrite, and the doctor
-  reports it as a clear-text secret.
+- **A legacy engine key left in `config.json` is no longer silent.** The compatibility copy of
+  an NVD, Ransomware.live or GitHub key predates 1.7.9. At startup the migration moves it to the
+  encrypted store and removes it from `config.json` when that write succeeds; if the migration
+  fails, the key stays, every rewrite logs it by name, and the doctor reports it as a clear-text
+  secret until a later startup removes it.
 - **The Linux instance lock checks who prepared its directory.** A predictable folder in a
   shared `/tmp`, created by another account with loose rights, was used as-is; the owner and the
   mode are checked now, and the lock falls back to a private `mkdtemp`.
