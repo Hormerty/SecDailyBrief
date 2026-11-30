@@ -135,6 +135,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Annuler",
         "commun.copier": "Copier",
         "commun.erreur": "Erreur",
+    "reglages.echec": "Enregistrement impossible ({raison}). Vérifiez l'espace disque et le trousseau, puis réessayez.",
         "commun.information": "Information",
         "commun.fermer": "Fermer",
         "perimetre.invalide": "Le fichier de périmètre contient des erreurs :\n\n"
@@ -265,6 +266,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Cancel",
         "commun.copier": "Copy",
         "commun.erreur": "Error",
+    "reglages.echec": "Could not save ({raison}). Check the disk space and the keyring, then try again.",
         "commun.information": "Information",
         "commun.fermer": "Close",
         "perimetre.invalide": "The perimeter file contains errors:\n\n"
@@ -394,6 +396,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Annuleren",
         "commun.copier": "Kopiëren",
         "commun.erreur": "Fout",
+    "reglages.echec": "Opslaan mislukt ({raison}). Controleer de schijfruimte en de sleutelring en probeer opnieuw.",
         "commun.information": "Informatie",
         "commun.fermer": "Sluiten",
         "perimetre.invalide": "Het perimetriebestand bevat fouten:\n\n"
@@ -526,6 +529,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Abbrechen",
         "commun.copier": "Kopieren",
         "commun.erreur": "Fehler",
+    "reglages.echec": "Speichern fehlgeschlagen ({raison}). Prüfen Sie Speicherplatz und Schlüsselbund und versuchen Sie es erneut.",
         "commun.information": "Information",
         "commun.fermer": "Schließen",
         "perimetre.invalide": "Die Perimeterdatei enthält Fehler:\n\n"
@@ -657,6 +661,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Cancelar",
         "commun.copier": "Copiar",
         "commun.erreur": "Error",
+    "reglages.echec": "No se pudo guardar ({raison}). Compruebe el espacio en disco y el llavero, y vuelva a intentarlo.",
         "commun.information": "Información",
         "commun.fermer": "Cerrar",
         "perimetre.invalide": "El archivo de perímetro contiene errores:\n\n"
@@ -788,6 +793,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Annulla",
         "commun.copier": "Copia",
         "commun.erreur": "Errore",
+    "reglages.echec": "Salvataggio non riuscito ({raison}). Controlla lo spazio su disco e il portachiavi, poi riprova.",
         "commun.information": "Informazione",
         "commun.fermer": "Chiudi",
         "perimetre.invalide": "Il file di perimetro contiene errori:\n\n"
@@ -921,6 +927,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "Cancelar",
         "commun.copier": "Copiar",
         "commun.erreur": "Erro",
+    "reglages.echec": "Não foi possível guardar ({raison}). Verifique o espaço em disco e o cofre de chaves e tente novamente.",
         "commun.information": "Informação",
         "commun.fermer": "Fechar",
         "perimetre.invalide": "O ficheiro de perímetro contém erros:\n\n"
@@ -1050,6 +1057,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "रद्द करें",
         "commun.copier": "कॉपी करें",
         "commun.erreur": "त्रुटि",
+    "reglages.echec": "सहेजना संभव नहीं ({raison})। डिस्क स्थान और कीरिंग जाँचें, फिर पुनः प्रयास करें।",
         "commun.information": "जानकारी",
         "commun.fermer": "बंद करें",
         "perimetre.invalide": "परिधि फ़ाइल में त्रुटियाँ हैं:\n\n"
@@ -1174,6 +1182,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "commun.annuler": "取消",
         "commun.copier": "复制",
         "commun.erreur": "错误",
+    "reglages.echec": "无法保存（{raison}）。请检查磁盘空间和密钥环，然后重试。",
         "commun.information": "信息",
         "commun.fermer": "关闭",
         "perimetre.invalide": "范围文件包含错误：\n\n{details}\n\n恢复示例值？",

@@ -893,8 +893,10 @@ def test_la_page_des_cles_montre_celles_deja_rangees(application):
     sauvegarde suivante l'efface. Le test vise ce seul chemin : il reste vert si la collecte
     disparait, et rougit si l'affichage cesse de lire self.jetons.
     """
-    application.jetons["nvd_api_key"] = "cle-rangee-nvd"
-    application.jetons["github_token"] = "jeton-range-github"
+    # À l'ouverture, le dictionnaire de travail est une copie du magasin : c'est lui que la page
+    # relit, pour qu'une saisie refusée ne remplace pas les jetons en service.
+    application.jetons_saisis["nvd_api_key"] = "cle-rangee-nvd"
+    application.jetons_saisis["github_token"] = "jeton-range-github"
 
     application.page_planification()
 
@@ -916,8 +918,11 @@ def test_revenir_en_arriere_garde_les_cles_saisies(application):
 
     application._precedent_planification()      # collecte, puis page « stack »
 
-    assert application.jetons.get("nvd_api_key") == "cle-saisie-nvd"
-    assert application.jetons.get("github_token") == "jeton-saisi-github"
+    assert application.jetons_saisis.get("nvd_api_key") == "cle-saisie-nvd"
+    assert application.jetons_saisis.get("github_token") == "jeton-saisi-github"
+    # Et les jetons en service n'ont pas bougé : c'est la garantie apportée par C2.
+    assert "nvd_api_key" not in application.jetons
+    assert "github_token" not in application.jetons
 
 
 def test_effacer_donnees_ferme_le_journal_avant_de_le_supprimer(application, monkeypatch):
@@ -1008,3 +1013,49 @@ def test_effacer_donnees_retire_le_verrou_et_le_provisoire_de_l_historique(appli
 
     assert not verrou.exists()
     assert not provisoire.exists()
+
+
+def test_un_echec_des_secrets_n_applique_rien_et_le_dit(application, monkeypatch):
+    """C2 : config.json portait les nouvelles adresses, le secret les anciennes, sans un mot."""
+    monkeypatch.setattr(application, "_programmer", lambda: None)
+    messages = []
+    monkeypatch.setattr(app.messagebox, "showerror",
+                        lambda titre, texte: messages.append(texte))
+
+    def refuse(*arguments, **options):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", refuse)
+    application.page_courriel()
+    application.var_expediteur.set("bot@example.com")
+    application.var_destinataire.set("bot@example.com")
+    application.var_mot_de_passe.set("abcd efgh ijkl mnop")
+    application._courriel_suivant()
+    application.page_planification()
+    application.var_heure.set("06:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+    application.brouillon["consentement"] = True
+
+    application._terminer()                 # ne doit pas lever
+
+    assert messages, "l'echec doit etre annonce"
+    assert "disque plein" in messages[0]
+    # Les secrets d'abord : rien n'a ete ecrit, donc les anciens jetons restent en service.
+    assert "smtp_password" not in application.jetons
+    assert config.charger(application.dossier)["email_user"] == ""
+
+
+def test_effacer_donnees_retire_les_provisoires(application, monkeypatch):
+    """C12 : `secret.dpapi.tmp` porte le secret complet ; l'effacement l'ignorait."""
+    provisoires = [application.dossier / "secret.dpapi.tmp",
+                   application.dossier / "config.json.tmp"]
+    for chemin in provisoires:
+        chemin.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_donnees()
+
+    assert not any(chemin.exists() for chemin in provisoires)

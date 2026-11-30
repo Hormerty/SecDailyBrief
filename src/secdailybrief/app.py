@@ -130,6 +130,9 @@ class Application:
         # Une clé écrite à la main dans config.json avant 1.7.9 y resterait en clair : elle part
         # dans le magasin avant que le reste de l'interface ne lise les réglages.
         self._migrer_cles_anciennes()
+        # Les valeurs saisies dans l'assistant attendent ici qu'un enregistrement réussisse :
+        # une saisie refusée ne doit pas devenir le jeton que « Lancer maintenant » enverra.
+        self.jetons_saisis = dict(self.jetons)
 
         self.langue = self.reglages.get("langue") or i18n.apparier_langue_systeme(
             langue_du_systeme())
@@ -718,10 +721,10 @@ class Application:
         canaux.columnconfigure(1, weight=1)
 
         self.var_mail = tk.BooleanVar(value=bool(self.brouillon.get("alerte_mail", True)))
-        self.var_slack = tk.StringVar(value=self.jetons.get("slack_webhook", ""))
-        self.var_discord = tk.StringVar(value=self.jetons.get("discord_webhook", ""))
-        self.var_telegram_token = tk.StringVar(value=self.jetons.get("telegram_token", ""))
-        self.var_telegram_chat = tk.StringVar(value=self.jetons.get("telegram_chat", ""))
+        self.var_slack = tk.StringVar(value=self.jetons_saisis.get("slack_webhook", ""))
+        self.var_discord = tk.StringVar(value=self.jetons_saisis.get("discord_webhook", ""))
+        self.var_telegram_token = tk.StringVar(value=self.jetons_saisis.get("telegram_token", ""))
+        self.var_telegram_chat = tk.StringVar(value=self.jetons_saisis.get("telegram_chat", ""))
         self.var_slack_on = tk.BooleanVar(value=bool(self.brouillon.get("alerte_slack", False)))
         self.var_discord_on = tk.BooleanVar(
             value=bool(self.brouillon.get("alerte_discord", False)))
@@ -765,9 +768,9 @@ class Application:
         cles = ttk.Frame(page)
         cles.pack(fill="x", padx=14, pady=(10, 0))
         ttk.Label(cles, text=self._texte("secrets.titre"), font=self._titre(10)).pack(anchor="w")
-        self.var_nvd = tk.StringVar(value=self.jetons.get("nvd_api_key", ""))
-        self.var_ransomware = tk.StringVar(value=self.jetons.get("ransomware_api_key", ""))
-        self.var_github = tk.StringVar(value=self.jetons.get("github_token", ""))
+        self.var_nvd = tk.StringVar(value=self.jetons_saisis.get("nvd_api_key", ""))
+        self.var_ransomware = tk.StringVar(value=self.jetons_saisis.get("ransomware_api_key", ""))
+        self.var_github = tk.StringVar(value=self.jetons_saisis.get("github_token", ""))
         for libelle, variable in (("secrets.nvd", self.var_nvd),
                                   ("secrets.ransomware", self.var_ransomware),
                                   ("secrets.github", self.var_github)):
@@ -844,13 +847,13 @@ class Application:
         self.brouillon["alerte_slack"] = bool(self.var_slack_on.get())
         self.brouillon["alerte_discord"] = bool(self.var_discord_on.get())
         self.brouillon["alerte_telegram"] = bool(self.var_telegram_on.get())
-        self.jetons["slack_webhook"] = self.var_slack.get().strip()
-        self.jetons["discord_webhook"] = self.var_discord.get().strip()
-        self.jetons["telegram_token"] = self.var_telegram_token.get().strip()
-        self.jetons["telegram_chat"] = self.var_telegram_chat.get().strip()
-        self.jetons["nvd_api_key"] = self.var_nvd.get().strip()
-        self.jetons["ransomware_api_key"] = self.var_ransomware.get().strip()
-        self.jetons["github_token"] = self.var_github.get().strip()
+        self.jetons_saisis["slack_webhook"] = self.var_slack.get().strip()
+        self.jetons_saisis["discord_webhook"] = self.var_discord.get().strip()
+        self.jetons_saisis["telegram_token"] = self.var_telegram_token.get().strip()
+        self.jetons_saisis["telegram_chat"] = self.var_telegram_chat.get().strip()
+        self.jetons_saisis["nvd_api_key"] = self.var_nvd.get().strip()
+        self.jetons_saisis["ransomware_api_key"] = self.var_ransomware.get().strip()
+        self.jetons_saisis["github_token"] = self.var_github.get().strip()
 
     def _canaux_invalides(self) -> str | None:
         """Le message a afficher si un canal ne peut pas fonctionner, sinon None."""
@@ -919,10 +922,9 @@ class Application:
             messagebox.showerror(self._texte("commun.erreur"), self._cles_invalides())
             return
 
-        configuration.enregistrer(self.dossier, self.brouillon)
         # Un webhook *est* un secret : l'URL suffit à publier. Il part donc dans le même
         # fichier chiffré que le mot de passe SMTP, jamais dans config.json.
-        jetons = dict(self.jetons)
+        jetons = dict(self.jetons_saisis)
         jetons.update({
             "smtp_password": self.mot_de_passe,
             "slack_webhook": self.var_slack.get().strip(),
@@ -933,12 +935,26 @@ class Application:
             "ransomware_api_key": self.var_ransomware.get().strip(),
             "github_token": self.var_github.get().strip(),
         })
-        secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
+        # L'ordre compte : les secrets d'abord, parce que c'est l'écriture qui échoue pour une
+        # raison d'environnement — trousseau verrouillé, disque plein, dossier en lecture seule.
+        # Un seul filet autour des trois écritures, et l'état en mémoire n'est remplacé qu'après
+        # le dernier succès : sans cela, config.json portait les nouvelles adresses et le fichier
+        # secret les anciens webhooks, sans que personne ne le sache.
+        try:
+            secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
+            configuration.enregistrer(self.dossier, self.brouillon)
+            configuration.enregistrer_perimetre(self.dossier, self.perimetre)
+        except Exception as exc:            # noqa: BLE001 - on rapporte, on ne masque pas
+            logging_setup.journaliser(paths.chemin_journal()).exception(
+                "Enregistrement impossible : %s", exc)
+            messagebox.showerror(self._texte("commun.erreur"),
+                                 self._texte("reglages.echec").format(raison=exc))
+            return
         # Le diagnostic lit l'état en mémoire : sans cette mise à jour, il continue
         # d'annoncer « aucun mot de passe » alors qu'il vient d'être écrit. Un diagnostic
         # doit dire ce qui est, pas ce qui était au démarrage.
         self.jetons = jetons
-        configuration.enregistrer_perimetre(self.dossier, self.perimetre)
+        self.jetons_saisis = dict(jetons)
         self._programmer()
         self.reglages = dict(self.brouillon)
         self.afficher_panneau()
@@ -1522,7 +1538,10 @@ class Application:
                        # Le verrou et le provisoire de l'historique : deux fichiers voisins que
                        # la remise à zéro laissait derrière elle.
                        paths.chemin_etat("historique.verrou"),
-                       paths.chemin_etat("historique.tmp"),
+                       # Les provisoires d'écriture : `config.json.tmp`, `perimetre.json.tmp`
+                       # et surtout `secret.dpapi.tmp`, qui porte le secret complet. Une
+                       # énumération manuelle oublie toujours le prochain fichier ajouté.
+                       *self.dossier.glob("*.tmp"),
                        paths.chemin_etat("seen.json"),
                        paths.chemin_etat("stats.db"), paths.chemin_etat("alertes_envoyees.json"),
                        paths.chemin_etat("kev_cache.json"),
