@@ -1,0 +1,103 @@
+# Protecting the two repositories
+
+What the rules can and cannot do here, measured on 30 November 2026, and the exact settings to
+apply. The short version: **the protection is worth having against everyone but us.** The owner
+and the automation are the same GitHub account, and that account bypasses rulesets.
+
+## What is true today
+
+| | `SecDailyBrief` | `Sec_Daily_report-` |
+|---|---|---|
+| Ruleset on `main` | `DP`, **disabled** (rule: deletion only) | `main branch`, active (deletion, non fast forward, creation, update) |
+| Does it stop a direct push | nothing to stop it | **no**: a push from this account goes through, and the branch creation test was accepted with the rule active |
+| Can the automation change the rules | **no**: the token is refused (403) when it tries to create a ruleset | same |
+
+Two conclusions, both useful:
+
+1. **The token cannot weaken its own guardrails.** It can push and merge, not edit rules. That is
+   the separation that matters for a mistake or a stolen token.
+2. **The account bypasses the rules.** GitHub sees one actor: the owner. The owner and the agent
+   are indistinguishable, so a rule cannot be enforced against the agent and not against the
+   owner. Direct pushes by either are recorded as ruleset bypasses, which is a log, not a lock.
+
+If the goal ever becomes "the agent must not be able to push to `main`", the only mechanism is a
+**separate identity** for the agent: a GitHub App or a bot account with write access, whose token
+is not an administrator. Ask for that before promising the stricter rule.
+
+## The two rulesets to create
+
+Apply them in Settings → Rules → New ruleset → Import (or through the API with an administrator
+token; the automation's token is refused). Both use **Repository admin** in the bypass list, so
+the two of us keep working as we do, and everything else is refused.
+
+### `main` protected, in both repositories
+
+```json
+{
+  "name": "main protegee",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "bypass_actors": [
+    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}
+  ],
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {"required_approving_review_count": 0,
+     "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
+     "require_last_push_approval": false, "required_review_thread_resolution": false}},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": false,
+      "required_status_checks": [
+        {"context": "pytest (windows-latest)"},
+        {"context": "pytest (ubuntu-22.04)"},
+        {"context": "analyser"}
+      ]}}
+  ]
+}
+```
+
+For the engine, replace the three contexts by `controles` and `analyser`: the jobs are named
+`controles` (`verifier.yml`) and `analyser` (`codeql.yml`).
+
+`required_approving_review_count` is **0** on purpose: on a personal repository nobody can
+approve their own pull request, and requiring an approval would make every PR unmergeable. The
+checks are what the rule enforces; the review is what the release gate enforces.
+
+### Version tags protected, in both repositories
+
+```json
+{
+  "name": "tags de version protegees",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+  "bypass_actors": [
+    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}
+  ],
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"}
+  ]
+}
+```
+
+This is the one that protects a **release**: a tag can no longer be moved or deleted by anyone
+but us, and a published number stays where it was published. We keep the right to delete an
+unpublished tag — it happened twice — and every such deletion is logged as a bypass.
+
+## Verifying it, without touching `main`
+
+1. `GET /repos/{owner}/{repo}/rules/branches/main` must list the ruleset and its rules.
+2. Create a scratch tag, try to delete it: the deletion succeeds **and prints `Bypassed rule
+   violations`** — proof the rule is active and that we are the ones bypassing it. Delete the
+   scratch tag for good.
+3. The next direct push to `main` prints the same message. A push that prints nothing means the
+   ruleset does not cover the branch.
+
+## What this does not protect
+
+- The **release**. A tag pushed too early is refused by the `release` workflow, not by a ruleset;
+  that is the job of `tools/verifier_revue.py`.
+- **Us.** The owner and the agent share an account; nothing on GitHub can tell us apart.
