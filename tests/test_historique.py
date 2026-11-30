@@ -100,7 +100,6 @@ def test_l_origine_est_conservee(isole_donnees):
 
 def test_le_paquet_de_certificats_est_pose_dans_l_environnement(tmp_path):
     """Sans lui, une exécution mourait en 0,1 s sur « CA certificate bundle »."""
-    import logging
     from pathlib import Path
 
     from secdailybrief import runner

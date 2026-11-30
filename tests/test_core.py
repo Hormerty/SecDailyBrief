@@ -223,7 +223,6 @@ def test_une_cle_du_moteur_ne_disparait_pas_a_la_sauvegarde(tmp_path):
 
 
 def test_une_ecriture_ratee_ne_laisse_pas_de_provisoire(tmp_path, monkeypatch):
-    import json
     from pathlib import Path
 
     from secdailybrief import config
@@ -292,3 +291,26 @@ def test_un_message_de_test_refuse_un_retour_a_la_ligne():
         except Exception:                          # noqa: BLE001 - reseau absent : on ne teste pas SMTP
             continue
         raise AssertionError(f"adresse acceptée : {adresse!r}")
+
+
+def test_un_dossier_de_verrou_prepare_par_un_autre_compte_est_evite(tmp_path, monkeypatch):
+    """C6 : `mode=0o700` ne s'applique pas a un dossier existant, et le nom est previsible."""
+    pytest.importorskip("fcntl")
+    import os
+    import tempfile
+
+    from secdailybrief.plateforme import linux
+
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    usager = tmp_path / f"sdb-{os.getuid()}"
+    usager.mkdir(mode=0o755)
+    os.chmod(usager, 0o755)
+
+    with linux.verrou_instance("SecDailyBrief-test-dossier") as seule:
+        assert seule is True
+        assert not (usager / ".SecDailyBrief-test-dossier.lock").exists()
+        prives = [p for p in tmp_path.iterdir()
+                  if p.is_dir() and p.name.startswith(f"sdb-{os.getuid()}-")]
+        assert prives, "aucun dossier prive de repli"
+        assert (prives[0] / ".SecDailyBrief-test-dossier.lock").exists()

@@ -107,7 +107,6 @@ def test_un_moteur_sans_verrou_est_refuse(tmp_path, monkeypatch):
 
 
 def test_une_execution_refuse_un_moteur_non_conforme(tmp_path, monkeypatch):
-    import logging
     import subprocess
 
     from secdailybrief import engine, logging_setup, runner

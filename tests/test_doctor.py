@@ -296,3 +296,15 @@ def test_des_droits_illisibles_ne_sont_pas_annonces_ok(tmp_path, monkeypatch):
 
     assert verification.statut == doctor.AVERTISSEMENT
     assert "droits" in verification.detail
+
+
+def test_une_cle_encore_dans_config_est_signalee():
+    """C4 : la copie de compatibilite est un secret lisible, le diagnostic doit le dire."""
+    from secdailybrief import doctor
+
+    avertissement = doctor.verifier_cles_en_clair({"nvd_api_key": "3f1c2a9e-0000-0000-0000-1234567890ab"})
+    assert avertissement.statut == doctor.AVERTISSEMENT
+    assert "nvd_api_key" in avertissement.detail
+
+    propre = doctor.verifier_cles_en_clair({"email_user": "bot@example.com"})
+    assert propre.statut == doctor.OK
