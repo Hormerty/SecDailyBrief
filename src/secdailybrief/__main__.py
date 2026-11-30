@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
-
 from . import config as configuration
 from . import engine, logging_setup, paths, runner, secrets
 

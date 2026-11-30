@@ -83,7 +83,6 @@ def test_le_moteur_epingle_est_conforme():
 def test_un_moteur_modifie_est_refuse(tmp_path, monkeypatch):
     """Le diagnostic vérifiait l'empreinte, aucun chemin d'exécution ne le faisait."""
     import hashlib
-    import json
 
     from secdailybrief import engine
 

@@ -11,8 +11,9 @@ import subprocess
 import sys
 import tempfile
 import time
-from ctypes import wintypes
 from pathlib import Path
+
+wintypes = ctypes.wintypes
 
 from PIL import Image
 

@@ -14,8 +14,6 @@ import ast
 import re
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parent.parent / "src" / "secdailybrief"
 
 #: Les variables qui portent un secret. Elles ne doivent jamais être affichées ni journalisées.
@@ -96,13 +94,6 @@ def test_les_exceptions_avalees_sont_declarees():
 
 def test_aucune_coquille_connue_dans_les_commentaires():
     """`endor/` pour `vendor/` : une faute dans un commentaire, jamais dans une assertion."""
-    connues = {
-        "endor/": "vendor/",
-        "l'executable": "l'executable",
-        "functionne": "fonctionne",
-        "existte": "existe",
-        "recu": "recu",
-    }
     fautes = []
     for fichier in _fichiers():
         for numero, ligne in enumerate(fichier.read_text(encoding="utf-8").splitlines(), 1):

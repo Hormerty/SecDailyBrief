@@ -526,6 +526,7 @@ def test_la_fenetre_de_mise_a_jour_sans_empreinte_le_dit(application):
             try:
                 textes.append(str(enfant.cget("text")))
             except tk.TclError:
+                # Un widget detruit pendant le parcours n'a plus de texte a lire.
                 pass
             parcourir(enfant)
 
@@ -538,7 +539,6 @@ def test_la_fenetre_de_mise_a_jour_sans_empreinte_le_dit(application):
 
 def test_about_lit_le_commit_du_moteur_epingle(application):
     """Le binaire figé posait vendor/ sous _internal : la fenêtre affichait « Engine: ? »."""
-    import json
 
     verrou = json.loads((app.engine.dossier() / "engine.json").read_text(encoding="utf-8"))
 
@@ -694,8 +694,6 @@ def test_un_test_d_envoi_rate_affiche_l_echec(application, monkeypatch):
 
 def test_terminer_sans_consentement_ne_sauvegarde_rien(application, monkeypatch):
     """Arriver par « Reglages » ne vaut pas accord : la trace d'un consentement doit etre vraie."""
-    import tkinter as tk
-
     appels = []
     monkeypatch.setattr(app.configuration, "enregistrer", lambda *a, **k: appels.append(a))
     pages = []
