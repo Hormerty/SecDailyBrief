@@ -1,7 +1,11 @@
 """Tests des corrections d'audit : entrees abimees, messages et validation."""
 from __future__ import annotations
 
-from secdailybrief import config, historique, i18n, secrets
+from pathlib import Path
+
+import pytest
+
+from secdailybrief import config, historique, i18n, paths, secrets
 
 
 def test_un_historique_non_utf8_est_ignore(tmp_path, monkeypatch):
@@ -37,3 +41,22 @@ def test_le_message_de_canal_accepte_http_et_https():
     for langue in ("fr", "en", "de", "nl", "es", "it", "pt"):
         message = i18n.textes(langue)["canaux.url"]
         assert "http(s)://" in message, langue
+
+
+def test_une_sonde_non_supprimable_ne_masque_pas_le_message(tmp_path, monkeypatch):
+    """Le `finally` qui efface la sonde masquait l'erreur lisible du dossier en lecture seule."""
+    monkeypatch.setenv(paths.VARIABLE_DONNEES, str(tmp_path))
+
+    def refuse_ecriture(*args, **kwargs):
+        raise OSError("lecture seule")
+
+    def refuse_suppression(*args, **kwargs):
+        raise OSError("suppression impossible")
+
+    monkeypatch.setattr(Path, "write_text", refuse_ecriture)
+    monkeypatch.setattr(Path, "unlink", refuse_suppression)
+
+    with pytest.raises(OSError) as exc:
+        paths.s_assurer_dossier()
+
+    assert "non inscriptible" in str(exc.value)

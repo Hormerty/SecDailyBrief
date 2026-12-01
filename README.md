@@ -135,9 +135,10 @@ Windows properties of the `.exe` file, and `pyproject.toml`.
 
 ### Versioning
 
-Changes accumulate in an ## Unreleased section at the top of CHANGELOG.md. When a version is
-cut, that section becomes the release notes and an empty one takes its place: nothing is lost
-between two tags, and nobody has to reconstruct what happened.
+Changes accumulate in an `## Unreleased` section at the top of CHANGELOG.md. When a version is
+cut, that section becomes the changelog of the release, shipped in both archives, and an empty
+one takes its place. The GitHub release page itself lists the merged pull requests
+(`--generate-notes`): the two records are complementary, not duplicates.
 
 **One rule, set on 28 November 2026: only the last number moves.** `1.7.8` → `1.7.9` →
 `1.7.10`, whether the change is a fix, a new capability or a compatibility break, until the

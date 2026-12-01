@@ -44,7 +44,16 @@ def verifier_moteur() -> Verification:
         reel = hashlib.sha256(fichier.read_bytes()).hexdigest()
     except (OSError, json.JSONDecodeError) as exc:
         return Verification("Moteur", ECHEC, f"verrou illisible : {exc}")
-    if reel != attendu.get("sha256"):
+    # Un engine.json en liste (ou un objet sans les trois cles) levait AttributeError ou
+    # KeyError hors du try : le diagnostic entier disparaissait pour un fichier abime.
+    if not isinstance(attendu, dict):
+        return Verification("Moteur", ECHEC,
+                            f"verrou engine.json : objet attendu, {type(attendu).__name__} trouve")
+    manquants = [cle for cle in ("sha256", "commit", "octets") if cle not in attendu]
+    if manquants:
+        return Verification("Moteur", ECHEC,
+                            f"verrou engine.json : {', '.join(manquants)} manquant(s)")
+    if reel != attendu["sha256"]:
         return Verification("Moteur", ECHEC,
                             f"empreinte differente du verrou ({attendu.get('commit', '?')})")
     return Verification("Moteur", OK,
@@ -91,8 +100,13 @@ def verifier_certificats() -> Verification:
 
 
 def verifier_dossier(dossier: Path) -> Verification:
+    # Le mode est lu AVANT `s_assurer_dossier`, qui corrige le dossier en 0700 : sans cela,
+    # un dossier 0777 deja en place produisait un « ok » silencieux.
+    mode_avant = _droits_du_fichier(dossier) if os.name == "posix" else None
     try:
-        paths.s_assurer_dossier()
+        # Le dossier argument, pas `paths.dossier_donnees()` : le diagnostic doit inspecter
+        # celui qu'on lui donne (tests, mode portable).
+        paths.s_assurer_dossier(dossier)
     except OSError as exc:
         return Verification("Dossier de donnees", ECHEC, str(exc))
     # Le mode compte : en portable, les donnees voyagent avec le programme et disparaissent
@@ -103,6 +117,10 @@ def verifier_dossier(dossier: Path) -> Verification:
         mode = "profil Windows"
     else:
         mode = "profil utilisateur"
+    if mode_avant is not None and mode_avant & 0o077:
+        return Verification("Dossier de donnees", AVERTISSEMENT,
+                            f"{dossier} ({mode}) : mode {mode_avant:o} trop ouvert, "
+                            f"corrige a 0700")
     return Verification("Dossier de donnees", OK, f"{dossier} ({mode})")
 
 

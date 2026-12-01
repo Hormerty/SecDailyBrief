@@ -11,6 +11,7 @@ au profil réel.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -60,14 +61,14 @@ def dossier_donnees() -> Path:
     return base / NOM_APPLICATION
 
 
-def s_assurer_dossier() -> Path:
+def s_assurer_dossier(dossier: Path | None = None) -> Path:
     """Crée le dossier de données au besoin et vérifie qu'on peut y écrire.
 
     Le test d'écriture n'est pas décoratif : en mode portable lancé depuis un support en
     lecture seule, on veut un message clair tout de suite, pas une erreur au premier
     enregistrement de configuration.
     """
-    dossier = dossier_donnees()
+    dossier = dossier or dossier_donnees()
     dossier.mkdir(parents=True, exist_ok=True)
     # Le dossier porte le secret chiffre, le journal et la configuration : il n'a aucune
     # raison d'etre lisible par les autres comptes d'une machine Linux partagee. Sous
@@ -83,7 +84,10 @@ def s_assurer_dossier() -> Path:
     except OSError as exc:
         raise OSError(f"dossier de données non inscriptible : {dossier}") from exc
     finally:
-        sonde.unlink(missing_ok=True)
+        # Si la sonde ne peut pas etre supprimee (dossier en lecture seule), l'erreur du
+        # `unlink` masquait le message soigne qui vient d'etre construit.
+        with contextlib.suppress(OSError):
+            sonde.unlink(missing_ok=True)
     return dossier
 
 

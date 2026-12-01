@@ -32,6 +32,19 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # Le controle etait dans `publier`, apres les deux constructions : un tag incoherent
+      # gaspillait les deux builds avant de refuser. Il passe maintenant avant tout.
+      - name: Le tag correspond-il a la version du paquet
+        shell: bash
+        run: |
+          version=$(grep -Po '__version__ = "\K[^"]+' src/secdailybrief/__init__.py)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "Le tag $tag ne correspond pas a la version $version du paquet." >&2
+            exit 1
+          fi
+          echo "Version $version confirmee par le tag $GITHUB_REF_NAME."
+
       - name: Dependances systeme
         run: |
           sudo apt-get update
@@ -112,7 +125,7 @@ jobs:
       - name: Installer les dependances
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt pyinstaller
+          python -m pip install -r requirements.txt -r requirements-dev.txt
           python -m pip install -e .
 
       - name: Verifier l'empreinte du moteur

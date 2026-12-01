@@ -308,3 +308,35 @@ def test_une_cle_encore_dans_config_est_signalee():
 
     propre = doctor.verifier_cles_en_clair({"email_user": "bot@example.com"})
     assert propre.statut == doctor.OK
+
+
+def test_un_verrou_engine_json_en_liste_ne_tue_pas_le_diagnostic(tmp_path, monkeypatch):
+    """Un engine.json en liste levait AttributeError hors du try : plus de diagnostic."""
+    (tmp_path / "veille.py").write_text("# moteur", encoding="utf-8")
+    (tmp_path / "engine.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(doctor.engine, "dossier", lambda: tmp_path)
+
+    verification = doctor.verifier_moteur()
+
+    assert verification.statut == doctor.ECHEC
+    assert "objet" in verification.detail
+
+
+def test_un_dossier_trop_ouvert_est_signale_et_corrige(tmp_path):
+    """Un dossier 0777 produisait « ok » : le mode est lu avant d'etre corrige en 0700."""
+    import os
+    import sys
+
+    import pytest
+
+    if sys.platform == "win32":
+        pytest.skip("modes POSIX")
+    dossier = tmp_path / "donnees"
+    dossier.mkdir()
+    os.chmod(dossier, 0o777)
+
+    verification = doctor.verifier_dossier(dossier)
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "0777" in verification.detail
+    assert dossier.stat().st_mode & 0o077 == 0
