@@ -55,7 +55,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **The scheduler's deletion checks its return code, its next-run probe has a timeout, and
   Linux no longer displays 1970.**
 - **The uninstallers honour `SECDailyBrief_DATA`, the portable folder and `XDG_CONFIG_HOME`.**
-  Each folder that exists is named, with the command that erases it.
+  Every folder that exists is named: the Linux script prints the command that erases them, the
+  Windows one offers to delete each in turn.
 - **The doctor survives a malformed `engine.json` and reports a data folder that was too
   open.**
 
