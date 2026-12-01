@@ -25,6 +25,16 @@ if ($versionPaquet -ne $versionPyproject -or "$versionPaquet.0" -ne $versionExe)
     throw "Versions incoherentes : paquet=$versionPaquet pyproject=$versionPyproject exe=$versionExe"
 }
 
+# Un build local depuis main produit une archive au numero deja publie avec du code non
+# publie. La CI construit sur le tag et passe ce controle ; on le signale toujours ici.
+$tagExact = (& git describe --tags --exact-match 2>$null)
+if ($tagExact -ne "v$versionPaquet") {
+    Write-Warning "HEAD n'est pas le tag v$versionPaquet (tag exact : $tagExact)."
+    if ($env:SDB_EXIGER_TAG -eq "1") {
+        throw "SDB_EXIGER_TAG=1 : construction refusee hors tag."
+    }
+}
+
 # Interpreteur : celui du venv local, ou celui du runner d'integration continue. Sans cette
 # porte, le script exige un .venv et refuse de tourner ailleurs que sur un poste de dev.
 $python = if ($env:SDB_PYTHON) { $env:SDB_PYTHON } else { Join-Path $racine ".venv\Scripts\python.exe" }

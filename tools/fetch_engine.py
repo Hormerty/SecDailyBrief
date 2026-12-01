@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -72,6 +73,13 @@ def main() -> int:
 
     if arguments.verify:
         return verifier()
+
+    # `--sha main` epinglait du code mouvant : le verrou enregistrait « main » et l'empreinte
+    # de ce qui venait d'etre telecharge, donc ne verrouillait rien de reproductible.
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", arguments.sha or ""):
+        print(f"Commit attendu (7 a 40 caracteres hexadecimaux), recu : {arguments.sha!r}",
+              file=sys.stderr)
+        return 2
 
     donnees = telecharger(arguments.sha)
     enregistrer(arguments.sha, donnees)

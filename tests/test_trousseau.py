@@ -48,3 +48,107 @@ def test_sans_trousseau_rien_n_est_appele(monkeypatch):
     linux.oublier_secret()
 
     assert appels == []
+
+
+@LINUX_SEULEMENT
+def test_un_trousseau_qui_ne_repond_pas_rend_une_erreur_lisible(monkeypatch):
+    """`_secret_tool` a un delai : `TimeoutExpired` ne doit pas remonter jusqu'au demarrage.
+
+    Ce n'est pas un `OSError` : sans conversion, la fenetre ne s'ouvrait plus, alors que les
+    appelants savent rattraper `OSError` pour proposer de ressaisir le secret.
+    """
+    import subprocess
+
+    from secdailybrief.plateforme import linux
+
+    def bloque(*arguments, entree=None):
+        raise subprocess.TimeoutExpired("secret-tool", 5)
+
+    monkeypatch.setattr(linux, "_secret_tool", bloque)
+
+    with pytest.raises(OSError) as leve:
+        linux.dechiffrer(b"secret-service")
+    assert "verrouillee" in str(leve.value)
+
+
+class _Reponse:
+    def __init__(self, code: int, sortie: bytes = b"", erreur: bytes = b"") -> None:
+        self.returncode = code
+        self.stdout = sortie
+        self.stderr = erreur
+
+
+@LINUX_SEULEMENT
+def test_un_clear_en_echec_qui_laisse_le_secret_est_signale(monkeypatch):
+    """Un code non nul peut cacher un refus : un `lookup` doit trancher, et lever si le secret reste."""
+    from secdailybrief.plateforme import linux
+
+    def faux(*arguments, entree=None):
+        if arguments[0] == "clear":
+            return _Reponse(1)
+        return _Reponse(0, b"mon-mot-de-passe")
+
+    monkeypatch.setattr(linux, "TROUSSEAU_DISPONIBLE", True)
+    monkeypatch.setattr(linux, "_secret_tool", faux)
+
+    with pytest.raises(OSError) as leve:
+        linux.oublier_secret()
+    assert "pas pu etre retire" in str(leve.value)
+
+
+@LINUX_SEULEMENT
+def test_un_clear_en_echec_sans_entree_restante_ne_leve_pas(monkeypatch):
+    """L'absence d'entree rend le meme code qu'un refus : elle ne doit pas alerter l'utilisateur."""
+    from secdailybrief.plateforme import linux
+
+    def faux(*arguments, entree=None):
+        if arguments[0] == "clear":
+            return _Reponse(1)
+        return _Reponse(1, b"")
+
+    monkeypatch.setattr(linux, "TROUSSEAU_DISPONIBLE", True)
+    monkeypatch.setattr(linux, "_secret_tool", faux)
+
+    linux.oublier_secret()      # ne leve pas
+
+
+@LINUX_SEULEMENT
+def test_un_lookup_qui_echoue_en_s_expliquant_ne_conclut_pas(monkeypatch):
+    """Un `lookup` qui rend une erreur (D-Bus absent) ne dit pas « plus d'entree » : on le dit.
+
+    Sans cela, un trousseau qui refuse de repondre passait pour vide, et le mot de passe
+    restait en place sans que « supprimer mes donnees » en souffle mot.
+    """
+    from secdailybrief.plateforme import linux
+
+    def faux(*arguments, entree=None):
+        if arguments[0] == "clear":
+            return _Reponse(1)
+        return _Reponse(1, b"", b"secret-tool: Cannot autolaunch D-Bus without X11 $DISPLAY")
+
+    monkeypatch.setattr(linux, "TROUSSEAU_DISPONIBLE", True)
+    monkeypatch.setattr(linux, "_secret_tool", faux)
+
+    with pytest.raises(OSError) as leve:
+        linux.oublier_secret()
+    assert "etat inconnu" in str(leve.value)
+
+
+@LINUX_SEULEMENT
+def test_un_clear_qui_ne_repond_pas_est_signale(monkeypatch):
+    """Un `clear` qui echoue sans reponse est un trousseau injoignable : on le dit."""
+    import subprocess
+
+    from secdailybrief.plateforme import linux
+
+    def bloque(*arguments, entree=None):
+        if arguments[0] == "clear":
+            raise subprocess.TimeoutExpired("secret-tool", 5)
+        return _Reponse(1, b"")
+
+    monkeypatch.setattr(linux, "TROUSSEAU_DISPONIBLE", True)
+    monkeypatch.setattr(linux, "_secret_tool", bloque)
+
+    with pytest.raises(OSError) as leve:
+        linux.oublier_secret()
+    assert "injoignable" in str(leve.value)

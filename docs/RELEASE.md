@@ -32,10 +32,17 @@ commit (not a squash), so the reviewed head stays an ancestor of the tag.
 that the reviewed commit is an ancestor, and that the tag matches the package version:
 
 ```powershell
-git rev-parse HEAD^{tree}             # l'arbre de main ; c'est lui que la relecture nomme
+git rev-parse 'HEAD^{tree}'            # l'arbre de main ; c'est lui que la relecture nomme
 python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
 git push origin vX.Y.Z
 ```
+
+Les accolades de `HEAD^{tree}` doivent etre entre apostrophes : sans elles, PowerShell les lit
+comme un bloc de script et rend le SHA du commit, que `etiqueter.py` refuse comme arbre.
+
+`--relu-le` enregistre l'heure reelle de la relecture ; le controle « la relecture suit le
+commit » la compare a la date du commit **relu**, pas a celle de la fusion, qui est creee apres
+par construction.
 
 The annotated tag carries `revue: aller`, `arbre`, `relu_le`, `relu_sur`, `relu_par`. The
 `release` workflow runs `tools/verifier_revue.py` **before** building anything: a tag without a
@@ -75,6 +82,41 @@ cd "D:\Security Code GitHub\SecDailyBrief"
 cd "D:\Security Code GitHub\Sec_Daily_report-"
 "D:\Security Code GitHub\SecDailyBrief\.venv\Scripts\python.exe" -m pytest tests/test_veille.py -q
 ```
+
+## An engine invariant is also tested by the application
+
+The engine has its own suite, and the application vendors a snapshot of it. A test that
+passes in `Sec_Daily_report-` does not prove that the file shipped in the archives carries
+the fix: the snapshot is a commit, not a branch. When an engine change fixes an invariant
+the application relies on, add a second test in `tests/test_engine_compat.py`, reading
+`vendor/veille.py`:
+
+```python
+def test_chaque_source_du_moteur_a_un_poids():
+    noms = {source["name"] for source in veille.RSS_SOURCES}
+    assert not noms - set(veille.SOURCE_WEIGHTS)
+```
+
+Write it before the re-pin and watch it fail on the old pin. A test that is green on the
+snapshot that does not contain the fix proves nothing. Then re-pin
+(`fetch_engine.py --sha <commit>`, `--verify`, and compare the bytes with
+`git show <commit>:veille.py` in the engine repository) and watch it pass.
+
+`release.yml` runs the application suite in its `revue` job, on the tagged tree, before
+`windows`, `linux` and `publier`: the test therefore guards the release as well as the pull
+request. The engine's tests keep guarding the engine; this one guards the bytes the archives
+actually embed.
+
+The order for such a change:
+
+1. engine: branch, test, merge; note the merge commit;
+2. application: add the compatibility test, prove it red on the old pin;
+3. re-pin, verify, compare the bytes with the engine commit;
+4. prove it green, bump the version, and write a changelog section covering everything since
+   the last tag, not only the engine change;
+5. local suite, `ruff`, `--doctor`, `audit_sortie.py`; external review; annotated tag;
+6. `revue` re-runs the suite on the tag, then the four archives are built, published and
+   verified.
 
 ## Read the diff, as a stranger
 

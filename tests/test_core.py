@@ -223,14 +223,14 @@ def test_une_cle_du_moteur_ne_disparait_pas_a_la_sauvegarde(tmp_path):
 
 
 def test_une_ecriture_ratee_ne_laisse_pas_de_provisoire(tmp_path, monkeypatch):
-    from pathlib import Path
-
     from secdailybrief import config
 
     def refuse(*args, **kwargs):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(Path, "write_text", refuse)
+    # L'ecriture passe par mkstemp puis os.replace : on fait echouer le remplacement,
+    # apres que le provisoire a ete cree, pour verifier qu'il est nettoye.
+    monkeypatch.setattr(config.os, "replace", refuse)
 
     with pytest.raises(OSError):
         config.enregistrer(tmp_path, {"email_user": "a@b.fr"})
@@ -303,6 +303,8 @@ def test_un_dossier_de_verrou_prepare_par_un_autre_compte_est_evite(tmp_path, mo
 
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    # Le repli est desormais deterministe et prive, sous XDG_STATE_HOME : on l'isole.
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "etat"))
     usager = tmp_path / f"sdb-{os.getuid()}"
     # Le dossier simule celui qu'un autre compte pourrait preparer dans un /tmp partage : ses
     # bits de groupe doivent etre ouverts pour que le repli se declenche, et 0o750 suffit
@@ -318,7 +320,42 @@ def test_un_dossier_de_verrou_prepare_par_un_autre_compte_est_evite(tmp_path, mo
     with linux.verrou_instance("SecDailyBrief-test-dossier") as seule:
         assert seule is True
         assert not (usager / ".SecDailyBrief-test-dossier.lock").exists()
-        prives = [p for p in tmp_path.iterdir()
-                  if p.is_dir() and p.name.startswith(f"sdb-{os.getuid()}-")]
-        assert prives, "aucun dossier prive de repli"
-        assert (prives[0] / ".SecDailyBrief-test-dossier.lock").exists()
+        repli = tmp_path / "etat" / "SecDailyBrief"
+        assert (repli / ".SecDailyBrief-test-dossier.lock").exists()
+
+
+def test_le_repli_de_verrou_est_deterministe(tmp_path, monkeypatch):
+    """Deux processus doivent calculer le meme chemin, sinon l'exclusion disparait."""
+    pytest.importorskip("fcntl")
+    import os
+
+    from secdailybrief.plateforme import linux
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "etat"))
+    premier = linux._dossier_verrou_repli()
+    second = linux._dossier_verrou_repli()
+    assert premier == second
+    if os.name == "posix":
+        assert premier.stat().st_mode & 0o077 == 0
+
+
+def test_le_repli_de_verrou_resserre_un_dossier_deja_ouvert(tmp_path, monkeypatch):
+    """`mkdir` ne change rien a un dossier existant : un repli 0777 laissait detourner le verrou."""
+    pytest.importorskip("fcntl")
+    import os
+
+    from secdailybrief.plateforme import linux
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "etat"))
+    dossier = tmp_path / "etat" / "SecDailyBrief"
+    # L'umask est annule le temps du mkdir : un `chmod` permissif dans un test est signale par
+    # CodeQL, et le dossier doit exister ouvert pour que le resserrement soit teste.
+    ancien = os.umask(0)
+    try:
+        dossier.mkdir(parents=True, mode=0o777)
+    finally:
+        os.umask(ancien)
+    assert dossier.stat().st_mode & 0o077
+
+    assert linux._dossier_verrou_repli() == dossier
+    assert dossier.stat().st_mode & 0o077 == 0, "le repli existant doit etre resserre"

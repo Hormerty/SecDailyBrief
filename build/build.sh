@@ -12,6 +12,26 @@ python="${PYTHON:-python3}"
 version="$("$python" -c 'import sys; sys.path.insert(0, "src"); import secdailybrief; print(secdailybrief.__version__)')"
 echo "Version : $version"
 
+# Deux declarations au moins doivent concorder : le paquet et pyproject.toml. `build/version.txt`
+# ne porte que les proprietes Windows et n'entre pas dans l'archive Linux ; il est controle par
+# build.ps1. Sans cette comparaison, un build Linux pouvait partir avec deux versions.
+version_pyproject="$("$python" -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+if [ "$version" != "$version_pyproject" ]; then
+    echo "Versions incoherentes : paquet=$version pyproject=$version_pyproject" >&2
+    exit 1
+fi
+
+# Un build local depuis main produit une archive au numero deja publie avec du code non publie.
+# On le signale toujours ; la CI, elle, construit sur le tag et passe ce controle.
+tag_exact="$(git describe --tags --exact-match 2>/dev/null || true)"
+if [ "$tag_exact" != "v$version" ]; then
+    echo "ATTENTION : HEAD n'est pas le tag v$version (tag exact : ${tag_exact:-aucun})." >&2
+    if [ "${SDB_EXIGER_TAG:-0}" = "1" ]; then
+        echo "SDB_EXIGER_TAG=1 : construction refusee hors tag." >&2
+        exit 1
+    fi
+fi
+
 # Le moteur doit correspondre au verrou avant tout emballage.
 "$python" tools/fetch_engine.py --verify
 
@@ -33,7 +53,7 @@ rm -rf "$sortie"
 # sur Ubuntu 26.04 (glibc 2.42), il refusait de démarrer sur Debian 13 (2.41) — rapporté le
 # 26 novembre 2026. La construction se fait donc sur une base plus ancienne, et ce contrôle
 # empêche qu'un runner mis à jour nous ramène le défaut en silence.
-GLIBC_MAX_ACCEPTEE="${SDB_GLIBC_MAX:-}"
+GLIBC_MAX_ACCEPTEE="${SDB_GLIBC_MAX:-2.35}"
 
 echo "== construction =="
 "$python" -m PyInstaller \
@@ -70,6 +90,13 @@ fi
 # veille. Le modele est celui de Linux : l archive portait le texte Windows, avec %APPDATA%
 # et un .exe, dans un dossier ou rien de tout cela n existe.
 sed "s/^SecDailyBrief .*/SecDailyBrief $version/" build/README-linux.txt > "$sortie/SecDailyBrief/README.txt"
+
+# Le sed precedent n'etait pas relu : une faute de motif laissait le README annoncer une
+# autre version que le paquet, et l'archive partait quand meme.
+if ! grep -q "^SecDailyBrief ${version}" "$sortie/SecDailyBrief/README.txt"; then
+    echo "README.txt n'annonce pas $version" >&2
+    exit 1
+fi
 
 # L archive Linux doit porter ce que le README annonce : la licence MIT, le changelog et un
 # desinstalleur. Les trois manquaient, et l absence de build/uninstall.sh etait masquee par

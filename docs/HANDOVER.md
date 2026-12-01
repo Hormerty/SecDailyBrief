@@ -1,5 +1,19 @@
 # Handover, 30 November 2026 (evening, after 1.7.12)
 
+> **Update, 1 December 2026 (evening).** This page is the 30 November snapshot, kept as
+> history. The current state is different: 1.7.13 was published; the second audit's accepted
+> corrections, and the reliable part of its refused list, are applied on the local branch
+> `release-1.7.14`, together with the re-pin to engine `3b9c2d9` (six national CERTs now
+> weigh 3) and the 1.7.14 version and changelog. The application suite is 303 passed and 9
+> skipped, the doctor is green, and nothing is pushed. Next: external review of the tree, PR
+> and merge, tag `v1.7.14`, release, and verification of the four archives.
+>
+> The method, including the engine-invariant test rule (an application test replays the
+> invariant on `vendor/veille.py`, is proved red on the old pin, then green after the
+> re-pin), is in `docs/RELEASE.md`. Still open outside this release: engine fixes M-4 to M-7
+> and B-19 to B-22, M-9, tag signing and archive attestations, H-2, and the items
+> deliberately not retained.
+
 State of the two repositories after 1.7.12 was published: the engine pass the second audit had
 deferred, its re-pin, and the audit's PRs A, B and C, which had been merged after 1.7.11 and were
 therefore in no published version until now. Read this with `docs/RELEASE.md`, which opens with

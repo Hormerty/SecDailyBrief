@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import smtplib
+from email import message_from_bytes
 
 import pytest
 
@@ -30,6 +31,9 @@ class _FauxServeur:
 
     def starttls(self, context=None):
         self.actions.append(("starttls",))
+
+    def close(self):
+        self.actions.append(("close",))
 
 
 @pytest.fixture
@@ -72,6 +76,33 @@ def test_destinataire_par_defaut_est_l_expediteur(serveur):
 
     envois = [action for action in serveur.instances[0].actions if action[0] == "sendmail"]
     assert envois[0][2] == ("bot@example.com",)
+
+
+def test_le_sujet_est_encode_et_le_message_date(serveur):
+    """Un sujet non ASCII doit etre encode RFC 2047, avec Date et Message-ID."""
+    mail.tester_envoi({"email_user": "bot@example.com"}, "motdepasse")
+
+    envois = [action for action in serveur.instances[0].actions if action[0] == "sendmail"]
+    message = envois[0][3]
+    assert b"=?utf-8?" in message, "le cadratin doit etre encode, pas envoye brut"
+    # Le repli des en-tetes depend de la longueur du nom d'hote : sur un FQDN long, la ligne
+    # s'ecrit « Message-ID:\n <...> » et une comparaison sur les octets bruts dependait donc de
+    # la machine. On lit l'en-tete decode, ce que le destinataire fait aussi.
+    entete = message_from_bytes(message)
+    assert entete["Subject"]
+    assert entete["Date"]
+    assert "@" in entete["Message-ID"]
+
+
+def test_la_socket_est_fermee_si_l_authentification_echoue(serveur, monkeypatch):
+    def refuse(self, utilisateur, mot_de_passe):
+        raise smtplib.SMTPAuthenticationError(535, b"refus")
+
+    monkeypatch.setattr(_FauxServeur, "login", refuse)
+    with pytest.raises(smtplib.SMTPAuthenticationError):
+        mail.tester_envoi({"email_user": "bot@example.com"}, "mauvais")
+
+    assert ("close",) in serveur.instances[0].actions
 
 
 def test_adresse_manquante_refusee():

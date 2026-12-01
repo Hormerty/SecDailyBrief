@@ -4,6 +4,80 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.14, 1 December 2026
+
+### Fixed
+
+- **A fresh installation can finish the wizard again.** The consent checkbox never wrote its
+  value, so "Finish" sent the user back to the consent page and saved nothing. The checkbox
+  now records the consent where it is given, and the test follows the real path instead of
+  injecting the value. The regression was in 1.7.8 to 1.7.13.
+- **"Preview" produces a file even after the daily report has gone out.** The engine's "one
+  report per day" guard also applied to the preview; the preview now bypasses it, so the
+  button no longer says "done" without writing anything.
+- **"Delete all my data" refuses while a scheduled run is live.** The guard only saw launches
+  from the window; it now takes the instance lock, also covers a send test in progress, and
+  erases the two write locks with the rest.
+- **The Linux instance lock keeps its exclusion when its folder was prepared by someone
+  else.** The fallback used a new temporary folder per call, so two processes could both
+  believe they were alone; it is now a fixed, private folder.
+- **A run no longer inherits the shell's engine variables.** The child environment is built
+  from a whitelist: `FORCE_VEILLE`, `PREVIEW_OUT`, `MODE_ALERTE`, `PYTHONPATH` or
+  `SSL_CERT_FILE` left in the profile cannot change a run or its TLS anchor.
+- **The Linux keyring fallback is no longer silent, and `secret-tool` has a timeout.** The
+  plain-text fallback is journalled and `clear` is checked; a keyring that does not answer is
+  reported instead of freezing — or blocking — the start, and a `clear` that leaves the entry
+  behind is reported instead of being written to the journal alone.
+- **The interface keeps up with its content.** The scrollbars follow the text and the lists
+  they scroll, a stack emptied on purpose is no longer refilled with the engine's examples,
+  the final status is shown even when the page changed during a run, and a copied report
+  reaches the clipboard on X11.
+- **The perimeter file is checked the way the engine reads it.** An empty `targets` list is
+  refused instead of failing at 06:00, a product set to `null` stays deleted when the wizard
+  is saved again, and a section the file's own conventions do not know is no longer hidden
+  from the check. Removing a product from the stack page now writes that explicit deletion
+  instead of dropping the key, which left the engine's default in place.
+- **The webhook message accepts `http://`**, as the check always did, in all nine languages.
+- **The secret and the configuration are written atomically and exclusively.** A random
+  temporary file (`mkstemp`, 0600), `fsync`, `os.replace` and a file lock replace the
+  predictable `*.tmp` path; two writers can no longer lose each other.
+- **The data folder, `config.json` and the journal are private on Linux** (0700 and 0600).
+- **The test e-mail is a valid message.** Its subject is RFC 2047 encoded, `Date` and
+  `Message-ID` are set, and the socket is closed when authentication fails.
+- **The scheduled task and the systemd unit escape their paths.** An `&` in the XML command
+  and a `%` in `ExecStart` are handled; the Linux unit retries a failed run for two hours
+  instead of losing the day.
+- **A damaged history, a secret store that is not an object, or a setting that is not a
+  string no longer stops the application from opening.** Each is reported instead of raised.
+- **The wizard keeps what it was given.** The chosen language is saved, a distinct recipient
+  is no longer overwritten by "Test sending", an invalid text size falls back to 10, and a
+  failed legacy-key migration no longer blocks the start.
+- **The scheduler's deletion checks its return code, its next-run probe has a timeout, and
+  Linux no longer displays 1970.**
+- **The uninstallers honour `SECDailyBrief_DATA`, the portable folder and `XDG_CONFIG_HOME`.**
+  Every folder that exists is named: the Linux script prints the command that erases them, the
+  Windows one offers to delete each in turn.
+- **The doctor survives a malformed `engine.json` and reports a data folder that was too
+  open.**
+
+### Changed
+
+- **The release chain is tighter.** In `release.yml`, permissions are read-only except in
+  `publier` (the SARIF upload of `codeql.yml` keeps the one permission it needs). The
+  tag/version check runs before the builds, `tzdata` is pinned, `build.sh` compares the
+  package and `pyproject.toml`, re-reads the archive README and checks glibc by default, and
+  `--relu-le` records the real review time: the verifier compares it with the commit that was
+  reviewed, not with the merge that carries it. The README now says that the GitHub release
+  page lists the pull requests while `CHANGELOG.md` is the changelog shipped in the archives.
+- **Documentation follows the code:** 11 checks (12 on Linux), three workflows, `LANG`
+  actually pinned in CI, the `tools/audit_sortie.py` command readable, the launch pages at
+  129 sources, a historical note on `AUDIT.md`, a `SECURITY.md`, and `docs/RELEASE.md` now
+  states the engine-invariant test rule and the order of a re-pin.
+- **The engine is re-pinned to `3b9c2d9`.** The six national CERTs that had no weight now
+  weigh 3: CERT Santé (FR), NKI (Hungary), DNSC (Romania), SK-CERT (Slovakia), INCIBE-CERT
+  (Spain) and NCSC Ireland. A completeness test in the engine fails if any source has no
+  weight; the application replays the same check on the vendored file.
+
 ## 1.7.13, 1 December 2026
 
 ### Added

@@ -135,9 +135,10 @@ Windows properties of the `.exe` file, and `pyproject.toml`.
 
 ### Versioning
 
-Changes accumulate in an ## Unreleased section at the top of CHANGELOG.md. When a version is
-cut, that section becomes the release notes and an empty one takes its place: nothing is lost
-between two tags, and nobody has to reconstruct what happened.
+Changes accumulate in an `## Unreleased` section at the top of CHANGELOG.md. When a version is
+cut, that section becomes the changelog of the release, shipped in both archives, and an empty
+one takes its place. The GitHub release page itself lists the merged pull requests
+(`--generate-notes`): the two records are complementary, not duplicates.
 
 **One rule, set on 28 November 2026: only the last number moves.** `1.7.8` → `1.7.9` →
 `1.7.10`, whether the change is a fix, a new capability or a compatibility break, until the
@@ -159,13 +160,15 @@ and Linux). Hand-editing those is how 1.2.0 shipped with a README announcing 1.1
 
 ### Continuous integration
 
-Two workflows live in `.github/workflows/`:
+Three workflows live in `.github/workflows/`:
 
 - **`tests.yml`** runs the suite on every push and pull request, on Windows and Linux, after
   checking the engine checksum.
 - **`release.yml`** runs on a `v*` tag: it rebuilds the four archives on two runners (Windows and
   Ubuntu 22.04), refuses to continue when the tag and the package version disagree, and attaches
   them to the release with a `SHA256SUMS` file.
+- **`codeql.yml`** runs GitHub's static analysis on every push to `main`, every pull request,
+  and once a week; its `analyser` check is required before a merge.
 
 Publishing therefore does not depend on a particular workstation. `SDB_PYTHON` and
 `SDB_SORTIE` let `build.ps1` use another interpreter and write elsewhere.
@@ -190,7 +193,7 @@ and every mail client, and do not change width from one font to the next.
 
 ## Publishing a version
 
-docs/RELEASE.md holds the ordered checklist, and 	ools/audit_sortie.py is its gate: it reads the
+docs/RELEASE.md holds the ordered checklist, and tools/audit_sortie.py is its gate: it reads the
 seven-day journal for repeated errors, checks that SOURCES.md still describes the code, and lists
 sources that have stopped producing. A version does not leave while a check fails.
 

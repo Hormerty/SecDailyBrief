@@ -75,6 +75,53 @@ def test_environnement_porte_les_secrets_et_ecarte_le_shell(tmp_path, monkeypatc
     assert env["PYTHONUTF8"] == "1"
 
 
+def test_l_environnement_ne_garde_pas_une_variable_du_moteur(tmp_path, monkeypatch):
+    """Une variable heritee ne doit pas changer le run ni l'ancre TLS."""
+    monkeypatch.setenv("FORCE_VEILLE", "1")
+    monkeypatch.setenv("PREVIEW_OUT", "/tmp/ailleurs")
+    monkeypatch.setenv("MODE_ALERTE", "1")
+    monkeypatch.setenv("PYTHONPATH", "/tmp/ailleurs")
+    monkeypatch.setenv("SSL_CERT_FILE", "/tmp/faux-cacert.pem")
+
+    env = runner.environnement(CONFIG, "x", tmp_path)
+
+    for nom in ("FORCE_VEILLE", "PREVIEW_OUT", "MODE_ALERTE", "PYTHONPATH"):
+        assert nom not in env, f"{nom} ne doit pas etre heritee"
+    assert env.get("SSL_CERT_FILE") != "/tmp/faux-cacert.pem"
+
+
+def test_l_environnement_garde_les_proxys(tmp_path, monkeypatch):
+    """Un reseau filtre ne laisse passer que par le proxy : l'enfant doit le connaitre.
+
+    Le pre-vol du parent utilise `requests` avec l'environnement de l'hote et passe ; sans les
+    variables de proxy, le moteur ne joignait plus aucun flux.
+    """
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.interne:3128")
+    monkeypatch.setenv("no_proxy", "localhost,127.0.0.1")
+
+    env = runner.environnement(CONFIG, "x", tmp_path)
+
+    assert env["HTTPS_PROXY"] == "http://proxy.interne:3128"
+    assert env["no_proxy"] == "localhost,127.0.0.1"
+
+
+def test_une_cle_non_textuelle_ne_casse_pas_l_environnement(tmp_path):
+    """`Popen` n'accepte que des chaines : une cle numerique faisait echouer chaque run."""
+    env = runner.environnement({"email_user": "bot@example.com", "nvd_api_key": 123},
+                               "x", tmp_path)
+
+    assert "NVD_API_KEY" not in env
+
+
+def test_l_apercu_force_le_garde_du_moteur(tmp_path):
+    """Le garde « rapport deja envoye » ne connait pas le mode apercu : on le contourne."""
+    env = runner.environnement(CONFIG, "x", tmp_path, mode="preview")
+    assert env["FORCE_VEILLE"] == "1"
+
+    env = runner.environnement(CONFIG, "x", tmp_path)
+    assert "FORCE_VEILLE" not in env, "un run normal ne doit pas contourner le garde"
+
+
 def test_la_commande_du_moteur_ne_contient_aucun_secret():
     commande = runner.commande_moteur("run")
     assert all("mot-de-passe" not in argument for argument in commande)

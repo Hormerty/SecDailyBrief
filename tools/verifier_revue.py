@@ -5,9 +5,10 @@ la relecture et le nom du relecteur. Le workflow `release` appelle ce script ava
 construction ; sans annotation valide, aucune archive n'est construite et rien n'est publié,
 même si le tag a été poussé à la main.
 
-Le contrôle porte sur l'**arbre** du commit, pas sur son SHA : une fusion crée un nouveau
-commit mais garde l'arbre relu, et toute modification, même d'un octet, l'altère. Un commit
-postérieur à la relecture change l'arbre ou la date, donc invalide la confirmation.
+Le contrôle porte sur l'**arbre**, pas sur le SHA : une fusion crée un nouveau commit mais
+garde l'arbre relu, et toute modification, même d'un octet, l'altère. La relecture doit être
+postérieure au commit qu'elle nomme (`relu_sur`), et ce commit doit porter l'arbre déclaré :
+une fusion qui résout un conflit change l'arbre et invalide donc la confirmation.
 
     python tools/verifier_revue.py --tag v1.7.11
     python tools/verifier_revue.py --tag v1.7.11 --depot .
@@ -35,9 +36,14 @@ def lire_annotation(texte: str) -> dict[str, str]:
     return champs
 
 
-def problemes(annotation: str, arbre: str, date_commit: datetime,
+def problemes(annotation: str, arbre: str, date_relu: datetime,
               maintenant: datetime | None = None) -> list[str]:
-    """Ce qui empêche de publier ce tag ; liste vide = la relecture est valide."""
+    """Ce qui empêche de publier ce tag ; liste vide = la relecture est valide.
+
+    `date_relu` est la date du commit **relu** (`relu_sur`) : la relecture doit lui être
+    postérieure. Comparer à la date du commit tagué rendait `--relu-le` inutilisable, puisque
+    la fusion est créée après la relecture, par construction.
+    """
     champs = lire_annotation(annotation)
     manquants = [cle for cle in CHAMPS if not champs.get(cle)]
     if manquants:
@@ -54,8 +60,8 @@ def problemes(annotation: str, arbre: str, date_commit: datetime,
         return soucis + [f"date de relecture illisible : {champs['relu_le']!r}"]
     if relu.tzinfo is None:
         relu = relu.replace(tzinfo=timezone.utc)
-    if relu <= date_commit:
-        soucis.append("la relecture précède le commit : elle ne l'a pas vu")
+    if relu <= date_relu:
+        soucis.append("la relecture précède le commit relu : elle ne l'a pas vu")
     maintenant = maintenant or datetime.now(timezone.utc)
     if relu > maintenant + timedelta(minutes=5):
         # Une date dans le futur passerait le contrôle « relu après le commit » sans avoir eu
@@ -91,14 +97,31 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
     if not annotation:
         return ["tag sans annotation : aucune relecture enregistrée"]
 
-    soucis = problemes(annotation, arbre, date_commit)
+    # La date de reference est celle du commit relu, pas celle du commit tagué : la fusion est
+    # creee apres la relecture, par construction, et le controle « la relecture suit le commit »
+    # la refusait donc toujours. Ce que la relecture couvre est l'arbre, et l'arbre du commit
+    # relu doit etre celui que le tag declare — une fusion qui resout un conflit en change
+    # l'arbre, et certifierait alors un arbre que personne n'a lu.
+    date_relu = date_commit
     champs = lire_annotation(annotation)
+    arbre_relu_sur = None
+    relu_sur = champs.get("relu_sur", "")
+    if relu_sur and subprocess.run(
+            ["git", "-C", str(depot), "cat-file", "-e", f"{relu_sur}^{{commit}}"],
+            capture_output=True, check=False).returncode == 0:
+        arbre_relu_sur = _git(depot, "rev-parse", f"{relu_sur}^{{tree}}")
+        date_relu = datetime.fromisoformat(
+            _git(depot, "show", "-s", "--format=%cI", f"{relu_sur}^{{commit}}"))
+
+    soucis = problemes(annotation, arbre, date_relu)
     if not all(champs.get(cle) for cle in CHAMPS):
         return soucis
+    if arbre_relu_sur is not None and arbre_relu_sur != champs["arbre"]:
+        soucis.append("l'arbre du commit relu n'est pas l'arbre relu : "
+                      "la fusion a change ce que la relecture a vu")
 
     # Le commit relu doit appartenir à l'histoire du tag : une fusion le garde comme ancêtre,
     # un commit réécrit après la relecture ne trompe donc pas ce contrôle.
-    relu_sur = lire_annotation(annotation)["relu_sur"]
     verifie = subprocess.run(["git", "-C", str(depot), "merge-base", "--is-ancestor",
                               relu_sur, commit], capture_output=True, text=True, check=False)
     if verifie.returncode != 0:

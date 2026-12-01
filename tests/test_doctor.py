@@ -140,6 +140,24 @@ def test_un_fichier_lisible_par_d_autres_rend_un_avertissement(tmp_path, monkeyp
     assert "chmod 600" in verification.detail
 
 
+def test_un_dossier_qui_reste_ouvert_apres_la_correction_est_dit(tmp_path, monkeypatch):
+    """`s_assurer_dossier` peut echouer sans lever : le docteur ne doit pas annoncer la correction."""
+    import sys
+
+    import pytest
+
+    if sys.platform == "win32":
+        pytest.skip("modes POSIX")
+    dossier = tmp_path / "donnees"
+    dossier.mkdir()
+    monkeypatch.setattr(doctor, "_droits_du_fichier", lambda chemin: 0o777)
+
+    verification = doctor.verifier_dossier(dossier)
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "toujours trop ouvert" in verification.detail
+
+
 def test_un_fichier_en_0600_n_est_pas_un_avertissement(tmp_path, monkeypatch):
     """L'autre moitié du chemin : un fichier correct reste « ok », sans conseil de chmod."""
     chemin = tmp_path / "secret.dpapi"
@@ -308,3 +326,45 @@ def test_une_cle_encore_dans_config_est_signalee():
 
     propre = doctor.verifier_cles_en_clair({"email_user": "bot@example.com"})
     assert propre.statut == doctor.OK
+
+
+def test_une_cle_moteur_qui_n_est_pas_du_texte_est_signalee():
+    """`"nvd_api_key": 123` faisait lever `.strip()` : le diagnostic s'arretait au lieu de dire."""
+    from secdailybrief import doctor
+
+    avertissement = doctor.verifier_cles_en_clair({"nvd_api_key": 123})
+
+    assert avertissement.statut == doctor.AVERTISSEMENT
+    assert "nvd_api_key" in avertissement.detail
+
+
+def test_un_verrou_engine_json_en_liste_ne_tue_pas_le_diagnostic(tmp_path, monkeypatch):
+    """Un engine.json en liste levait AttributeError hors du try : plus de diagnostic."""
+    (tmp_path / "veille.py").write_text("# moteur", encoding="utf-8")
+    (tmp_path / "engine.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(doctor.engine, "dossier", lambda: tmp_path)
+
+    verification = doctor.verifier_moteur()
+
+    assert verification.statut == doctor.ECHEC
+    assert "objet" in verification.detail
+
+
+def test_un_dossier_trop_ouvert_est_signale_et_corrige(tmp_path):
+    """Un dossier 0777 produisait « ok » : le mode est lu avant d'etre corrige en 0700."""
+    import os
+    import sys
+
+    import pytest
+
+    if sys.platform == "win32":
+        pytest.skip("modes POSIX")
+    dossier = tmp_path / "donnees"
+    dossier.mkdir()
+    os.chmod(dossier, 0o777)
+
+    verification = doctor.verifier_dossier(dossier)
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "0777" in verification.detail
+    assert dossier.stat().st_mode & 0o077 == 0

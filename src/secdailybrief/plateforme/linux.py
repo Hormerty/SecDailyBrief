@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import logging
 import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 NOM = "trousseau du bureau (Secret Service)"
 ATTRIBUTS = ("service", "SecDailyBrief")
@@ -38,6 +41,7 @@ def _secret_tool(*arguments: str, entree: str | None = None) -> subprocess.Compl
     façon un TypeError, relevé par CodeQL le 27 novembre 2026.
     """
     return subprocess.run(["secret-tool", *arguments], capture_output=True, check=False,
+                          timeout=5,
                           input=None if entree is None else entree.encode("utf-8"))
 
 
@@ -56,10 +60,18 @@ def chiffrer(texte: str) -> bytes:
     base64 de clair, protégé par les droits du fichier (0600) — ce que le diagnostic annonce.
     """
     if TROUSSEAU_DISPONIBLE:
-        resultat = _secret_tool("store", "--label=SecDailyBrief", *_cle(), entree=texte)
-        if resultat.returncode == 0:
-            # Le trousseau a le secret ; le fichier ne garde qu'un marqueur.
-            return b"secret-service"
+        try:
+            resultat = _secret_tool("store", "--label=SecDailyBrief", *_cle(), entree=texte)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            log.warning("Trousseau : secret-tool store impossible (%s) ; repli en clair", exc)
+        else:
+            if resultat.returncode == 0:
+                # Le trousseau a le secret ; le fichier ne garde qu'un marqueur.
+                return b"secret-service"
+            log.warning("Trousseau : secret-tool store a echoue (code %s) ; repli en clair",
+                        resultat.returncode)
+    else:
+        log.warning("Trousseau : secret-tool absent ; le secret est ecrit en clair (0600)")
     return texte.encode("utf-8")
 
 
@@ -68,7 +80,14 @@ def dechiffrer(chiffre: bytes) -> str:
     # contient que le marqueur. Le consulter des que secret-tool existe laissait une entree
     # perimee l'emporter sur le contenu du fichier : mot de passe SMTP refuse sans explication.
     if chiffre == b"secret-service":
-        resultat = _secret_tool("lookup", *_cle())
+        try:
+            resultat = _secret_tool("lookup", *_cle())
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            # `_secret_tool` a un delai : un trousseau verrouille ne repond pas. Sans cette
+            # conversion, l'exception remontait telle quelle — `TimeoutExpired` n'est pas un
+            # `OSError` — jusqu'au demarrage, qui ne l'attendait pas : la fenetre ne s'ouvrait
+            # plus. Les appelants rattrapent `OSError` pour proposer de ressaisir le secret.
+            raise OSError(f"trousseau injoignable (session verrouillee ?) : {exc}") from exc
         if resultat.returncode == 0 and resultat.stdout:
             return resultat.stdout.decode("utf-8")
         raise OSError("secret absent du trousseau (session verrouillee ?)")
@@ -83,7 +102,30 @@ def oublier_secret() -> None:
     """
     if not TROUSSEAU_DISPONIBLE:
         return
-    _secret_tool("clear", *_cle())
+    try:
+        resultat = _secret_tool("clear", *_cle())
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        # On leve : l'appelant (« supprimer toutes mes donnees ») rapporte ce qui reste au lieu
+        # de laisser croire que le mot de passe est parti du trousseau.
+        raise OSError(f"trousseau injoignable : {exc}") from exc
+    if resultat.returncode != 0:
+        # Un code non nul ne distingue pas une entree absente (cas normal) d'un refus : un
+        # `lookup` tranche. S'il rend encore le secret, « supprimer mes donnees » doit le dire
+        # au lieu de laisser le mot de passe dans le trousseau.
+        try:
+            reste = _secret_tool("lookup", *_cle())
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise OSError(f"trousseau : etat inconnu apres un clear en echec ({exc})") from exc
+        if reste.returncode == 0 and reste.stdout:
+            raise OSError("trousseau : le secret n'a pas pu etre retire")
+        if reste.stderr.strip():
+            # Un `lookup` qui echoue en s'expliquant (D-Bus absent, session verrouillee) ne dit
+            # pas « pas d'entree » : on ne peut pas conclure, et le taire laisserait le mot de
+            # passe dans le trousseau sans un mot a l'utilisateur.
+            raise OSError("trousseau : etat inconnu, verifiez que le mot de passe n'y est plus")
+        # Code non nul, aucune sortie, aucun message : c'etait bien « rien a supprimer ».
+        log.warning("Trousseau : secret-tool clear a rendu %s, aucune entree restante",
+                    resultat.returncode)
 
 
 @contextlib.contextmanager
@@ -105,6 +147,27 @@ def verrou_fichier(chemin: Path):
         os.close(descripteur)
 
 
+def _dossier_verrou_repli() -> Path:
+    """Repli deterministe et prive quand le dossier de /tmp a ete prepare par un autre compte.
+
+    `mkdtemp` donnait un dossier unique par appel : deux processus prenaient deux verrous et
+    repartaient tous deux avec True. Un chemin fixe sous le domicile de l'utilisateur rend
+    l'exclusion a nouveau possible.
+    """
+    base = Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state"))
+    dossier = base / "SecDailyBrief"
+    dossier.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # `mkdir` ne change rien a un dossier existant : un repli deja la, et trop ouvert, laissait
+    # un autre compte detourner le verrou. On le resserre, puis on verifie ; si ce n'est pas
+    # possible (dossier d'un autre compte), on refuse plutot que de courir sans exclusion.
+    with contextlib.suppress(OSError):
+        os.chmod(dossier, 0o700)
+    info = dossier.lstat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise OSError(f"dossier de verrou non prive : {dossier}")
+    return dossier
+
+
 @contextlib.contextmanager
 def verrou_instance(nom: str = "SecDailyBrief"):
     """Verrou de fichier : `flock` le relâche à la mort du processus, même tué.
@@ -124,7 +187,7 @@ def verrou_instance(nom: str = "SecDailyBrief"):
     # se replie sur un dossier prive que personne n'a pu preparer.
     info = propre_dossier.lstat()
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        propre_dossier = Path(tempfile.mkdtemp(prefix=f"sdb-{os.getuid()}-"))
+        propre_dossier = _dossier_verrou_repli()
     chemin = propre_dossier / f".{propre}.lock"
     drapeaux = os.O_CREAT | os.O_RDWR
     if hasattr(os, "O_NOFOLLOW"):

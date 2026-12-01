@@ -16,6 +16,7 @@ import sys
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 NOM_TACHE = "SecDailyBrief"
 NOM_TACHE_ALERTE = "SecDailyBrief-Alerte"
@@ -103,8 +104,8 @@ def construire_xml(executable: Path, heure: str = "06:00", arguments: str = "--r
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>"{executable}"</Command>
-      <Arguments>{arguments}</Arguments>
+      <Command>{escape(f'"{executable}"')}</Command>
+      <Arguments>{escape(arguments)}</Arguments>
     </Exec>
   </Actions>
 </Task>
@@ -156,8 +157,8 @@ def construire_xml_alerte(executable: Path, heures: int = HEURES_ALERTE,
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>"{executable}"</Command>
-      <Arguments>{arguments}</Arguments>
+      <Command>{escape(f'"{executable}"')}</Command>
+      <Arguments>{escape(arguments)}</Arguments>
     </Exec>
   </Actions>
 </Task>
@@ -199,7 +200,11 @@ def supprimer(nom: str = NOM_TACHE) -> None:
     if sys.platform != "win32":
         _linux().supprimer(nom)
         return
-    _schtasks("/Delete", "/TN", nom, "/F")
+    if not existe(nom):
+        return                          # rien a retirer : ne pas signaler une panne
+    resultat = _schtasks("/Delete", "/TN", nom, "/F")
+    if resultat.returncode != 0:
+        raise OSError(f"suppression de la tache impossible : {resultat.stderr or resultat.stdout}")
 
 
 def existe(nom: str = NOM_TACHE) -> bool:
@@ -218,8 +223,11 @@ def prochaine_execution(nom: str = NOM_TACHE) -> str | None:
         return _linux().prochaine_execution(nom)
     commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command",
                 f"(Get-ScheduledTaskInfo -TaskName '{nom}').NextRunTime.ToString('o')"]
-    resultat = subprocess.run(commande, capture_output=True, text=True,
-                              creationflags=DRAPEAUX, check=False)
+    try:
+        resultat = subprocess.run(commande, capture_output=True, text=True,
+                                  creationflags=DRAPEAUX, check=False, timeout=10)
+    except subprocess.TimeoutExpired:
+        return None                     # PowerShell bloque : l'interface ne doit pas geler
     if resultat.returncode != 0 or not resultat.stdout.strip():
         return None
     return resultat.stdout.strip()

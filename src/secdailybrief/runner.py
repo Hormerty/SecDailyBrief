@@ -122,22 +122,33 @@ def canaux_alerte(config: dict, jetons: dict[str, str] | None = None) -> list[di
 
 def environnement(config: dict, mot_de_passe: str, dossier: Path,
                   jetons: dict[str, str] | None = None,
-                  journal: logging.Logger | None = None) -> dict[str, str]:
-    """Environnement du processus enfant, construit explicitement.
+                  journal: logging.Logger | None = None,
+                  mode: str = "run") -> dict[str, str]:
+    """Environnement du processus enfant, construit par liste blanche.
 
-    Les variables EMAIL_* et SMTP_* héritées du shell sont retirées : sur un poste de
-    développement elles traîneraient sinon d'un test à l'autre, et l'utilisateur ne
-    saurait plus quelle configuration a réellement servi.
+    Seules les variables de service (PATH, TEMP, profil, langue) sont reprises de l'hote ;
+    tout ce qui touche au courriel, aux secrets ou au mode du moteur est pose explicitement.
+    Une variable EMAIL_*, SMTP_*, FORCE_VEILLE ou SSL_CERT_FILE heritee ne peut donc plus
+    changer le run ni l'ancre TLS.
     """
     # Sans ce repli, `journal.warning` levait un NameError dans le chemin de secours des
     # certificats : le message d'aide devenait une panne. Le defaut est le journal du module,
     # et `executer` passe le sien.
     journal = journal or logging.getLogger(__name__)
-    # Les variables d'un secret ne doivent pas entrer dans l'environnement de l'enfant par
-    # heritage : une variable parasite de l'hote ferait passer une cle qu'on croyait absente.
-    env = {cle: valeur for cle, valeur in os.environ.items()
-           if not cle.startswith(("EMAIL_", "SMTP_", "WEBHOOKS", "NVD_API_KEY",
-                                  "RANSOMWARE_API_KEY", "GITHUB_TOKEN"))}
+    # L'environnement de l'enfant est construit par liste blanche, pas par liste noire : une
+    # variable oubliee (FORCE_VEILLE, PREVIEW_OUT, MODE_ALERTE, SSL_CERT_FILE, PYTHONPATH)
+    # changerait le comportement du run ou l'ancre TLS du processus qui detient le mot de passe.
+    heritees = (
+        "PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "TEMP", "TMP", "TMPDIR",
+        "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA",
+        "COMSPEC", "PATHEXT", "LANG", "LC_ALL", "USER", "LOGNAME", "XDG_RUNTIME_DIR",
+        # Les proxys : sur un reseau qui n'a pas d'acces direct, le parent les utilise (le
+        # pre-vol passe) et l'enfant ne les voyait plus, donc aucun flux n'etait joignable.
+        # `requests` lit les deux casses ; les deux sont reprises.
+        "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+        "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+    )
+    env = {cle: os.environ[cle] for cle in heritees if cle in os.environ}
     # « requests » cherche son paquet de certificats dans l'environnement. Dans un binaire fige,
     # il ne le trouve pas toujours seul : « Could not find a suitable TLS CA certificate
     # bundle », une execution morte en 0,1 s et aucun rapport envoye. On le lui donne.
@@ -182,8 +193,15 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
             journal.warning(
                 "%s trouvee dans config.json : deplacez-la dans le magasin chiffre.", cle_config)
             valeur = config[cle_config]
-        if valeur:
+        # `Popen` n'accepte que des chaines : une valeur non textuelle (`"nvd_api_key": 123`,
+        # editee a la main) faisait echouer chaque execution au demarrage du moteur. Elle est
+        # ignoree ici, le docteur la signale, et l'assistant permet de la ressaisir.
+        if isinstance(valeur, str) and valeur:
             env[cle_env] = valeur
+    if mode == "preview":
+        # L'apercu doit produire un fichier meme si le rapport du jour est deja parti : le
+        # garde « un seul rapport par jour » du moteur ne connait pas le mode apercu.
+        env["FORCE_VEILLE"] = "1"
     return env
 
 
@@ -302,7 +320,7 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                 journal.error("Moteur refuse : %s", souci)
                 return Resultat("moteur")
 
-            env = environnement(config, mot_de_passe, dossier, jetons, journal)
+            env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode)
             debut = time.monotonic()
             processus = subprocess.Popen(
                 commande_moteur(mode), cwd=str(dossier), env=env,

@@ -13,7 +13,8 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
 
 jobs:
   # La porte de relecture. Aucun binaire n'est construit, rien n'est publie, tant que le tag
@@ -30,6 +31,19 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+
+      # Le controle etait dans `publier`, apres les deux constructions : un tag incoherent
+      # gaspillait les deux builds avant de refuser. Il passe maintenant avant tout.
+      - name: Le tag correspond-il a la version du paquet
+        shell: bash
+        run: |
+          version=$(grep -Po '__version__ = "\K[^"]+' src/secdailybrief/__init__.py)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "Le tag $tag ne correspond pas a la version $version du paquet." >&2
+            exit 1
+          fi
+          echo "Version $version confirmee par le tag $GITHUB_REF_NAME."
 
       - name: Dependances systeme
         run: |
@@ -51,6 +65,8 @@ jobs:
       - name: Tests sur le commit publie
         env:
           PYTHONUTF8: "1"
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
         run: xvfb-run -a python -m pytest -q
 
   windows:
@@ -109,7 +125,7 @@ jobs:
       - name: Installer les dependances
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt pyinstaller
+          python -m pip install -r requirements.txt -r requirements-dev.txt
           python -m pip install -e .
 
       - name: Verifier l'empreinte du moteur
@@ -129,6 +145,11 @@ jobs:
 
   publier:
     needs: [windows, linux]
+    # Seul ce job ecrit : il cree la release et y depose les archives. Les jobs de relecture
+    # et de construction n'ont aucune raison de detenir un jeton d'ecriture.
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

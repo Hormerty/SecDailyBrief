@@ -1,4 +1,4 @@
-SecDailyBrief 1.7.13
+SecDailyBrief 1.7.14
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
@@ -56,7 +56,9 @@ ssh included:
 WHERE MY DATA LIVES
 -------------------
 
-In ~/.local/share/SecDailyBrief, or in $XDG_DATA_HOME/SecDailyBrief when that variable is set:
+In ~/.local/share/SecDailyBrief, or in $XDG_DATA_HOME/SecDailyBrief when that variable is set,
+or in the folder named by the SECDailyBrief_DATA variable, or in "data" next to the executable
+in portable mode:
 
    config.json       your settings (addresses, time, time zone)
    perimetre.json    the countries and products you watch
@@ -100,17 +102,18 @@ UNINSTALLING
 ------------
 
 Run ./uninstall.sh. It disables and removes the systemd units, clears the keyring entry when
-your password lives in the desktop keyring, then prints the two folders that hold your data and
-the command that erases them. You can then delete this folder.
+your password lives in the desktop keyring, then prints every data folder it can find - the one
+named by SECDailyBrief_DATA, the "data" folder next to the executable in portable mode, and the
+default profile folder - with the command that erases them. You can then delete this folder.
 
 
 IF SOMETHING GOES WRONG
 -----------------------
 
-The "Diagnostic" button in the panel, or `--doctor` in a terminal, produces a report: ten
-checks (engine, engine import, TLS certificates, data folder, settings, password, time zone,
-network, SMTP, scheduled task), plus an eleventh on Linux for the systemd session. Paste it
-into your support request; it saves a lot of back and forth.
+The "Diagnostic" button in the panel, or `--doctor` in a terminal, produces a report: eleven
+checks (engine, engine import, TLS certificates, data folder, settings, API keys, password,
+time zone, network, SMTP, scheduled task), plus a twelfth on Linux for the systemd session.
+Paste it into your support request; it saves a lot of back and forth.
 
 The full log can also be read in the panel, through the "Log" button, or in journal.log.
 

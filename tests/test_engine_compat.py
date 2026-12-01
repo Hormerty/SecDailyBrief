@@ -33,6 +33,17 @@ def test_points_accroche_utilises_par_l_application():
     assert isinstance(veille.STACK_PRODUCTS, dict)
 
 
+def test_chaque_source_du_moteur_a_un_poids():
+    """Le moteur doit ponderer chaque source : une absente vaut 0 et sort plus bas.
+
+    Le moteur lui-meme a le meme controle ; celui-ci le rejoue sur le fichier **vendorise**,
+    donc dans la suite de l'application et dans le job `revue` avant toute publication.
+    """
+    noms = {source["name"] for source in veille.RSS_SOURCES}
+    manquants = sorted(noms - set(veille.SOURCE_WEIGHTS))
+    assert not manquants, f"sources sans poids : {manquants}"
+
+
 def test_degrade_et_apercu_disponibles():
     assert callable(veille.degradation_reason)
     assert callable(veille._preview_state)
