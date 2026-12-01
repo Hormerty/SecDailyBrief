@@ -130,6 +130,9 @@ def test_la_langue_choisie_est_enregistree(application, monkeypatch):
     """`_terminer` enregistre le brouillon, puis ecrase `reglages` par ce brouillon."""
     monkeypatch.setattr(application, "_programmer", lambda: None)
     application._basculer_langue("fr")
+    # Le brouillon porte la langue des le choix : c'est lui que `_terminer` enregistre, et
+    # n'ecrire que dans `reglages` (l'ancien defaut) laissait la valeur se perdre.
+    assert application.brouillon["langue"] == "fr"
     application.page_courriel()
     application.var_expediteur.set("bot@example.com")
     application.var_destinataire.set("bot@example.com")
@@ -179,6 +182,10 @@ def test_un_produit_null_reste_supprime_apres_un_passage_dans_l_assistant(applic
     assert "Belden" not in noms
     assert "Box" in noms
 
+    # Et l'enregistrement ne doit pas le perdre non plus : c'est ce que le moteur relit a 06:00.
+    config.enregistrer_perimetre(application.dossier, application.perimetre)
+    assert config.charger_perimetre(application.dossier)["stack"]["Belden"] is None
+
 
 def test_effacer_donnees_refuse_si_un_run_planifie_tourne(application, monkeypatch):
     """Le verrou d'instance est celui du lanceur : le tenir refuse un run d'un autre processus."""
@@ -198,6 +205,25 @@ def test_effacer_donnees_refuse_si_un_run_planifie_tourne(application, monkeypat
     application._effacer_donnees()
 
     assert vus == [application._texte("panneau.effacer.occupe")]
+
+
+def test_effacer_donnees_signale_un_verrou_indisponible(application, monkeypatch):
+    """Un verrou qui echoue avant d'exister affichait une trace Tk et n'effacait rien."""
+    class _Casse:
+        def __enter__(self):
+            raise OSError("dossier de verrou non prive")
+
+        def __exit__(self, *_arguments):
+            return False
+
+    monkeypatch.setattr(app.lock, "instance_unique", lambda *a, **k: _Casse())
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showerror",
+                        lambda titre, texte: vus.append(texte))
+
+    application._effacer_donnees()      # ne leve pas
+
+    assert vus and "non prive" in vus[0]
 
 
 def test_effacer_donnees_refuse_pendant_un_test_d_envoi(application, monkeypatch):

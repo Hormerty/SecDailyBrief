@@ -140,6 +140,24 @@ def test_un_fichier_lisible_par_d_autres_rend_un_avertissement(tmp_path, monkeyp
     assert "chmod 600" in verification.detail
 
 
+def test_un_dossier_qui_reste_ouvert_apres_la_correction_est_dit(tmp_path, monkeypatch):
+    """`s_assurer_dossier` peut echouer sans lever : le docteur ne doit pas annoncer la correction."""
+    import sys
+
+    import pytest
+
+    if sys.platform == "win32":
+        pytest.skip("modes POSIX")
+    dossier = tmp_path / "donnees"
+    dossier.mkdir()
+    monkeypatch.setattr(doctor, "_droits_du_fichier", lambda chemin: 0o777)
+
+    verification = doctor.verifier_dossier(dossier)
+
+    assert verification.statut == doctor.AVERTISSEMENT
+    assert "toujours trop ouvert" in verification.detail
+
+
 def test_un_fichier_en_0600_n_est_pas_un_avertissement(tmp_path, monkeypatch):
     """L'autre moitié du chemin : un fichier correct reste « ok », sans conseil de chmod."""
     chemin = tmp_path / "secret.dpapi"

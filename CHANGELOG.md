@@ -26,7 +26,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `SSL_CERT_FILE` left in the profile cannot change a run or its TLS anchor.
 - **The Linux keyring fallback is no longer silent, and `secret-tool` has a timeout.** The
   plain-text fallback is journalled and `clear` is checked; a keyring that does not answer is
-  reported instead of freezing — or blocking — the start.
+  reported instead of freezing — or blocking — the start, and a `clear` that leaves the entry
+  behind is reported instead of being written to the journal alone.
 - **The interface keeps up with its content.** The scrollbars follow the text and the lists
   they scroll, a stack emptied on purpose is no longer refilled with the engine's examples,
   the final status is shown even when the page changed during a run, and a copied report

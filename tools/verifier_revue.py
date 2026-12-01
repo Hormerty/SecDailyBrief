@@ -98,23 +98,28 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
 
     # La date de reference est celle du commit relu, pas celle du commit tagué : la fusion est
     # creee apres la relecture, par construction, et le controle « la relecture suit le commit »
-    # la refusait donc toujours. L'egalite d'arbre, plus bas, garde le meme effet : c'est
-    # l'arbre relu qui doit etre celui du tag, quel que soit le commit qui le porte.
+    # la refusait donc toujours. Ce que la relecture couvre est l'arbre, et l'arbre du commit
+    # relu doit etre celui que le tag declare — une fusion qui resout un conflit en change
+    # l'arbre, et certifierait alors un arbre que personne n'a lu.
     date_relu = date_commit
-    relu_sur = lire_annotation(annotation).get("relu_sur", "")
+    champs = lire_annotation(annotation)
+    arbre_relu_sur = None
+    relu_sur = champs.get("relu_sur", "")
     if relu_sur and subprocess.run(
             ["git", "-C", str(depot), "cat-file", "-e", f"{relu_sur}^{{commit}}"],
             capture_output=True, check=False).returncode == 0:
+        arbre_relu_sur = _git(depot, "rev-parse", f"{relu_sur}^{{tree}}")
         date_relu = datetime.fromisoformat(_git(depot, "show", "-s", "--format=%cI", relu_sur))
 
     soucis = problemes(annotation, arbre, date_relu)
-    champs = lire_annotation(annotation)
     if not all(champs.get(cle) for cle in CHAMPS):
         return soucis
+    if arbre_relu_sur is not None and arbre_relu_sur != champs["arbre"]:
+        soucis.append("l'arbre du commit relu n'est pas l'arbre relu : "
+                      "la fusion a change ce que la relecture a vu")
 
     # Le commit relu doit appartenir à l'histoire du tag : une fusion le garde comme ancêtre,
     # un commit réécrit après la relecture ne trompe donc pas ce contrôle.
-    relu_sur = lire_annotation(annotation)["relu_sur"]
     verifie = subprocess.run(["git", "-C", str(depot), "merge-base", "--is-ancestor",
                               relu_sur, commit], capture_output=True, text=True, check=False)
     if verifie.returncode != 0:

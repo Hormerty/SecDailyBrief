@@ -64,6 +64,10 @@ def controler(tag: str, arbre: str, relu_sur: str) -> str:
     elif _git("merge-base", "--is-ancestor", relu_sur, tete,
               verifier_sortie=False).returncode != 0:
         soucis.append(f"le commit relu {relu_sur} n'est pas un ancêtre de HEAD")
+    elif _git("rev-parse", f"{relu_sur}^{{tree}}").stdout.strip() != arbre:
+        # Une fusion qui resout un conflit change l'arbre : le commit relu doit porter l'arbre
+        # relu, sinon le tag certifie un arbre que personne n'a lu.
+        soucis.append(f"l'arbre du commit relu ({relu_sur[:9]}) n'est pas l'arbre relu")
     if _git("tag", "-l", tag).stdout.strip():
         soucis.append(f"le tag {tag} existe déjà")
     return soucis

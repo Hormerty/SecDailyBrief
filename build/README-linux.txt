@@ -56,7 +56,9 @@ ssh included:
 WHERE MY DATA LIVES
 -------------------
 
-In ~/.local/share/SecDailyBrief, or in $XDG_DATA_HOME/SecDailyBrief when that variable is set:
+In ~/.local/share/SecDailyBrief, or in $XDG_DATA_HOME/SecDailyBrief when that variable is set,
+or in the folder named by the SECDailyBrief_DATA variable, or in "data" next to the executable
+in portable mode:
 
    config.json       your settings (addresses, time, time zone)
    perimetre.json    the countries and products you watch

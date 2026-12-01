@@ -40,7 +40,9 @@ for dossier in "${SECDailyBrief_DATA:-}" "$PORTABLE" \
     [ -d "$dossier" ] || continue
     echo "  $dossier"
     echo "    (contient votre configuration et vos secrets)"
-    effacement="$effacement \"$dossier\""
+    # `printf %q` : la ligne affichee doit pouvoir etre collee telle quelle. Des guillemets ne
+    # protegent pas un `$` ni un accent grave dans le chemin, qui seraient developpes au collage.
+    effacement="$effacement $(printf '%q' "$dossier")"
 done
 if [ -z "$effacement" ]; then
     echo "  aucun dossier de donnees connu sur cette machine"

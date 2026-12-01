@@ -109,11 +109,18 @@ def oublier_secret() -> None:
         # de laisser croire que le mot de passe est parti du trousseau.
         raise OSError(f"trousseau injoignable : {exc}") from exc
     if resultat.returncode != 0:
-        # Un code non nul ne distingue pas une entree absente (cas normal) d'un refus : les
-        # deux ne se separent pas, et « supprimer mes donnees » ne doit pas signaler une panne
-        # pour un secret qui n'existe pas. Le journal garde la trace ; l'interface, non.
-        log.warning("Trousseau : secret-tool clear a echoue (code %s) ; "
-                    "l'entree peut subsister", resultat.returncode)
+        # Un code non nul ne distingue pas une entree absente (cas normal) d'un refus : un
+        # `lookup` tranche. S'il rend encore le secret, « supprimer mes donnees » doit le dire
+        # au lieu de laisser le mot de passe dans le trousseau.
+        try:
+            reste = _secret_tool("lookup", *_cle())
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise OSError(f"trousseau : etat inconnu apres un clear en echec ({exc})") from exc
+        if reste.returncode == 0 and reste.stdout:
+            raise OSError("trousseau : le secret n'a pas pu etre retire")
+        # Plus aucune entree : le code non nul etait bien « rien a supprimer ».
+        log.warning("Trousseau : secret-tool clear a rendu %s, aucune entree restante",
+                    resultat.returncode)
 
 
 @contextlib.contextmanager

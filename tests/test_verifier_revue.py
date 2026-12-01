@@ -205,3 +205,27 @@ def test_une_relecture_anterieure_au_commit_relu_refuse(tmp_path):
     soucis = _module().verifier("v1.0.0", depot)
 
     assert any("précède" in souci for souci in soucis)
+
+
+def test_une_fusion_qui_change_l_arbre_est_refusee(tmp_path):
+    """Le tag certifie un arbre : si la fusion en change un octet, la relecture ne le couvre pas.
+
+    C'est le cas qu'une resolution de conflit produit. Comparer la date au commit relu, sans
+    verifier que ce commit porte l'arbre declare, aurait accepte un arbre jamais lu.
+    """
+    depot = _sur_main(_depot(tmp_path))
+    relu = _commit_vide(depot, "tete relue", "2026-11-29T10:00:00+00:00")
+    (depot / "fichier.txt").write_text("modifie par la fusion", encoding="utf-8")
+    subprocess.run(["git", "add", "fichier.txt"], cwd=depot, check=True, capture_output=True)
+    environnement = dict(os.environ, GIT_AUTHOR_DATE="2026-11-29T12:00:00+00:00",
+                         GIT_COMMITTER_DATE="2026-11-29T12:00:00+00:00")
+    subprocess.run(["git", "commit", "-qm", "fusion qui change l'arbre"], cwd=depot,
+                   env=environnement, check=True, capture_output=True)
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=depot,
+                   check=True, capture_output=True)
+    _annoter(depot, "v1.0.0", relu_sur=relu,
+             relu_le=datetime(2026, 11, 29, 11, 0, tzinfo=timezone.utc))
+
+    soucis = _module().verifier("v1.0.0", depot)
+
+    assert any("arbre du commit relu" in souci for souci in soucis)

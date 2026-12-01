@@ -90,6 +90,21 @@ def test_l_environnement_ne_garde_pas_une_variable_du_moteur(tmp_path, monkeypat
     assert env.get("SSL_CERT_FILE") != "/tmp/faux-cacert.pem"
 
 
+def test_l_environnement_garde_les_proxys(tmp_path, monkeypatch):
+    """Un reseau filtre ne laisse passer que par le proxy : l'enfant doit le connaitre.
+
+    Le pre-vol du parent utilise `requests` avec l'environnement de l'hote et passe ; sans les
+    variables de proxy, le moteur ne joignait plus aucun flux.
+    """
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.interne:3128")
+    monkeypatch.setenv("no_proxy", "localhost,127.0.0.1")
+
+    env = runner.environnement(CONFIG, "x", tmp_path)
+
+    assert env["HTTPS_PROXY"] == "http://proxy.interne:3128"
+    assert env["no_proxy"] == "localhost,127.0.0.1"
+
+
 def test_l_apercu_force_le_garde_du_moteur(tmp_path):
     """Le garde « rapport deja envoye » ne connait pas le mode apercu : on le contourne."""
     env = runner.environnement(CONFIG, "x", tmp_path, mode="preview")
