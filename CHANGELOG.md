@@ -55,7 +55,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   lists the pull requests while `CHANGELOG.md` is the changelog shipped in the archives.
 - **Documentation follows the code:** 11 checks (12 on Linux), three workflows, `LANG`
   actually pinned in CI, the `tools/audit_sortie.py` command readable, the launch pages at
-  129 sources, a historical note on `AUDIT.md`, and a `SECURITY.md`.
+  129 sources, a historical note on `AUDIT.md`, a `SECURITY.md`, and `docs/RELEASE.md` now
+  states the engine-invariant test rule and the order of a re-pin.
 - **The engine is re-pinned to `3b9c2d9`.** The six national CERTs that had no weight now
   weigh 3: CERT Santé (FR), NKI (Hungary), DNSC (Romania), SK-CERT (Slovakia), INCIBE-CERT
   (Spain) and NCSC Ireland. A completeness test in the engine fails if any source has no
