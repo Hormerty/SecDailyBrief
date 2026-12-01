@@ -96,9 +96,9 @@ offers to delete the data. You can then delete this folder.
 IF SOMETHING GOES WRONG
 -----------------------
 
-The "Diagnostic" button in the panel produces a report: ten checks (engine, engine import, TLS
-certificates, data folder, settings, password, time zone, network, SMTP, scheduled task), plus an
-eleventh on Linux for the systemd session. Paste it into your support request; it saves a lot of
+The "Diagnostic" button in the panel produces a report: eleven checks (engine, engine import, TLS
+certificates, data folder, settings, API keys, password, time zone, network, SMTP, scheduled task),
+plus a twelfth on Linux for the systemd session. Paste it into your support request; it saves a lot of
 back and forth.
 
 The full log can also be read in the panel, through the "Log" button.

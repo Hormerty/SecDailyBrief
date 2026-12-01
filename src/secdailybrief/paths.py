@@ -69,6 +69,14 @@ def s_assurer_dossier() -> Path:
     """
     dossier = dossier_donnees()
     dossier.mkdir(parents=True, exist_ok=True)
+    # Le dossier porte le secret chiffre, le journal et la configuration : il n'a aucune
+    # raison d'etre lisible par les autres comptes d'une machine Linux partagee. Sous
+    # Windows, os.chmod ne change pas les ACL et ne fait rien de nuisible.
+    if os.name == "posix":
+        try:
+            os.chmod(dossier, 0o700)
+        except OSError:                 # noqa: BLE001 - mode best-effort, pas une panne
+            pass
     sonde = dossier / ".ecriture"
     try:
         sonde.write_text("ok", encoding="utf-8")

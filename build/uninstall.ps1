@@ -20,8 +20,21 @@ foreach ($tache in $taches) {
     }
 }
 
-$donnees = Join-Path $env:APPDATA "SecDailyBrief"
-if (Test-Path $donnees) {
+# Les donnees ne vivent pas toujours dans %APPDATA% : la variable SECDailyBrief_DATA choisie
+# par l'utilisateur (lue par la tache planifiee) et le mode portable (dossier data/ a cote de
+# l'executable) designent d'autres emplacements. Le script les propose tous, au lieu de
+# laisser le vrai dossier derriere lui.
+$candidats = @()
+if ($env:SECDailyBrief_DATA) { $candidats += $env:SECDailyBrief_DATA }
+$candidats += (Join-Path $PSScriptRoot "data")
+$candidats += (Join-Path $env:APPDATA "SecDailyBrief")
+$candidats = $candidats | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+
+if (-not $candidats) {
+    Write-Host ""
+    Write-Host "Aucun dossier de donnees connu n'existe sur cette machine."
+}
+foreach ($donnees in $candidats) {
     Write-Host ""
     Write-Host "Les donnees se trouvent dans : $donnees"
     Write-Host "(configuration, mot de passe chiffre, etat, journal)"

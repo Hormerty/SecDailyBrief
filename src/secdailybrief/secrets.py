@@ -9,10 +9,14 @@ from __future__ import annotations
 import base64
 import contextlib
 import json
+import logging
 import os
+import tempfile
 from pathlib import Path
 
 from . import plateforme
+
+log = logging.getLogger(__name__)
 
 
 def proteger(texte: str) -> bytes:
@@ -33,26 +37,26 @@ def enregistrer(chemin: Path, mot_de_passe: str) -> None:
     """
     chemin.parent.mkdir(parents=True, exist_ok=True)
     donnees = base64.b64encode(proteger(mot_de_passe))
-    provisoire = chemin.with_name(chemin.name + ".tmp")
-    descripteur = None
-    try:
-        descripteur = os.open(provisoire, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-        with os.fdopen(descripteur, "wb") as fichier:
-            descripteur = None          # fermé par le contexte
-            fichier.write(donnees)
-            fichier.flush()
-            os.fsync(fichier.fileno())
-        os.replace(provisoire, chemin)
-    except BaseException:
-        if descripteur is not None:
-            os.close(descripteur)
-        with contextlib.suppress(OSError):
-            provisoire.unlink()
-        raise
-    try:
-        chemin.chmod(0o600)             # un fichier qui existait déjà garde son ancien mode
-    except OSError:                     # noqa: BLE001 - Windows ignore les modes POSIX
-        pass
+    verrou = chemin.with_name(chemin.name + ".lock")
+    with plateforme.verrou_fichier(verrou):
+        # `mkstemp` : nom imprevisible, creation exclusive (O_EXCL), mode 0600 des l'ouverture.
+        # Un provisoire previsible pouvait etre remplace par un lien symbolique, et deux
+        # ecrivains simultanes se perdaient l'un l'autre.
+        descripteur, provisoire = tempfile.mkstemp(
+            dir=str(chemin.parent), prefix=chemin.name + ".", suffix=".tmp")
+        try:
+            with os.fdopen(descripteur, "wb") as fichier:
+                descripteur = None          # fermé par le contexte
+                fichier.write(donnees)
+                fichier.flush()
+                os.fsync(fichier.fileno())
+            os.replace(provisoire, chemin)
+        except BaseException:
+            if descripteur is not None:
+                os.close(descripteur)
+            with contextlib.suppress(OSError):
+                Path(provisoire).unlink()
+            raise
 
 
 def charger(chemin: Path) -> str | None:
@@ -100,6 +104,11 @@ def charger_jetons(chemin: Path) -> dict[str, str]:
         return {}
     try:
         donnees = json.loads(texte)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as exc:
+        log.warning("Magasin de secrets illisible (JSON invalide) : %s", exc)
+        return {}
+    if not isinstance(donnees, dict):
+        log.warning("Magasin de secrets : objet JSON attendu, %s trouve",
+                    type(donnees).__name__)
         return {}
     return {cle: valeur for cle, valeur in donnees.items() if isinstance(valeur, str)}

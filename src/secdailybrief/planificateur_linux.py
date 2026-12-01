@@ -13,6 +13,18 @@ from xml.etree import ElementTree
 NS = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
 
 
+def _echapper_systemd(texte: str) -> str:
+    """Echappe une valeur pour ExecStart : `%` est un specificateur systemd.
+
+    Un saut de ligne dans un chemin injecterait une directive ; on le refuse plutot que de
+    tenter de l'echapper.
+    """
+    texte = str(texte)
+    if any(caractere in texte for caractere in "\r\n\x00"):
+        raise ValueError("caractere de controle dans le chemin de la tache")
+    return texte.replace("%", "%%")
+
+
 def _dossier_unites() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "systemd" / "user"
@@ -56,10 +68,16 @@ def unites(xml: str, nom: str) -> tuple[str, str]:
 
     service = f"""[Unit]
 Description={description}
+# Une panne reseau a 06:00 ne doit pas perdre la journee : systemd retente dans la fenetre
+# de reprise, comme la tache Windows qui se relance toutes les 15 minutes pendant 2 heures.
+StartLimitIntervalSec=2h
+StartLimitBurst=8
 
 [Service]
 Type=oneshot
-ExecStart="{commande}" {arguments}
+Restart=on-failure
+RestartSec=15min
+ExecStart="{_echapper_systemd(commande)}" {_echapper_systemd(arguments)}
 """
     timer = f"""[Unit]
 Description={description}
@@ -75,7 +93,7 @@ WantedBy=timers.target
 
 def _systemctl(*arguments: str) -> subprocess.CompletedProcess:
     return subprocess.run(["systemctl", "--user", *arguments], capture_output=True,
-                          text=True, check=False)
+                          text=True, check=False, timeout=15)
 
 
 def installer(xml: str, nom: str) -> None:
@@ -98,10 +116,14 @@ def existe(nom: str) -> bool:
 
 
 def supprimer(nom: str) -> None:
-    _systemctl("disable", "--now", f"{nom}.timer")
+    if not (_dossier_unites() / f"{nom}.timer").exists():
+        return                          # rien a retirer : ne pas signaler une panne
+    resultat = _systemctl("disable", "--now", f"{nom}.timer")
     for suffixe in (".timer", ".service"):
         (_dossier_unites() / f"{nom}{suffixe}").unlink(missing_ok=True)
     _systemctl("daemon-reload")
+    if resultat.returncode != 0:
+        raise OSError(f"desactivation du timer impossible : {resultat.stderr or resultat.stdout}")
 
 
 def prochaine_execution(nom: str) -> str | None:
@@ -110,7 +132,11 @@ def prochaine_execution(nom: str) -> str | None:
     systemd repond en microsecondes depuis l'epoque (NextElapseUSecRealtime). L'interface en
     affichait donc un entier de seize chiffres ; on le convertit ici, une fois.
     """
-    resultat = _systemctl("show", f"{nom}.timer", "-p", "NextElapseUSecRealtime", "--value")
+    try:
+        resultat = _systemctl("show", f"{nom}.timer", "-p", "NextElapseUSecRealtime",
+                              "--value")
+    except subprocess.TimeoutExpired:
+        return None                     # service bloque : l'interface ne doit pas geler
     valeur = (resultat.stdout or "").strip()
     if not valeur:
         return None
@@ -118,6 +144,10 @@ def prochaine_execution(nom: str) -> str | None:
         secondes = int(valeur) / 1_000_000
     except ValueError:
         return valeur                       # deja une date lisible, on la garde
+    if secondes == 0:
+        # systemd rend 0 quand aucun prochain passage n'est calcule. L'interface affichait
+        # « 1970-01-01 » ; None dit « inconnue ».
+        return None
     from datetime import datetime
 
     return datetime.fromtimestamp(secondes).isoformat(timespec="seconds")

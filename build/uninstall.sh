@@ -4,14 +4,14 @@
 set -u
 
 NOM="SecDailyBrief"
-DOSSIER_DONNEES="${XDG_DATA_HOME:-$HOME/.local/share}/SecDailyBrief"
-CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/SecDailyBrief"
+UNITES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+DOSSIER_DONNEES="${SECDailyBrief_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/SecDailyBrief}"
 
 echo "== Tâche planifiée =="
 if command -v systemctl >/dev/null 2>&1; then
     for unite in "$NOM" "$NOM-Alerte"; do
         systemctl --user disable --now "$unite.timer" 2>/dev/null && echo "  $unite.timer désactivé"
-        rm -f "$HOME/.config/systemd/user/$unite.timer" "$HOME/.config/systemd/user/$unite.service"
+        rm -f "$UNITES/$unite.timer" "$UNITES/$unite.service"
     done
     systemctl --user daemon-reload 2>/dev/null || true
 else
@@ -19,7 +19,7 @@ else
 fi
 
 echo "== Données =="
-for dossier in "$CONFIG" "$DOSSIER_DONNEES"; do
+for dossier in "$DOSSIER_DONNEES"; do
     if [ -d "$dossier" ]; then
         echo "  $dossier"
         echo "    (contient votre configuration et vos secrets chiffrés)"
@@ -41,7 +41,7 @@ else
 fi
 
 echo
-echo "Pour tout effacer, y compris ces deux dossiers :"
-echo "  rm -rf \"$CONFIG\" \"$DOSSIER_DONNEES\""
+echo "Pour tout effacer, y compris ce dossier :"
+echo "  rm -rf \"$DOSSIER_DONNEES\""
 echo
 echo "Le dossier de l'application peut ensuite être supprimé à la main."

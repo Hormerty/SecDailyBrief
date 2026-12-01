@@ -17,11 +17,15 @@ passe SMTP, webhooks, jetons — vit dans le fichier chiffré par DPAPI.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
 import re
+import tempfile
 from pathlib import Path
+
+from . import plateforme
 
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
@@ -86,20 +90,32 @@ def _lire(chemin: Path) -> dict:
 
 
 def _ecrire(chemin: Path, donnees: dict) -> None:
-    """Écrit par fichier temporaire puis remplace : jamais de configuration à moitié écrite."""
+    """Écrit par fichier temporaire puis remplace : jamais de configuration à moitié écrite.
+
+    `mkstemp` donne un nom imprevisible, une creation exclusive et le mode 0600 : le
+    provisoire previsible d'avant pouvait etre detourne par un lien symbolique, et deux
+    ecrivains simultanes (reglages et migration) se perdaient l'un l'autre.
+    """
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    temporaire = chemin.with_suffix(chemin.suffix + ".tmp")
-    try:
-        temporaire.write_text(json.dumps(donnees, indent=2, ensure_ascii=False) + "\n",
-                              encoding="utf-8")
-    except OSError:
-        # Disque plein ou dossier en lecture seule : le provisoire ne doit pas rester.
+    contenu = json.dumps(donnees, indent=2, ensure_ascii=False) + "\n"
+    verrou = chemin.with_name(chemin.name + ".lock")
+    with plateforme.verrou_fichier(verrou):
+        descripteur, temporaire = tempfile.mkstemp(
+            dir=str(chemin.parent), prefix=chemin.name + ".", suffix=".tmp")
         try:
-            temporaire.unlink(missing_ok=True)
-        except OSError:                     # noqa: BLE001 - le provisoire est deja un dechet
-            pass
-        raise
-    os.replace(temporaire, chemin)
+            with os.fdopen(descripteur, "w", encoding="utf-8") as fichier:
+                descripteur = None
+                fichier.write(contenu)
+                fichier.flush()
+                os.fsync(fichier.fileno())
+            os.replace(temporaire, chemin)
+        except OSError:
+            # Disque plein ou dossier en lecture seule : le provisoire ne doit pas rester.
+            if descripteur is not None:
+                os.close(descripteur)
+            with contextlib.suppress(OSError):
+                Path(temporaire).unlink()
+            raise
 
 
 def charger(dossier: Path) -> dict:
@@ -149,13 +165,15 @@ def _adresse_valide(valeur: str | None) -> bool:
 def valider(config: dict) -> list[str]:
     """Liste des problèmes, en clair et dans l'ordre de l'écran. Vide = tout va bien."""
     problemes: list[str] = []
-    expediteur = (config.get("email_user") or "").strip()
+    # Une valeur non-chaine (`"heure": 600`, `"email_user": 5`) faisait lever `.strip()`
+    # ou `.lower()` : la validation doit rendre un probleme, pas fermer l'application.
+    expediteur = str(config.get("email_user") or "").strip()
     if not _adresse_valide(expediteur):
         problemes.append("courriel.expediteur")
-    destinataire = (config.get("recipient_email") or "").strip()
+    destinataire = str(config.get("recipient_email") or "").strip()
     if destinataire and not _adresse_valide(destinataire):
         problemes.append("courriel.destinataire")
-    if not HEURE_VALIDE.match((config.get("heure") or "").strip()):
+    if not HEURE_VALIDE.match(str(config.get("heure") or "").strip()):
         problemes.append("planif.heure")
     try:
         heures = int(config.get("window_hours"))
@@ -163,7 +181,7 @@ def valider(config: dict) -> list[str]:
             problemes.append("planif.fenetre")
     except (TypeError, ValueError):
         problemes.append("planif.fenetre")
-    if (config.get("smtp_security") or "").lower() not in SECURITES_SMTP:
+    if str(config.get("smtp_security") or "").lower() not in SECURITES_SMTP:
         # Ce n'est pas le mot de passe qui est en cause : afficher « Mot de passe d'application »
         # envoyait l'utilisateur corriger un champ qui n'avait rien de faux.
         problemes.append("courriel.securite")
@@ -224,6 +242,10 @@ def valider_perimetre(perimetre) -> list[str]:
             for nom, mots in stack.items():
                 if not isinstance(nom, str) or not nom.strip():
                     problemes.append("stack : nom de produit vide")
+                # `null` est la suppression explicite d'un produit pour le moteur : la refuser
+                # ici rendait impossible un fichier que le moteur, lui, accepte.
+                if mots is None:
+                    continue
                 if (not isinstance(mots, list) or not mots
                         or not all(isinstance(mot, str) and mot.strip() for mot in mots)):
                     problemes.append(f"stack.{nom} : liste de mots-clés non vide attendue")
@@ -232,6 +254,10 @@ def valider_perimetre(perimetre) -> list[str]:
     if cibles is not None:
         if not isinstance(cibles, list):
             problemes.append("targets : liste attendue")
+        elif not cibles:
+            # Le moteur refuse une liste vide (`_liste_textes`) : l'accepter ici faisait
+            # declarer sain un fichier qui echouait a 06:00.
+            problemes.append("targets : liste non vide attendue")
         else:
             for position, cible in enumerate(cibles):
                 if not isinstance(cible, str) or not cible.strip():
@@ -241,12 +267,16 @@ def valider_perimetre(perimetre) -> list[str]:
 
 
 def charger_perimetre(dossier: Path) -> dict:
-    """Périmètre enregistré, ou {} : le moteur retombera alors sur ses valeurs par défaut."""
+    """Périmètre enregistré, ou {} : le moteur retombera alors sur ses valeurs par défaut.
+
+    Le fichier est rendu tel quel : filtrer les sections inconnues ici les rendait invisibles
+    a `valider_perimetre`, qui declarait alors sain un fichier que le moteur refuse. C'est
+    `enregistrer_perimetre` qui n'ecrit que les sections reconnues.
+    """
     chemin = chemin_perimetre(dossier)
     if not chemin.exists():
         return {}
-    donnees = _lire(chemin)
-    return {cle: valeur for cle, valeur in donnees.items() if cle in SECTIONS_PERIMETRE}
+    return _lire(chemin)
 
 
 def enregistrer_perimetre(dossier: Path, perimetre: dict) -> None:

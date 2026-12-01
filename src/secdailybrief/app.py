@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import config as configuration
 from . import __version__ as version_actuelle
-from . import engine, fuseau, historique, i18n, logging_setup, mail, paths, runner, schedule, secrets, updates
+from . import engine, fuseau, historique, i18n, lock, logging_setup, mail, paths, runner, schedule, secrets, updates
 
 TAILLE_MIN = (760, 540)
 URL_MOT_DE_PASSE = "https://myaccount.google.com/apppasswords"
@@ -140,7 +140,12 @@ class Application:
         self.brouillon = dict(self.reglages)
         # Les « ? » posés à côté des canaux, pour que les tests les retrouvent.
         self.aides_canaux: dict[str, tk.Widget] = {}
-        self.taille = int(self.reglages.get("taille_texte") or 10)
+        # Un `config.json` edite a la main peut porter `"12px"` : `int()` levait alors avant
+        # que la fenetre n'existe, contre la promesse de 1.7.12. La taille retombe sur 10.
+        try:
+            self.taille = int(self.reglages.get("taille_texte") or 10)
+        except (TypeError, ValueError):
+            self.taille = 10
         # La ligne d'état existe dès la construction : un échec de programmation pendant
         # l'assistant doit pouvoir l'écrire, alors que le panneau n'est pas encore affiché.
         # Créée dans `afficher_panneau`, elle manquait au premier « Terminer » et l'échec
@@ -305,7 +310,14 @@ class Application:
         self.jetons = jetons
         for cle in heritees:
             self.reglages.pop(cle, None)
-        configuration.enregistrer(self.dossier, self.reglages)
+        # L'ecriture peut echouer (disque plein, dossier en lecture seule). Elle ne doit pas
+        # empecher l'application de s'ouvrir : la cle reste dans config.json et sera reprise
+        # au prochain demarrage, comme le dit le commentaire ci-dessus.
+        try:
+            configuration.enregistrer(self.dossier, self.reglages)
+        except OSError as exc:
+            logging_setup.journaliser(paths.chemin_journal()).warning(
+                "Migration des cles : config.json non reecrit (%s), la copie reste", exc)
 
     def _basculer_langue(self, code: str) -> None:
         # La ligne d'état naît avec la langue de démarrage : sans cette reprise, elle afficherait
@@ -317,6 +329,9 @@ class Application:
         if self.var_statut.get() == defaut_avant:
             self.var_statut.set(self.textes["panneau.jamais"])
         self.reglages["langue"] = code
+        # `_terminer` enregistre le brouillon, puis remplace `reglages` par ce meme brouillon :
+        # n'ecrire que dans `reglages` perdait la langue choisie des la sortie de l'assistant.
+        self.brouillon["langue"] = code
         self.pied.configure(text=self._texte("app.pied"))
 
     # --- assistant ---------------------------------------------------------
@@ -379,8 +394,9 @@ class Application:
         for domaine in domaines:
             liste.insert("end", domaine)
         liste.pack(side="left", fill="both", expand=True)
-        ttk.Scrollbar(cadre, orient="vertical", command=liste.yview).pack(side="right",
-                                                                         fill="y")
+        barre_liste = ttk.Scrollbar(cadre, orient="vertical", command=liste.yview)
+        barre_liste.pack(side="right", fill="y")
+        liste.configure(yscrollcommand=barre_liste.set)
 
         # La case reprend l'état enregistré : revenir sur cette page pour changer la langue
         # ne doit pas redemander un consentement déjà donné — sinon « Suivant » reste
@@ -402,6 +418,10 @@ class Application:
         self.bouton_consentement.pack(side="right")
 
     def _maj_bouton_consentement(self) -> None:
+        # Le consentement se donne ici, et nulle part ailleurs : la case doit donc l'écrire
+        # dans le brouillon. Sans cette ligne, « Terminer » renvoyait indéfiniment à cette
+        # page sur une installation neuve (défaut des versions 1.7.8 à 1.7.13).
+        self.brouillon["consentement"] = bool(self.consentement.get())
         self.bouton_consentement.configure(
             state="normal" if self.consentement.get() else "disabled")
 
@@ -420,7 +440,11 @@ class Application:
         self.var_expediteur = tk.StringVar(value=self.brouillon.get("email_user", ""))
         self.var_destinataire = tk.StringVar(
             value=self.brouillon.get("recipient_email") or self.brouillon.get("email_user", ""))
-        self.var_meme = tk.BooleanVar(value=True)
+        # La case ne se coche d'office que si le destinataire est bien l'expediteur. Cocher
+        # quand un destinataire distinct est configure faisait ecraser ce destinataire par
+        # « Tester l'envoi », sans confirmation.
+        self.var_meme = tk.BooleanVar(
+            value=self.var_destinataire.get() == self.brouillon.get("email_user", ""))
         self.var_mot_de_passe = tk.StringVar(value="")
 
         ttk.Label(cadre, text=self._texte("courriel.expediteur")).grid(row=0, column=0,
@@ -567,8 +591,9 @@ class Application:
         self.arbre.heading("mots", text=self._texte("stack.mots"))
         self.arbre.column("#0", width=180)
         self.arbre.pack(side="left", fill="both", expand=True)
-        ttk.Scrollbar(cadre, orient="vertical", command=self.arbre.yview).pack(side="right",
-                                                                              fill="y")
+        barre_arbre = ttk.Scrollbar(cadre, orient="vertical", command=self.arbre.yview)
+        barre_arbre.pack(side="right", fill="y")
+        self.arbre.configure(yscrollcommand=barre_arbre.set)
         self.arbre.bind("<<TreeviewSelect>>", self._stack_selection)
         self._charger_stack()
 
@@ -606,9 +631,13 @@ class Application:
                    command=self.page_planification).pack(side="right")
 
     def _charger_stack(self) -> None:
-        """Charge la stack à éditer : celle enregistrée, sinon celle du moteur."""
-        stack = self.perimetre.get("stack") or {}
-        if not stack:
+        """Charge la stack à éditer : celle enregistrée, sinon celle du moteur.
+
+        Une stack volontairement vide (`"stack": {}`) est respectée : elle ne doit pas etre
+        remplacee par les exemples du moteur a chaque réouverture.
+        """
+        stack = self.perimetre.get("stack")
+        if not isinstance(stack, dict):
             try:
                 stack = engine.stack_par_defaut(self.dossier)
             except Exception as exc:    # noqa: BLE001 - on l'affiche, on ne l'avale plus
@@ -619,7 +648,7 @@ class Application:
                 self.arbre.insert("", "end", text="!", values=(message,))
                 logging_setup.journaliser(paths.chemin_journal()).error(message)
                 return
-        self.stack = {nom: list(mots) for nom, mots in stack.items()}
+        self.stack = {nom: list(mots) for nom, mots in stack.items() if isinstance(mots, list)}
         self._rafraichir_stack()
 
     def _rafraichir_stack(self) -> None:
@@ -895,6 +924,9 @@ class Application:
         self._collecter_canaux()
         self.brouillon["window_hours"] = self.var_fenetre.get().strip()
         self.brouillon["timezone"] = self.var_fuseau.get().strip()
+        # La langue effective (choisie ou deduite du systeme) suit le brouillon : sans cela,
+        # une premiere installation enregistrait `null` et re-detectait a chaque demarrage.
+        self.brouillon["langue"] = self.langue
         # Le consentement se donne sur sa page, et nulle part ailleurs. L'écrire ici le rendait
         # vrai pour qui arrivait par « Réglages » depuis le panneau, sans avoir jamais vu la page :
         # le programme gardait la trace d'un accord qui n'avait pas eu lieu. On renvoie donc à la
@@ -1297,8 +1329,15 @@ class Application:
             self.cadre_activite.pack(anchor="w", pady=(6, 0))
             self.barre_activite.start(12)
         else:
-            self.barre_activite.stop()
-            self.cadre_activite.pack_forget()
+            # La barre peut avoir ete detruite par un changement de page pendant le run :
+            # `pack_forget` sur un widget detruit levait TclError et le statut final n'etait
+            # jamais affiche.
+            if (getattr(self, "barre_activite", None) is not None
+                    and self.barre_activite.winfo_exists()):
+                self.barre_activite.stop()
+            if (getattr(self, "cadre_activite", None) is not None
+                    and self.cadre_activite.winfo_exists()):
+                self.cadre_activite.pack_forget()
 
     def _ouvrir_rapport(self) -> None:
         for nom in ("preview.html", "rapport.html"):
@@ -1315,8 +1354,9 @@ class Application:
         fenetre.geometry("820x480")
         texte = tk.Text(fenetre, wrap="none", font=("Consolas", 9))
         texte.pack(side="left", fill="both", expand=True)
-        ttk.Scrollbar(fenetre, orient="vertical", command=texte.yview).pack(side="right",
-                                                                           fill="y")
+        barre_texte = ttk.Scrollbar(fenetre, orient="vertical", command=texte.yview)
+        barre_texte.pack(side="right", fill="y")
+        texte.configure(yscrollcommand=barre_texte.set)
         chemin = paths.chemin_journal()
         if chemin.exists():
             lignes = chemin.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -1455,8 +1495,9 @@ class Application:
         cadre.pack(fill="both", expand=True)
         zone = tk.Text(cadre, wrap="none", font=("Consolas", 9))
         zone.pack(side="left", fill="both", expand=True)
-        ttk.Scrollbar(cadre, orient="vertical", command=zone.yview).pack(side="right",
-                                                                        fill="y")
+        barre_zone = ttk.Scrollbar(cadre, orient="vertical", command=zone.yview)
+        barre_zone.pack(side="right", fill="y")
+        zone.configure(yscrollcommand=barre_zone.set)
         zone.insert("end", texte)
         zone.configure(state="disabled")
         barre = ttk.Frame(fenetre, padding=(8, 0, 8, 8))
@@ -1467,6 +1508,9 @@ class Application:
     def _copier(self, texte: str) -> None:
         self.racine.clipboard_clear()
         self.racine.clipboard_append(texte)
+        # Sans ce passage, la selection X11 n'est pas encore publiee quand la fenetre se
+        # ferme juste apres : le presse-papier est vide chez certains gestionnaires.
+        self.racine.update_idletasks()
 
     def _ouvrir_don(self) -> None:
         """Ouvre la page de soutien dans le navigateur — rien n'est transmis par l'app."""
@@ -1514,13 +1558,25 @@ class Application:
         # Un moteur peut tourner : effacer sous lui réécrirait seen.json, stats.db et le HTML
         # après la remise à zéro, et un courriel pouvait partir d'une configuration qu'on venait
         # de supprimer. On refuse, en le disant, au lieu de détruire sous un processus vivant.
-        if getattr(self, "_en_cours", False) or getattr(self, "_maj_en_cours", False):
+        if (getattr(self, "_en_cours", False) or getattr(self, "_maj_en_cours", False)
+                or getattr(self, "_test_en_cours", False)):
             messagebox.showwarning(self._texte("panneau.effacer"),
                                    self._texte("panneau.effacer.occupe"))
             return
-        if not messagebox.askyesno(self._texte("panneau.effacer"),
-                                   self._texte("panneau.effacer.confirme")):
-            return
+        # La garde ci-dessus ne voit que les lancements de cette fenetre. Un run planifie vit
+        # dans un autre processus : c'est le verrou d'instance qui le dit, et le tenir pendant
+        # l'effacement refuse aussi un run qui voudrait demarrer au milieu.
+        with lock.instance_unique() as seule:
+            if not seule:
+                messagebox.showwarning(self._texte("panneau.effacer"),
+                                       self._texte("panneau.effacer.occupe"))
+                return
+            if not messagebox.askyesno(self._texte("panneau.effacer"),
+                                       self._texte("panneau.effacer.confirme")):
+                return
+            self._effacer_fichiers()
+
+    def _effacer_fichiers(self) -> None:
         # Une remise a zero qui laisse l historique, les articles deja vus et les statistiques
         # n est pas une remise a zero : le programme repartirait en croyant tout connaitre.
         journal = paths.chemin_journal()
@@ -1541,6 +1597,9 @@ class Application:
                        # et surtout `secret.dpapi.tmp`, qui porte le secret complet. Une
                        # énumération manuelle oublie toujours le prochain fichier ajouté.
                        *self.dossier.glob("*.tmp"),
+                       # Les verrous d'ecriture de config.json et du secret : vides, mais
+                       # ils sont a nous et une remise a zero ne doit rien laisser.
+                       *self.dossier.glob("*.lock"),
                        paths.chemin_etat("seen.json"),
                        paths.chemin_etat("stats.db"), paths.chemin_etat("alertes_envoyees.json"),
                        paths.chemin_etat("kev_cache.json"),

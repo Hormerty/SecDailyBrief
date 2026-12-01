@@ -221,3 +221,26 @@ def test_la_limite_de_la_tache_laisse_le_lanceur_arreter_le_moteur():
         import re
         minutes = int(re.search(r"<ExecutionTimeLimit>PT(\d+)M<", xml).group(1))
         assert minutes * 60 > runner.DELAI_MAX
+
+
+def test_un_chemin_avec_esperluette_est_echappe():
+    """Un chemin contenant & rendait le XML invalide (et permettait d'injecter un Exec)."""
+    xml = _xml(PurePosixPath("/opt/A & B/SecDailyBrief"))
+    assert "A &amp; B" in xml
+    assert "A & B" not in xml
+
+
+def test_exec_start_double_le_pourcent():
+    """`%` est un specificateur systemd : il doit etre double dans ExecStart."""
+    xml = _xml(PurePosixPath("/opt/100%/SecDailyBrief"))
+    service, _ = planificateur_linux.unites(xml, "T")
+    assert "100%%" in service
+
+
+def test_un_saut_de_ligne_dans_le_chemin_est_refuse():
+    """Un saut de ligne injecterait une directive dans l'unite : on refuse."""
+    import pytest
+
+    xml = _xml(Path("/opt/x\nExecStart=/bin/false"))
+    with pytest.raises(ValueError):
+        planificateur_linux.unites(xml, "T")

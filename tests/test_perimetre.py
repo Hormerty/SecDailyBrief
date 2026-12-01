@@ -53,3 +53,13 @@ def test_le_fichier_de_l_utilisateur_reel_passe_la_validation(tmp_path):
     config.enregistrer_perimetre(tmp_path, perimetre)
 
     assert config.valider_perimetre(config.charger_perimetre(tmp_path)) == []
+
+
+def test_un_produit_null_est_accepte():
+    """Le moteur utilise null pour supprimer un produit : l'application doit le tolerer."""
+    assert config.valider_perimetre({"stack": {"Belden": None}}) == []
+
+
+def test_des_cibles_vides_sont_refusees():
+    """Le moteur refuse une liste vide (`_liste_textes`) : l'application doit le dire avant."""
+    assert config.valider_perimetre({"targets": []}) == ["targets : liste non vide attendue"]

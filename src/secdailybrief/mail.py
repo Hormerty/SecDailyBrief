@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import smtplib
 import ssl
+from email import policy
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 
 SUJET = "SecDailyBrief — test"
 CORPS = (
@@ -15,6 +18,23 @@ CORPS = (
     "Si vous le recevez, votre configuration est correcte : le rapport quotidien "
     "arrivera à cette adresse.\n"
 )
+
+
+def _message(expediteur: str, destinataire: str) -> EmailMessage:
+    """Message conforme : sujet encode, Date et Message-ID, corps en UTF-8.
+
+    Un sujet contenant un cadratin envoye tel quel n'est pas un en-tete RFC 5322 valide ;
+    `EmailMessage` l'encode en RFC 2047. Date et Message-ID manquaient aussi, ce qui rend
+    le message suspect pour certains serveurs.
+    """
+    message = EmailMessage()
+    message["From"] = expediteur
+    message["To"] = destinataire
+    message["Subject"] = SUJET
+    message["Date"] = formatdate(localtime=True)
+    message["Message-ID"] = make_msgid()
+    message.set_content(CORPS)
+    return message
 
 
 def port_effectif(config: dict) -> int:
@@ -36,11 +56,19 @@ def _ouvrir(config: dict, mot_de_passe: str):
 
     if securite == "starttls":
         serveur = smtplib.SMTP(hote, port, timeout=20)
-        serveur.starttls(context=contexte)
-        serveur.login(expediteur, mot_de_passe)
+        try:
+            serveur.starttls(context=contexte)
+            serveur.login(expediteur, mot_de_passe)
+        except Exception:               # noqa: BLE001 - on ferme puis on laisse remonter
+            serveur.close()
+            raise
         return serveur
     serveur = smtplib.SMTP_SSL(hote, port, timeout=20, context=contexte)
-    serveur.login(expediteur, mot_de_passe)
+    try:
+        serveur.login(expediteur, mot_de_passe)
+    except Exception:                   # noqa: BLE001 - on ferme puis on laisse remonter
+        serveur.close()
+        raise
     return serveur
 
 
@@ -66,10 +94,7 @@ def tester_envoi(config: dict, mot_de_passe: str) -> None:
         if "\r" in adresse or "\n" in adresse:
             raise ValueError("adresse contenant un retour à la ligne")
 
-    message = ("From: {expediteur}\r\nTo: {destinataire}\r\nSubject: {sujet}\r\n"
-               "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{corps}"
-               ).format(expediteur=expediteur, destinataire=destinataire,
-                        sujet=SUJET, corps=CORPS).encode("utf-8")
+    message = _message(expediteur, destinataire).as_bytes(policy=policy.SMTP)
 
     with _ouvrir(config, mot_de_passe) as serveur:
         serveur.sendmail(expediteur, [destinataire], message)

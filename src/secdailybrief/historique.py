@@ -28,7 +28,7 @@ def charger() -> list[dict]:
     """Les entrées enregistrées, ou une liste vide si le fichier manque ou est abîmé."""
     try:
         donnees = json.loads(chemin().read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return []
     if not isinstance(donnees, list):
         return []

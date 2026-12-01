@@ -13,7 +13,7 @@ authors = [{ name = "Hormerty" }]
 dependencies = [
     "requests==2.34.2",
     "feedparser==6.0.14",
-    "tzdata",
+    "tzdata==2026.6",
 ]
 
 [project.optional-dependencies]

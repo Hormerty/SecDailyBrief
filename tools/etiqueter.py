@@ -69,8 +69,21 @@ def controler(tag: str, arbre: str, relu_sur: str) -> str:
     return soucis
 
 
-def annotation(tag: str, arbre: str, relu_sur: str, relecteur: str, verdict: str) -> str:
-    horodatage = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def annotation(tag: str, arbre: str, relu_sur: str, relecteur: str, verdict: str,
+               relu_le: str | None = None) -> str:
+    # Par defaut, l'heure du tag : le controle « la relecture suit le commit » ne mesure alors
+    # que le temps du tag. Passer --relu-le avec l'heure reelle de la relecture rend le champ
+    # verifiable ; il doit rester posterieur au commit relu.
+    if relu_le:
+        try:
+            moment = datetime.fromisoformat(relu_le.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise SystemExit(f"--relu-le illisible : {relu_le!r} ({exc})") from exc
+        if moment.tzinfo is None:
+            raise SystemExit("--relu-le doit porter un fuseau, par exemple 2026-12-01T10:45:13Z")
+        horodatage = moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    else:
+        horodatage = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return "\n".join([
         f"SecDailyBrief {tag[1:]}",
         "",
@@ -90,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     analyseur.add_argument("--relecteur", required=True, help="qui a rendu le verdict")
     analyseur.add_argument("--verdict", required=True, choices=("aller", "go"),
                            help="le verdict rendu ; « bloquant » ne se tague pas")
+    analyseur.add_argument("--relu-le", default=None,
+                           help="heure reelle de la relecture (ISO 8601 avec fuseau) ; "
+                                "par defaut, l'heure du tag")
     arguments = analyseur.parse_args(argv)
 
     soucis = controler(arguments.tag, arguments.arbre, arguments.relu_sur)
@@ -100,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     message = annotation(arguments.tag, arguments.arbre, arguments.relu_sur,
-                         arguments.relecteur, arguments.verdict)
+                         arguments.relecteur, arguments.verdict, arguments.relu_le)
     _git("tag", "-a", arguments.tag, "-m", message)
     controle = subprocess.run([sys.executable, str(RACINE / "tools" / "verifier_revue.py"),
                                "--tag", arguments.tag, "--depot", str(RACINE)], check=False)

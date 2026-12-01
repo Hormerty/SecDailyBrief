@@ -49,10 +49,14 @@ jobs:
         if: runner.os != 'Linux'
         env:
           PYTHONUTF8: "1"
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
         run: python -m pytest -q
 
       - name: Tests (Linux, avec affichage)
         if: runner.os == 'Linux'
         env:
           PYTHONUTF8: "1"
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
         run: xvfb-run -a python -m pytest -q

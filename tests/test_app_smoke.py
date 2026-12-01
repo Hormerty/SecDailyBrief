@@ -83,6 +83,102 @@ def test_le_consentement_conditionne_le_bouton(application):
     assert application.bouton_consentement.instate(["disabled"])
 
 
+def test_le_consentement_coche_enregistre_le_reglage(application, monkeypatch):
+    """La case doit ecrire le consentement : sans cela, « Terminer » bouclait sur la page.
+
+    Le test ne touche pas a `brouillon` : c'est le clic sur la case qui doit produire la
+    valeur, comme le fait l'utilisateur.
+    """
+    monkeypatch.setattr(application, "_programmer", lambda: None)
+    application.page_consentement()
+    application.consentement.set(True)
+    application._maj_bouton_consentement()
+    assert application.brouillon["consentement"] is True
+
+    application.page_courriel()
+    application.var_expediteur.set("bot@example.com")
+    application.var_destinataire.set("bot@example.com")
+    application.var_mot_de_passe.set("abcd efgh ijkl mnop")
+    application._courriel_suivant()
+    application.page_planification()
+    application.var_heure.set("06:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+    application._terminer()
+
+    assert config.charger(application.dossier)["consentement"] is True
+
+
+def test_la_langue_choisie_est_enregistree(application, monkeypatch):
+    """`_terminer` enregistre le brouillon, puis ecrase `reglages` par ce brouillon."""
+    monkeypatch.setattr(application, "_programmer", lambda: None)
+    application._basculer_langue("fr")
+    application.page_courriel()
+    application.var_expediteur.set("bot@example.com")
+    application.var_destinataire.set("bot@example.com")
+    application.var_mot_de_passe.set("abcd efgh ijkl mnop")
+    application._courriel_suivant()
+    application.page_planification()
+    application.var_heure.set("06:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+    application.brouillon["consentement"] = True
+    application._terminer()
+
+    assert config.charger(application.dossier)["langue"] == "fr"
+
+
+def test_un_destinataire_distinct_n_est_pas_ecrase(application):
+    """« Recevoir a la meme adresse » ne se coche pas d'office quand les deux diffèrent."""
+    application.brouillon["email_user"] = "bot@example.com"
+    application.brouillon["recipient_email"] = "autre@example.com"
+    application.page_courriel()
+    assert application.var_meme.get() is False
+    application.var_destinataire.set("autre@example.com")
+    application._synchroniser_adresses()
+    assert application.var_destinataire.get() == "autre@example.com"
+
+
+def test_une_stack_vide_reste_vide(application):
+    """Une stack volontairement vide ne doit pas etre remplacee par les exemples du moteur."""
+    application.page_stack()
+    application.perimetre["stack"] = {}
+    application._charger_stack()
+    assert application.stack == {}
+
+
+def test_effacer_donnees_refuse_si_un_run_planifie_tourne(application, monkeypatch):
+    """Le verrou d'instance est celui du lanceur : le tenir refuse un run d'un autre processus."""
+    import contextlib
+
+    @contextlib.contextmanager
+    def pris():
+        yield False
+
+    monkeypatch.setattr(app.lock, "instance_unique", pris)
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showwarning",
+                        lambda titre, texte: vus.append(texte))
+    monkeypatch.setattr(app.messagebox, "askyesno",
+                        lambda *a, **k: pytest.fail("aucune confirmation ne doit être demandée"))
+
+    application._effacer_donnees()
+
+    assert vus == [application._texte("panneau.effacer.occupe")]
+
+
+def test_effacer_donnees_refuse_pendant_un_test_d_envoi(application, monkeypatch):
+    """Un test SMTP en cours est un lancement de l'interface, comme un run."""
+    vus = []
+    monkeypatch.setattr(app.messagebox, "showwarning",
+                        lambda titre, texte: vus.append(texte))
+    application._test_en_cours = True
+
+    application._effacer_donnees()
+
+    assert vus == [application._texte("panneau.effacer.occupe")]
+
+
 def test_page_stack_remplie_avec_les_defauts_du_moteur(application):
     application.page_stack()
     lignes = application.arbre.get_children()
@@ -1080,3 +1176,43 @@ def test_effacer_donnees_retire_l_apercu_texte_et_le_perimetre_mis_de_cote(appli
     application._effacer_donnees()
 
     assert not any(chemin.exists() for chemin in restes)
+
+
+def test_une_taille_de_texte_invalide_ne_bloque_pas_l_ouverture(racine, tmp_path, monkeypatch):
+    """`"12px"` faisait lever int() dans __init__ : l'application ne s'ouvrait plus."""
+    monkeypatch.setenv(paths.VARIABLE_DONNEES, str(tmp_path))
+    (tmp_path / "config.json").write_text(json.dumps({
+        "email_user": "a@b.fr", "heure": "06:00", "window_hours": "27",
+        "smtp_security": "ssl", "timezone": "Europe/Brussels", "taille_texte": "12px",
+    }), encoding="utf-8")
+    fenetre = tk.Toplevel(racine)
+    fenetre.withdraw()
+    try:
+        instance = app.Application(fenetre, tmp_path)
+        assert instance.taille == 10
+    finally:
+        fenetre.destroy()
+
+
+def test_la_migration_des_cles_ne_bloque_pas_l_ouverture(application, monkeypatch):
+    """Une ecriture impossible de config.json ne doit pas sortir de __init__."""
+    application.reglages["nvd_api_key"] = "cle-heritee"
+    application.jetons = {}
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", lambda *a, **k: None)
+
+    def refuse(*args, **kwargs):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(app.configuration, "enregistrer", refuse)
+
+    application._migrer_cles_anciennes()      # ne leve pas
+
+    assert application.jetons["nvd_api_key"] == "cle-heritee"
+
+
+def test_la_barre_d_activite_detruite_ne_leve_pas(application):
+    """Quitter le panneau pendant un run detruisait la barre ; le statut final etait perdu."""
+    application.afficher_panneau()
+    application.cadre_activite.destroy()
+
+    application._afficher_activite(False)     # ne leve pas

@@ -7,7 +7,9 @@ n'aurait rien sur quoi s'appuyer.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
+import os
 import re
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -60,6 +62,11 @@ def journaliser(chemin: Path, niveau: int = logging.INFO) -> logging.Logger:
     gestionnaire.setFormatter(logging.Formatter(FORMAT, DATE))
     logger.addHandler(gestionnaire)
     logger.propagate = False
+    # Le journal peut nommer des chemins, des sources et des erreurs d'envoi : il reste
+    # prive a l'utilisateur, comme le fichier de configuration.
+    if os.name == "posix":
+        with contextlib.suppress(OSError):
+            os.chmod(chemin, 0o600)
     return logger
 
 
