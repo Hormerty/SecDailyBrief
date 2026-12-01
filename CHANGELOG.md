@@ -4,6 +4,23 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.13, 1 December 2026
+
+### Added
+
+- **Three sources: VulnCheck, Ivanti Advisories and CERT-FR SCADA.** VulnCheck joins the
+  intelligence feeds (weight 2) with original exploitation research. The Ivanti monthly advisory
+  rollup joins the alert feeds (weight 3); it enters the alert mode only when the perimeter names
+  Ivanti. CERT-FR SCADA adds the industrial-control advisories the combined CERT-FR feed misses
+  (Moxa, Belden, macmon, Kerberos), with the same French title table and weight 3. The engine now
+  counts 122 feeds and 7 API collectors, 129 sources.
+
+### Changed
+
+- The engine is re-pinned to `ebc1cc8`, and the README moves from 124 to 129 sources. The old
+  figure was already two short: the engine counted 119 feeds and 7 API collectors, 126 sources,
+  at 1.7.12.
+
 ## 1.7.12, 30 November 2026
 
 ### Fixed
