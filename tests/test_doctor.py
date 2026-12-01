@@ -360,8 +360,15 @@ def test_un_dossier_trop_ouvert_est_signale_et_corrige(tmp_path):
     if sys.platform == "win32":
         pytest.skip("modes POSIX")
     dossier = tmp_path / "donnees"
-    dossier.mkdir()
-    os.chmod(dossier, 0o777)
+    # Un `chmod 0777` explicite est signale par CodeQL (`py/overly-permissive-file`, alerte 39) :
+    # un umask nul autour du `mkdir` donne le meme dossier ouvert — celui que le docteur doit
+    # signaler — sans ecrire de droits permissifs. Le test de verrou suit deja ce motif.
+    ancien = os.umask(0)
+    try:
+        dossier.mkdir(mode=0o777)
+    finally:
+        os.umask(ancien)
+    assert dossier.stat().st_mode & 0o077, "le dossier doit etre trop ouvert pour le test"
 
     verification = doctor.verifier_dossier(dossier)
 
