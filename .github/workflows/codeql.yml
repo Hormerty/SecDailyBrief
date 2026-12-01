@@ -30,10 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      # L'image ubuntu-latest livre un Python 3.14 par defaut ; Pillow 11.0.0 n'a pas de roue
-      # pour cette version et pip tente alors de la compiler, ce qui echoue faute d'en-tetes
-      # jpeg. L'analyse doit tourner dans l'interpreteur que l'application embarque : 3.12,
-      # comme tests.yml et release.yml.
+      # L'image ubuntu-latest livre un Python 3.14 par defaut. L'analyse doit tourner dans
+      # l'interpreteur que l'application embarque : 3.12, comme tests.yml et release.yml.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
