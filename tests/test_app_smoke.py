@@ -187,6 +187,28 @@ def test_un_produit_null_reste_supprime_apres_un_passage_dans_l_assistant(applic
     assert config.charger_perimetre(application.dossier)["stack"]["Belden"] is None
 
 
+def test_retirer_un_produit_ecrit_une_suppression_explicite(application):
+    """Une cle absente laisse le produit actif : « Retirer » doit ecrire `null`, pas oublier la cle.
+
+    Le moteur part de sa table par defaut et la fusionne avec le fichier : `null` est sa
+    suppression explicite, et une cle qui disparait fait revenir le produit au run suivant.
+    """
+    application.page_stack()
+    application.perimetre["stack"] = {"Belden": None, "Box": ["kaspersky"]}
+    application._charger_stack()
+    lignes = application.arbre.get_children()
+    box = [ligne for ligne in lignes
+           if application.arbre.item(ligne, "text") == "Box"]
+    assert box
+    application.arbre.selection_set(box[0])
+
+    application._stack_supprimer()
+
+    assert application.perimetre["stack"]["Box"] is None
+    config.enregistrer_perimetre(application.dossier, application.perimetre)
+    assert config.charger_perimetre(application.dossier)["stack"]["Box"] is None
+
+
 def test_effacer_donnees_refuse_si_un_run_planifie_tourne(application, monkeypatch):
     """Le verrou d'instance est celui du lanceur : le tenir refuse un run d'un autre processus."""
     import contextlib
@@ -269,13 +291,17 @@ def test_ajout_d_un_produit_a_la_stack(application):
 
 
 def test_suppression_d_un_produit(application):
+    """Le produit quitte la liste, et sa suppression est ecrite (`null`) pour le moteur."""
     application.page_stack()
-    avant = len(application.stack)
     premiere = application.arbre.get_children()[0]
+    nom = application.arbre.item(premiere, "text")
     application.arbre.selection_set(premiere)
     application._stack_supprimer()
 
-    assert len(application.stack) == avant - 1
+    assert application.stack[nom] is None
+    restants = [application.arbre.item(ligne, "text")
+                for ligne in application.arbre.get_children()]
+    assert nom not in restants
 
 
 def test_retour_a_la_stack_d_exemple(application):

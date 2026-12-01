@@ -105,6 +105,14 @@ def test_l_environnement_garde_les_proxys(tmp_path, monkeypatch):
     assert env["no_proxy"] == "localhost,127.0.0.1"
 
 
+def test_une_cle_non_textuelle_ne_casse_pas_l_environnement(tmp_path):
+    """`Popen` n'accepte que des chaines : une cle numerique faisait echouer chaque run."""
+    env = runner.environnement({"email_user": "bot@example.com", "nvd_api_key": 123},
+                               "x", tmp_path)
+
+    assert "NVD_API_KEY" not in env
+
+
 def test_l_apercu_force_le_garde_du_moteur(tmp_path):
     """Le garde « rapport deja envoye » ne connait pas le mode apercu : on le contourne."""
     env = runner.environnement(CONFIG, "x", tmp_path, mode="preview")

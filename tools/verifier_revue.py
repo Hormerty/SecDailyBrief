@@ -5,9 +5,10 @@ la relecture et le nom du relecteur. Le workflow `release` appelle ce script ava
 construction ; sans annotation valide, aucune archive n'est construite et rien n'est publié,
 même si le tag a été poussé à la main.
 
-Le contrôle porte sur l'**arbre** du commit, pas sur son SHA : une fusion crée un nouveau
-commit mais garde l'arbre relu, et toute modification, même d'un octet, l'altère. Un commit
-postérieur à la relecture change l'arbre ou la date, donc invalide la confirmation.
+Le contrôle porte sur l'**arbre**, pas sur le SHA : une fusion crée un nouveau commit mais
+garde l'arbre relu, et toute modification, même d'un octet, l'altère. La relecture doit être
+postérieure au commit qu'elle nomme (`relu_sur`), et ce commit doit porter l'arbre déclaré :
+une fusion qui résout un conflit change l'arbre et invalide donc la confirmation.
 
     python tools/verifier_revue.py --tag v1.7.11
     python tools/verifier_revue.py --tag v1.7.11 --depot .
@@ -109,7 +110,8 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
             ["git", "-C", str(depot), "cat-file", "-e", f"{relu_sur}^{{commit}}"],
             capture_output=True, check=False).returncode == 0:
         arbre_relu_sur = _git(depot, "rev-parse", f"{relu_sur}^{{tree}}")
-        date_relu = datetime.fromisoformat(_git(depot, "show", "-s", "--format=%cI", relu_sur))
+        date_relu = datetime.fromisoformat(
+            _git(depot, "show", "-s", "--format=%cI", f"{relu_sur}^{{commit}}"))
 
     soucis = problemes(annotation, arbre, date_relu)
     if not all(champs.get(cle) for cle in CHAMPS):

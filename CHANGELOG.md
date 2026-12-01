@@ -35,7 +35,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **The perimeter file is checked the way the engine reads it.** An empty `targets` list is
   refused instead of failing at 06:00, a product set to `null` stays deleted when the wizard
   is saved again, and a section the file's own conventions do not know is no longer hidden
-  from the check.
+  from the check. Removing a product from the stack page now writes that explicit deletion
+  instead of dropping the key, which left the engine's default in place.
 - **The webhook message accepts `http://`**, as the check always did, in all nine languages.
 - **The secret and the configuration are written atomically and exclusively.** A random
   temporary file (`mkstemp`, 0600), `fsync`, `os.replace` and a file lock replace the

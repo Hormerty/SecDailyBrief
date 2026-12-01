@@ -118,7 +118,12 @@ def oublier_secret() -> None:
             raise OSError(f"trousseau : etat inconnu apres un clear en echec ({exc})") from exc
         if reste.returncode == 0 and reste.stdout:
             raise OSError("trousseau : le secret n'a pas pu etre retire")
-        # Plus aucune entree : le code non nul etait bien « rien a supprimer ».
+        if reste.stderr.strip():
+            # Un `lookup` qui echoue en s'expliquant (D-Bus absent, session verrouillee) ne dit
+            # pas « pas d'entree » : on ne peut pas conclure, et le taire laisserait le mot de
+            # passe dans le trousseau sans un mot a l'utilisateur.
+            raise OSError("trousseau : etat inconnu, verifiez que le mot de passe n'y est plus")
+        # Code non nul, aucune sortie, aucun message : c'etait bien « rien a supprimer ».
         log.warning("Trousseau : secret-tool clear a rendu %s, aucune entree restante",
                     resultat.returncode)
 

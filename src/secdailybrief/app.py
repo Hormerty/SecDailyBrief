@@ -710,7 +710,10 @@ class Application:
         selection = self.arbre.selection()
         if not selection:
             return
-        self.stack.pop(self.arbre.item(selection[0], "text"), None)
+        # `None`, et non la disparition de la cle : le moteur part de sa table par defaut et la
+        # fusionne avec le fichier, donc une cle absente laisse le produit actif. `null` est sa
+        # suppression explicite — sans quoi « Retirer » ne retirait rien au run suivant.
+        self.stack[self.arbre.item(selection[0], "text")] = None
         self.var_stack_nom.set("")
         self.var_stack_mots.set("")
         self._rafraichir_stack()

@@ -193,7 +193,10 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
             journal.warning(
                 "%s trouvee dans config.json : deplacez-la dans le magasin chiffre.", cle_config)
             valeur = config[cle_config]
-        if valeur:
+        # `Popen` n'accepte que des chaines : une valeur non textuelle (`"nvd_api_key": 123`,
+        # editee a la main) faisait echouer chaque execution au demarrage du moteur. Elle est
+        # ignoree ici, le docteur la signale, et l'assistant permet de la ressaisir.
+        if isinstance(valeur, str) and valeur:
             env[cle_env] = valeur
     if mode == "preview":
         # L'apercu doit produire un fichier meme si le rapport du jour est deja parti : le

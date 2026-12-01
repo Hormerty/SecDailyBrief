@@ -72,9 +72,10 @@ def test_un_trousseau_qui_ne_repond_pas_rend_une_erreur_lisible(monkeypatch):
 
 
 class _Reponse:
-    def __init__(self, code: int, sortie: bytes = b"") -> None:
+    def __init__(self, code: int, sortie: bytes = b"", erreur: bytes = b"") -> None:
         self.returncode = code
         self.stdout = sortie
+        self.stderr = erreur
 
 
 @LINUX_SEULEMENT
@@ -109,6 +110,28 @@ def test_un_clear_en_echec_sans_entree_restante_ne_leve_pas(monkeypatch):
     monkeypatch.setattr(linux, "_secret_tool", faux)
 
     linux.oublier_secret()      # ne leve pas
+
+
+@LINUX_SEULEMENT
+def test_un_lookup_qui_echoue_en_s_expliquant_ne_conclut_pas(monkeypatch):
+    """Un `lookup` qui rend une erreur (D-Bus absent) ne dit pas « plus d'entree » : on le dit.
+
+    Sans cela, un trousseau qui refuse de repondre passait pour vide, et le mot de passe
+    restait en place sans que « supprimer mes donnees » en souffle mot.
+    """
+    from secdailybrief.plateforme import linux
+
+    def faux(*arguments, entree=None):
+        if arguments[0] == "clear":
+            return _Reponse(1)
+        return _Reponse(1, b"", b"secret-tool: Cannot autolaunch D-Bus without X11 $DISPLAY")
+
+    monkeypatch.setattr(linux, "TROUSSEAU_DISPONIBLE", True)
+    monkeypatch.setattr(linux, "_secret_tool", faux)
+
+    with pytest.raises(OSError) as leve:
+        linux.oublier_secret()
+    assert "etat inconnu" in str(leve.value)
 
 
 @LINUX_SEULEMENT
