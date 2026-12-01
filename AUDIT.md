@@ -1,7 +1,9 @@
 # Audit
 
 > Historical page: it describes the late-November 2026 pass and keeps the figures of that
-> time (124 feeds, 160 tests). See `docs/AUDIT-2026-11-30.md` for the second audit.
+> time (124 feeds, 160 tests). See `docs/AUDIT-2026-11-30.md` for the second audit, and
+> `docs/AUDIT-COMPLET-2026-12-01.md` for the complete audit of the 1.7.12 state, revised
+> after 1.7.13 and 1.7.14 were published.
 
 Second pass, 27 November 2026. The first was on 26 November and is summarised here with its
 outcome; findings 5 and 6 are closed, one new vulnerability class was found and fixed.
