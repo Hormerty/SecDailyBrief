@@ -109,6 +109,9 @@ def verifier_dossier(dossier: Path) -> Verification:
         paths.s_assurer_dossier(dossier)
     except OSError as exc:
         return Verification("Dossier de donnees", ECHEC, str(exc))
+    # `s_assurer_dossier` corrige le mode, mais peut echouer sans lever (dossier appartenant a
+    # un autre compte) : on relit le mode au lieu d'annoncer une correction qui n'a pas eu lieu.
+    mode_apres = _droits_du_fichier(dossier) if os.name == "posix" else None
     # Le mode compte : en portable, les donnees voyagent avec le programme et disparaissent
     # si l'on efface le dossier. Le dire evite de croire qu'une sauvegarde est faite ailleurs.
     if paths.est_portable():
@@ -118,9 +121,13 @@ def verifier_dossier(dossier: Path) -> Verification:
     else:
         mode = "profil utilisateur"
     if mode_avant is not None and mode_avant & 0o077:
+        if mode_apres is None or mode_apres & 0o077:
+            return Verification("Dossier de donnees", AVERTISSEMENT,
+                                f"{dossier} ({mode}) : mode {mode_avant:04o} trop ouvert, "
+                                "toujours trop ouvert apres la correction")
         return Verification("Dossier de donnees", AVERTISSEMENT,
-                            f"{dossier} ({mode}) : mode {mode_avant:o} trop ouvert, "
-                            f"corrige a 0700")
+                            f"{dossier} ({mode}) : mode {mode_avant:04o} trop ouvert, "
+                            f"corrige a {mode_apres:04o}")
     return Verification("Dossier de donnees", OK, f"{dossier} ({mode})")
 
 
@@ -135,7 +142,7 @@ def verifier_configuration(reglages: dict) -> Verification:
 def verifier_cles_en_clair(reglages: dict) -> Verification:
     """Une clé du moteur restée dans config.json est un secret lisible sur disque."""
     presentes = [cle for cle in configuration.CLES_MOTEUR
-                 if (reglages.get(cle) or "").strip()]
+                 if str(reglages.get(cle) or "").strip()]
     if not presentes:
         return Verification("Cles d'API", OK, "aucune cle en clair dans config.json")
     return Verification(

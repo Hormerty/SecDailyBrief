@@ -337,3 +337,25 @@ def test_le_repli_de_verrou_est_deterministe(tmp_path, monkeypatch):
     assert premier == second
     if os.name == "posix":
         assert premier.stat().st_mode & 0o077 == 0
+
+
+def test_le_repli_de_verrou_resserre_un_dossier_deja_ouvert(tmp_path, monkeypatch):
+    """`mkdir` ne change rien a un dossier existant : un repli 0777 laissait detourner le verrou."""
+    pytest.importorskip("fcntl")
+    import os
+
+    from secdailybrief.plateforme import linux
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "etat"))
+    dossier = tmp_path / "etat" / "SecDailyBrief"
+    # L'umask est annule le temps du mkdir : un `chmod` permissif dans un test est signale par
+    # CodeQL, et le dossier doit exister ouvert pour que le resserrement soit teste.
+    ancien = os.umask(0)
+    try:
+        dossier.mkdir(parents=True, mode=0o777)
+    finally:
+        os.umask(ancien)
+    assert dossier.stat().st_mode & 0o077
+
+    assert linux._dossier_verrou_repli() == dossier
+    assert dossier.stat().st_mode & 0o077 == 0, "le repli existant doit etre resserre"

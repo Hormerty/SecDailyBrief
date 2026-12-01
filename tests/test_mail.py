@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import smtplib
+from email import message_from_bytes
 
 import pytest
 
@@ -84,9 +85,13 @@ def test_le_sujet_est_encode_et_le_message_date(serveur):
     envois = [action for action in serveur.instances[0].actions if action[0] == "sendmail"]
     message = envois[0][3]
     assert b"=?utf-8?" in message, "le cadratin doit etre encode, pas envoye brut"
-    assert b"Subject: " in message
-    assert b"Date: " in message
-    assert b"Message-ID: " in message
+    # Le repli des en-tetes depend de la longueur du nom d'hote : sur un FQDN long, la ligne
+    # s'ecrit « Message-ID:\n <...> » et une comparaison sur les octets bruts dependait donc de
+    # la machine. On lit l'en-tete decode, ce que le destinataire fait aussi.
+    entete = message_from_bytes(message)
+    assert entete["Subject"]
+    assert entete["Date"]
+    assert "@" in entete["Message-ID"]
 
 
 def test_la_socket_est_fermee_si_l_authentification_echoue(serveur, monkeypatch):

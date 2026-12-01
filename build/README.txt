@@ -36,7 +36,8 @@ GETTING STARTED
 WHERE MY DATA LIVES
 -------------------
 
-In %APPDATA%\SecDailyBrief:
+By default, in %APPDATA%\SecDailyBrief (or the folder named by the SECDailyBrief_DATA
+variable, or "data" next to the executable in portable mode):
 
    config.json       your settings (addresses, time, time zone)
    perimetre.json    the countries and products you watch
@@ -46,7 +47,7 @@ In %APPDATA%\SecDailyBrief:
    seen.json, stats.db, ...   the engine's state
 
 None of these files holds a password in clear text. The "Delete all my data" button in the
-panel erases the settings and the run state the program wrote, and removes the scheduled task.
+panel erases the settings and the run state the program wrote, and removes both scheduled tasks.
 
 The "History" button shows the last seven days: date, mode, status, duration.
 
@@ -89,8 +90,10 @@ Nothing is hidden in the file, and every release publishes the SHA256 of its arc
 UNINSTALLING
 ------------
 
-Run uninstall.ps1 (right-click, "Run with PowerShell"). It removes the scheduled task and
-offers to delete the data. You can then delete this folder.
+Run uninstall.ps1 (right-click, "Run with PowerShell"). It removes both scheduled tasks (the
+daily report and the immediate alert) and offers to delete every data folder it can find: the
+one named by SECDailyBrief_DATA, the "data" folder in portable mode, and the profile folder.
+You can then delete this folder.
 
 
 IF SOMETHING GOES WRONG

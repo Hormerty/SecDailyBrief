@@ -52,6 +52,23 @@ def application(racine, tmp_path, monkeypatch):
         instance.pied.destroy()
 
 
+@pytest.fixture(autouse=True)
+def verrou_d_instance_libre(monkeypatch):
+    """Aucun test ne prend le verrou d'instance de la machine.
+
+    « Supprimer toutes mes donnees » prend desormais le verrou du lanceur ; sur un poste ou une
+    execution planifiee tourne au meme moment, les six tests d'effacement echouaient donc selon
+    l'heure. Un test qui veut observer le refus remplace lui-meme `lock.instance_unique`.
+    """
+    import contextlib
+
+    @contextlib.contextmanager
+    def libre(*arguments, **options):
+        yield True
+
+    monkeypatch.setattr(app.lock, "instance_unique", libre)
+
+
 def test_assistant_se_construit_et_le_pied_est_visible(application):
     assert application.pied.cget("text") == pied_attendu
     assert application.pied.winfo_manager() == "pack"
@@ -145,6 +162,22 @@ def test_une_stack_vide_reste_vide(application):
     application.perimetre["stack"] = {}
     application._charger_stack()
     assert application.stack == {}
+
+
+def test_un_produit_null_reste_supprime_apres_un_passage_dans_l_assistant(application):
+    """`"stack": {"Belden": null}` est la suppression explicite du moteur, pas un vide a refaire.
+
+    `_rafraichir_stack` reecrit `perimetre["stack"]` : si le `null` n'y est pas repris, le
+    produit revient a sa valeur par defaut a l'enregistrement.
+    """
+    application.page_stack()
+    application.perimetre["stack"] = {"Belden": None, "Box": ["kaspersky"]}
+    application._charger_stack()
+
+    assert application.perimetre["stack"]["Belden"] is None
+    noms = [application.arbre.item(ligne, "text") for ligne in application.arbre.get_children()]
+    assert "Belden" not in noms
+    assert "Box" in noms
 
 
 def test_effacer_donnees_refuse_si_un_run_planifie_tourne(application, monkeypatch):
@@ -1208,6 +1241,23 @@ def test_la_migration_des_cles_ne_bloque_pas_l_ouverture(application, monkeypatc
     application._migrer_cles_anciennes()      # ne leve pas
 
     assert application.jetons["nvd_api_key"] == "cle-heritee"
+
+
+def test_une_cle_moteur_qui_n_est_pas_du_texte_ne_bloque_pas_l_ouverture(application,
+                                                                        monkeypatch):
+    """`"nvd_api_key": 123` faisait lever `.strip()` dans __init__ : la fenetre ne s'ouvrait pas.
+
+    La valeur n'est pas migree (ce n'est pas une cle, c'est une faute de saisie) : elle reste
+    dans config.json, ou le diagnostic la signale.
+    """
+    application.reglages["nvd_api_key"] = 123
+    application.jetons = {}
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", lambda *a, **k: None)
+
+    application._migrer_cles_anciennes()      # ne leve pas
+
+    assert "nvd_api_key" not in application.jetons
+    assert application.reglages["nvd_api_key"] == 123
 
 
 def test_la_barre_d_activite_detruite_ne_leve_pas(application):

@@ -310,6 +310,16 @@ def test_une_cle_encore_dans_config_est_signalee():
     assert propre.statut == doctor.OK
 
 
+def test_une_cle_moteur_qui_n_est_pas_du_texte_est_signalee():
+    """`"nvd_api_key": 123` faisait lever `.strip()` : le diagnostic s'arretait au lieu de dire."""
+    from secdailybrief import doctor
+
+    avertissement = doctor.verifier_cles_en_clair({"nvd_api_key": 123})
+
+    assert avertissement.statut == doctor.AVERTISSEMENT
+    assert "nvd_api_key" in avertissement.detail
+
+
 def test_un_verrou_engine_json_en_liste_ne_tue_pas_le_diagnostic(tmp_path, monkeypatch):
     """Un engine.json en liste levait AttributeError hors du try : plus de diagnostic."""
     (tmp_path / "veille.py").write_text("# moteur", encoding="utf-8")

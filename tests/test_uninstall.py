@@ -57,3 +57,40 @@ def test_le_desinstalleur_retire_l_entree_du_trousseau(tmp_path):
     assert arguments[0] == "clear"
     assert arguments[1:3] == ["service", "SecDailyBrief"]
     assert arguments[3:5] == ["account", "testeur"]
+
+
+@LINUX_SEULEMENT
+def test_le_desinstalleur_propose_le_dossier_portable_et_le_profil(tmp_path):
+    """Le mode portable range les données à côté de l'exécutable : le script doit le dire.
+
+    Sans ce candidat, un utilisateur de l'archive portable voyait le dossier du profil
+    (inexistant chez lui) et son vrai dossier `data/` restait en place, secrets compris.
+    """
+    application = tmp_path / "app"
+    application.mkdir()
+    script = application / "uninstall.sh"
+    script.write_text(SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
+    (application / "data").mkdir()
+    profil = tmp_path / "data" / "SecDailyBrief"
+    profil.mkdir(parents=True)
+
+    faux = tmp_path / "bin"
+    faux.mkdir()
+    _executable(faux / "secret-tool", "#! /bin/sh\nexit 1\n")
+    _executable(faux / "systemctl", "#! /bin/sh\nexit 0\n")
+
+    environnement = dict(os.environ)
+    environnement["PATH"] = str(faux) + os.pathsep + environnement.get("PATH", "")
+    environnement["HOME"] = str(tmp_path / "home")
+    environnement["XDG_DATA_HOME"] = str(tmp_path / "data")
+    environnement["XDG_CONFIG_HOME"] = str(tmp_path / "config")
+    environnement.pop("SECDailyBrief_DATA", None)
+
+    sortie = subprocess.run(["bash", str(script)], env=environnement, check=False,
+                            capture_output=True, text=True, timeout=60).stdout
+
+    portable = str(application / "data")
+    assert portable in sortie, sortie
+    assert str(profil) in sortie, sortie
+    # Le `rm -rf` affiché doit couvrir les deux dossiers, pas seulement celui du profil.
+    assert portable in sortie.split("rm -rf", 1)[1], sortie

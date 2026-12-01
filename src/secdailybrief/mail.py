@@ -45,7 +45,7 @@ def port_effectif(config: dict) -> int:
 
 def _ouvrir(config: dict, mot_de_passe: str):
     """Ouvre une session SMTP authentifiée. À utiliser avec `with` (quit à la sortie)."""
-    expediteur = (config.get("email_user") or "").strip()
+    expediteur = str(config.get("email_user") or "").strip()
     if not expediteur:
         raise ValueError("adresse d'envoi manquante")
 
@@ -84,12 +84,13 @@ def verifier_connexion(config: dict, mot_de_passe: str) -> None:
 
 def tester_envoi(config: dict, mot_de_passe: str) -> None:
     """Envoie un message réel ; laisse remonter l'exception SMTP en cas d'échec."""
-    expediteur = (config.get("email_user") or "").strip()
-    destinataire = (config.get("recipient_email") or expediteur).strip()
+    expediteur = str(config.get("email_user") or "").strip()
+    destinataire = str(config.get("recipient_email") or expediteur).strip()
     if not expediteur or not destinataire:
         raise ValueError("adresse d'envoi ou de réception manquante")
-    # Les en-têtes sont assemblés à la main : une adresse contenant un retour à la ligne
-    # injecterait un en-tête (Bcc, Subject). Le moteur refuse déjà ce cas de son côté.
+    # Les en-têtes sont construits par `_message`, mais l'adresse entre dans l'enveloppe SMTP
+    # et dans le `From` : un retour a la ligne y injecterait un en-tete (Bcc, Subject). Le
+    # moteur refuse deja ce cas de son cote.
     for adresse in (expediteur, destinataire):
         if "\r" in adresse or "\n" in adresse:
             raise ValueError("adresse contenant un retour à la ligne")

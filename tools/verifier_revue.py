@@ -35,9 +35,14 @@ def lire_annotation(texte: str) -> dict[str, str]:
     return champs
 
 
-def problemes(annotation: str, arbre: str, date_commit: datetime,
+def problemes(annotation: str, arbre: str, date_relu: datetime,
               maintenant: datetime | None = None) -> list[str]:
-    """Ce qui empêche de publier ce tag ; liste vide = la relecture est valide."""
+    """Ce qui empêche de publier ce tag ; liste vide = la relecture est valide.
+
+    `date_relu` est la date du commit **relu** (`relu_sur`) : la relecture doit lui être
+    postérieure. Comparer à la date du commit tagué rendait `--relu-le` inutilisable, puisque
+    la fusion est créée après la relecture, par construction.
+    """
     champs = lire_annotation(annotation)
     manquants = [cle for cle in CHAMPS if not champs.get(cle)]
     if manquants:
@@ -54,8 +59,8 @@ def problemes(annotation: str, arbre: str, date_commit: datetime,
         return soucis + [f"date de relecture illisible : {champs['relu_le']!r}"]
     if relu.tzinfo is None:
         relu = relu.replace(tzinfo=timezone.utc)
-    if relu <= date_commit:
-        soucis.append("la relecture précède le commit : elle ne l'a pas vu")
+    if relu <= date_relu:
+        soucis.append("la relecture précède le commit relu : elle ne l'a pas vu")
     maintenant = maintenant or datetime.now(timezone.utc)
     if relu > maintenant + timedelta(minutes=5):
         # Une date dans le futur passerait le contrôle « relu après le commit » sans avoir eu
@@ -91,7 +96,18 @@ def verifier(tag: str, depot: Path = Path(".")) -> list[str]:
     if not annotation:
         return ["tag sans annotation : aucune relecture enregistrée"]
 
-    soucis = problemes(annotation, arbre, date_commit)
+    # La date de reference est celle du commit relu, pas celle du commit tagué : la fusion est
+    # creee apres la relecture, par construction, et le controle « la relecture suit le commit »
+    # la refusait donc toujours. L'egalite d'arbre, plus bas, garde le meme effet : c'est
+    # l'arbre relu qui doit etre celui du tag, quel que soit le commit qui le porte.
+    date_relu = date_commit
+    relu_sur = lire_annotation(annotation).get("relu_sur", "")
+    if relu_sur and subprocess.run(
+            ["git", "-C", str(depot), "cat-file", "-e", f"{relu_sur}^{{commit}}"],
+            capture_output=True, check=False).returncode == 0:
+        date_relu = datetime.fromisoformat(_git(depot, "show", "-s", "--format=%cI", relu_sur))
+
+    soucis = problemes(annotation, arbre, date_relu)
     champs = lire_annotation(annotation)
     if not all(champs.get(cle) for cle in CHAMPS):
         return soucis

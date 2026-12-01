@@ -48,3 +48,24 @@ def test_sans_trousseau_rien_n_est_appele(monkeypatch):
     linux.oublier_secret()
 
     assert appels == []
+
+
+@LINUX_SEULEMENT
+def test_un_trousseau_qui_ne_repond_pas_rend_une_erreur_lisible(monkeypatch):
+    """`_secret_tool` a un delai : `TimeoutExpired` ne doit pas remonter jusqu'au demarrage.
+
+    Ce n'est pas un `OSError` : sans conversion, la fenetre ne s'ouvrait plus, alors que les
+    appelants savent rattraper `OSError` pour proposer de ressaisir le secret.
+    """
+    import subprocess
+
+    from secdailybrief.plateforme import linux
+
+    def bloque(*arguments, entree=None):
+        raise subprocess.TimeoutExpired("secret-tool", 5)
+
+    monkeypatch.setattr(linux, "_secret_tool", bloque)
+
+    with pytest.raises(OSError) as leve:
+        linux.dechiffrer(b"secret-service")
+    assert "verrouillee" in str(leve.value)

@@ -80,7 +80,14 @@ def dechiffrer(chiffre: bytes) -> str:
     # contient que le marqueur. Le consulter des que secret-tool existe laissait une entree
     # perimee l'emporter sur le contenu du fichier : mot de passe SMTP refuse sans explication.
     if chiffre == b"secret-service":
-        resultat = _secret_tool("lookup", *_cle())
+        try:
+            resultat = _secret_tool("lookup", *_cle())
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            # `_secret_tool` a un delai : un trousseau verrouille ne repond pas. Sans cette
+            # conversion, l'exception remontait telle quelle — `TimeoutExpired` n'est pas un
+            # `OSError` — jusqu'au demarrage, qui ne l'attendait pas : la fenetre ne s'ouvrait
+            # plus. Les appelants rattrapent `OSError` pour proposer de ressaisir le secret.
+            raise OSError(f"trousseau injoignable (session verrouillee ?) : {exc}") from exc
         if resultat.returncode == 0 and resultat.stdout:
             return resultat.stdout.decode("utf-8")
         raise OSError("secret absent du trousseau (session verrouillee ?)")
@@ -98,12 +105,13 @@ def oublier_secret() -> None:
     try:
         resultat = _secret_tool("clear", *_cle())
     except (OSError, subprocess.TimeoutExpired) as exc:
-        log.warning("Trousseau : secret-tool clear impossible (%s)", exc)
-        return
+        # On leve : l'appelant (« supprimer toutes mes donnees ») rapporte ce qui reste au lieu
+        # de laisser croire que le mot de passe est parti du trousseau.
+        raise OSError(f"trousseau injoignable : {exc}") from exc
     if resultat.returncode != 0:
-        # Ne pas lever : l'absence d'entree (cas normal d'une installation sans trousseau)
-        # rend le meme code qu'un echec, et « supprimer mes donnees » ne doit pas signaler
-        # une panne pour un secret qui n'existe pas. Le journal, lui, garde la trace.
+        # Un code non nul ne distingue pas une entree absente (cas normal) d'un refus : les
+        # deux ne se separent pas, et « supprimer mes donnees » ne doit pas signaler une panne
+        # pour un secret qui n'existe pas. Le journal garde la trace ; l'interface, non.
         log.warning("Trousseau : secret-tool clear a echoue (code %s) ; "
                     "l'entree peut subsister", resultat.returncode)
 
@@ -137,6 +145,14 @@ def _dossier_verrou_repli() -> Path:
     base = Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state"))
     dossier = base / "SecDailyBrief"
     dossier.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # `mkdir` ne change rien a un dossier existant : un repli deja la, et trop ouvert, laissait
+    # un autre compte detourner le verrou. On le resserre, puis on verifie ; si ce n'est pas
+    # possible (dossier d'un autre compte), on refuse plutot que de courir sans exclusion.
+    with contextlib.suppress(OSError):
+        os.chmod(dossier, 0o700)
+    info = dossier.lstat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise OSError(f"dossier de verrou non prive : {dossier}")
     return dossier
 
 

@@ -32,10 +32,17 @@ commit (not a squash), so the reviewed head stays an ancestor of the tag.
 that the reviewed commit is an ancestor, and that the tag matches the package version:
 
 ```powershell
-git rev-parse HEAD^{tree}             # l'arbre de main ; c'est lui que la relecture nomme
+git rev-parse 'HEAD^{tree}'            # l'arbre de main ; c'est lui que la relecture nomme
 python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
 git push origin vX.Y.Z
 ```
+
+Les accolades de `HEAD^{tree}` doivent etre entre apostrophes : sans elles, PowerShell les lit
+comme un bloc de script et rend le SHA du commit, que `etiqueter.py` refuse comme arbre.
+
+`--relu-le` enregistre l'heure reelle de la relecture ; le controle « la relecture suit le
+commit » la compare a la date du commit **relu**, pas a celle de la fusion, qui est creee apres
+par construction.
 
 The annotated tag carries `revue: aller`, `arbre`, `relu_le`, `relu_sur`, `relu_par`. The
 `release` workflow runs `tools/verifier_revue.py` **before** building anything: a tag without a

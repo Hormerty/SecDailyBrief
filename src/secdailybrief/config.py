@@ -109,8 +109,10 @@ def _ecrire(chemin: Path, donnees: dict) -> None:
                 fichier.flush()
                 os.fsync(fichier.fileno())
             os.replace(temporaire, chemin)
-        except OSError:
-            # Disque plein ou dossier en lecture seule : le provisoire ne doit pas rester.
+        except BaseException:
+            # Disque plein, dossier en lecture seule, ou contenu non encodable : le provisoire
+            # ne doit pas rester. `BaseException` comme dans `secrets.enregistrer`, sinon un
+            # `UnicodeEncodeError` laissait un `config.json.<rand>.tmp` derriere lui.
             if descripteur is not None:
                 os.close(descripteur)
             with contextlib.suppress(OSError):

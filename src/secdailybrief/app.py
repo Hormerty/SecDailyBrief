@@ -117,6 +117,18 @@ def perimetre_sur(dossier: Path) -> dict:
         return {}
 
 
+def journaliser_sans_lever(message: str, *arguments) -> None:
+    """Journalise sans jamais lever.
+
+    Appele depuis un `except` : si le journal lui-meme echoue (disque plein, dossier en lecture
+    seule), la panne du journal ne doit pas remplacer l'erreur d'origine par la sienne.
+    """
+    try:
+        logging_setup.journaliser(paths.chemin_journal()).warning(message, *arguments)
+    except Exception:            # noqa: BLE001 - journaliser ne doit jamais lever
+        pass
+
+
 class Application:
     """Une fenêtre, deux visages : l'assistant au premier lancement, le panneau ensuite."""
 
@@ -291,9 +303,14 @@ class Application:
         la page des clés existe, cette copie n'est plus qu'un doublon lisible ; on l'écrit dans
         le magasin d'abord, et on ne retire celle du fichier qu'une fois l'écriture réussie.
         """
-        heritees = {cle: (self.reglages.get(cle) or "").strip()
-                    for cle in configuration.CLES_MOTEUR
-                    if (self.reglages.get(cle) or "").strip()}
+        # Une valeur non-chaine (`"nvd_api_key": 123`, saisie a la main) faisait lever
+        # `.strip()` ici, avant que la fenetre n'existe : on ne migre que du texte. Le reste
+        # demeure dans config.json, ou le diagnostic le signale.
+        heritees: dict[str, str] = {}
+        for cle in configuration.CLES_MOTEUR:
+            valeur = self.reglages.get(cle)
+            if isinstance(valeur, str) and valeur.strip():
+                heritees[cle] = valeur.strip()
         if not heritees:
             return
         jetons = dict(self.jetons)
@@ -316,7 +333,7 @@ class Application:
         try:
             configuration.enregistrer(self.dossier, self.reglages)
         except OSError as exc:
-            logging_setup.journaliser(paths.chemin_journal()).warning(
+            journaliser_sans_lever(
                 "Migration des cles : config.json non reecrit (%s), la copie reste", exc)
 
     def _basculer_langue(self, code: str) -> None:
@@ -648,15 +665,24 @@ class Application:
                 self.arbre.insert("", "end", text="!", values=(message,))
                 logging_setup.journaliser(paths.chemin_journal()).error(message)
                 return
-        self.stack = {nom: list(mots) for nom, mots in stack.items() if isinstance(mots, list)}
+        # `null` est la suppression explicite d'un produit pour le moteur : le garder tel quel,
+        # et ne pas l'afficher, evite que `_rafraichir_stack` ne le retire de `perimetre` et que
+        # l'enregistrement le fasse revenir a la valeur par defaut du moteur. Une valeur d'un
+        # autre type (faute de saisie) est conservee de meme : `valider_perimetre` la signale,
+        # et la remplacer ici la rendrait invisible.
+        self.stack = {nom: list(mots) if isinstance(mots, list) else mots
+                      for nom, mots in stack.items()}
         self._rafraichir_stack()
 
     def _rafraichir_stack(self) -> None:
         for item in self.arbre.get_children():
             self.arbre.delete(item)
         for nom, mots in self.stack.items():
+            if not isinstance(mots, list):
+                continue                     # produit supprime, ou valeur invalide
             self.arbre.insert("", "end", text=nom, values=(", ".join(mots),))
-        self.perimetre["stack"] = {nom: list(mots) for nom, mots in self.stack.items()}
+        self.perimetre["stack"] = {nom: list(mots) if isinstance(mots, list) else mots
+                                   for nom, mots in self.stack.items()}
 
     def _stack_selection(self, _event=None) -> None:
         selection = self.arbre.selection()
@@ -1566,15 +1592,22 @@ class Application:
         # La garde ci-dessus ne voit que les lancements de cette fenetre. Un run planifie vit
         # dans un autre processus : c'est le verrou d'instance qui le dit, et le tenir pendant
         # l'effacement refuse aussi un run qui voudrait demarrer au milieu.
-        with lock.instance_unique() as seule:
-            if not seule:
-                messagebox.showwarning(self._texte("panneau.effacer"),
-                                       self._texte("panneau.effacer.occupe"))
-                return
-            if not messagebox.askyesno(self._texte("panneau.effacer"),
-                                       self._texte("panneau.effacer.confirme")):
-                return
-            self._effacer_fichiers()
+        try:
+            with lock.instance_unique() as seule:
+                if not seule:
+                    messagebox.showwarning(self._texte("panneau.effacer"),
+                                           self._texte("panneau.effacer.occupe"))
+                    return
+                if not messagebox.askyesno(self._texte("panneau.effacer"),
+                                           self._texte("panneau.effacer.confirme")):
+                    return
+                self._effacer_fichiers()
+        except OSError as exc:
+            # Le verrou peut echouer avant d'exister (dossier de verrou non privable, disque
+            # plein). Sans cette garde, la trace Tk s'affichait et rien n'etait efface.
+            journaliser_sans_lever("Verrou d'instance indisponible pour l'effacement : %s", exc)
+            messagebox.showerror(self._texte("commun.erreur"),
+                                 f"{type(exc).__name__} : {exc}")
 
     def _effacer_fichiers(self) -> None:
         # Une remise a zero qui laisse l historique, les articles deja vus et les statistiques

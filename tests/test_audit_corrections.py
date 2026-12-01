@@ -38,9 +38,21 @@ def test_une_valeur_non_chaine_est_un_probleme_pas_une_exception():
 
 def test_le_message_de_canal_accepte_http_et_https():
     """Le controle accepte http:// : le message ne doit plus exiger https:// seulement."""
-    for langue in ("fr", "en", "de", "nl", "es", "it", "pt"):
+    for langue in sorted(i18n.TEXTES):
         message = i18n.textes(langue)["canaux.url"]
         assert "http(s)://" in message, langue
+
+
+def test_un_webhook_en_http_est_accepte_par_le_controle():
+    """La propriete que le message decrit, verifiee sur le controle lui-meme.
+
+    Un webhook auto-heberge (Mattermost, proxy interne) est legitimement en http : c'est la
+    faute de frappe qu'on refuse, pas le schema.
+    """
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://mattermost.interne/hook"}) is None
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "mattermost.interne/hook"}) == ("slack", "url")
 
 
 def test_une_sonde_non_supprimable_ne_masque_pas_le_message(tmp_path, monkeypatch):

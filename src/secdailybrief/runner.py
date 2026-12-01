@@ -142,6 +142,11 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         "PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "TEMP", "TMP", "TMPDIR",
         "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA",
         "COMSPEC", "PATHEXT", "LANG", "LC_ALL", "USER", "LOGNAME", "XDG_RUNTIME_DIR",
+        # Les proxys : sur un reseau qui n'a pas d'acces direct, le parent les utilise (le
+        # pre-vol passe) et l'enfant ne les voyait plus, donc aucun flux n'etait joignable.
+        # `requests` lit les deux casses ; les deux sont reprises.
+        "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+        "http_proxy", "https_proxy", "all_proxy", "no_proxy",
     )
     env = {cle: os.environ[cle] for cle in heritees if cle in os.environ}
     # « requests » cherche son paquet de certificats dans l'environnement. Dans un binaire fige,

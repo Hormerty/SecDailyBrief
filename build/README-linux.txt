@@ -100,8 +100,9 @@ UNINSTALLING
 ------------
 
 Run ./uninstall.sh. It disables and removes the systemd units, clears the keyring entry when
-your password lives in the desktop keyring, then prints the two folders that hold your data and
-the command that erases them. You can then delete this folder.
+your password lives in the desktop keyring, then prints every data folder it can find - the one
+named by SECDailyBrief_DATA, the "data" folder next to the executable in portable mode, and the
+default profile folder - with the command that erases them. You can then delete this folder.
 
 
 IF SOMETHING GOES WRONG
