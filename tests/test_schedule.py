@@ -145,6 +145,22 @@ def test_la_tache_d_alerte_ne_borne_pas_sa_repetition():
     assert "<Interval>PT%dH</Interval>" % schedule.HEURES_ALERTE in xml
 
 
+def test_la_tache_d_alerte_ne_rattrape_pas_son_creneau_manque():
+    """Au démarrage, le rapport rattrape le sien et tient le verrou : l'alerte serait refusée.
+
+    Et depuis les sources, chaque tâche qui rattrape ouvrait sa fenêtre au démarrage.
+    """
+    from pathlib import Path
+
+    from secdailybrief import schedule
+
+    alerte = schedule.construire_xml_alerte(Path("SecDailyBrief.exe"))
+    quotidienne = schedule.construire_xml(Path("SecDailyBrief.exe"), heure="07:00")
+
+    assert "<StartWhenAvailable>false</StartWhenAvailable>" in alerte
+    assert "<StartWhenAvailable>true</StartWhenAvailable>" in quotidienne
+
+
 def test_la_tache_quotidienne_garde_sa_fenetre_de_reprise():
     """Elle, au contraire, doit borner sa reprise : un CalendarTrigger la relance chaque jour."""
     from pathlib import Path
