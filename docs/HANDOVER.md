@@ -29,11 +29,13 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main at 352a7b5 (docs after the tag), all pushed, clean, tag v1.7.14 on
+SecDailyBrief      main at 756f2e8 (docs after 1.7.14), all pushed, clean, tag v1.7.14 on
                    d289237; 318 tests green and 17 skipped on Windows, 329 and 6 on Linux (WSL);
-                   open: PR #49 (A1 + A2, branch correctifs-a1-a2)
-Sec_Daily_report-  main at 3b9c2d9, clean; open: PR #19 (German glossary, to merge with the next
-                   version), PR #20 (Heise Alerts, draft, refused)
+                   open: PR #49 (A1 + A2), PR #53 (A3, A5, A6.2; 320 and 17 on Windows), and
+                   this documentation PR (branch docs-passe3-audit)
+Sec_Daily_report-  main at 3b9c2d9, clean; open: PR #19 (German glossary, to merge with 1.7.15),
+                   PR #20 (Heise Alerts, draft, refused), PR #21 (Red Hat counted, Message-ID,
+                   source declarations; 127 tests)
 ```
 
 ## The external review, 1 December
@@ -87,7 +89,8 @@ runs the same suite on Linux. Both failures were machine dependencies of exactly
    indisponible". Narrow the guard to the lock acquisition.
 3. **Engine fixes M-4 to M-7, B-19 to B-22, M-9**, tag signing, archive attestations, H-2, and
    the audit items deliberately not retained.
-4. **The GitHub description still says 124 feeds**; 1.7.14 ships 129.
+4. **The GitHub description says 129 sources**, matching 1.7.14; move it to 130 — 122 RSS feeds and
+   8 API collectors — at the re-pin.
 5. **`tools/audit_sortie.py` still exits 1** on one point: 83 traces of "Could not find a suitable
    TLS CA certificate bundle", last seen 28 November. The traceback is a test that went through
    `main()` before `tests/conftest.py` isolated every test in its own profile; the service
@@ -102,19 +105,43 @@ below is a work plan, it does not reopen a verdict. The triage method itself now
 `docs/RELEASE.md` ("An external pull request arrives"), and the answer on a third-party PR is
 written in English.
 
+The audit's remaining remarks were re-checked point by point on 2 December — OSV and GCP, the
+coverage threshold, supply chain, CERT-UA, the storage/Windows caveat, and the docs
+cross-references. The corrections are in this documentation PR; the refusals that stand now rest
+on a measurement or a mechanism, not on a sentence.
+
 ### Structure
 
 | Proposal | Verdict | Why |
 |---|---|---|
 | Split `app.py` (1 679 lines: pages, state, I/O, theme) | **accepted** | A file that mixes responsibilities breaks the repository's own rule ("one module per responsibility"); the move is mechanical and `test_app_smoke` covers it. |
 | One typed settings schema | **accepted**, settings only | The gaps between `DEFAUTS`, `valider` and the types produced A1 and A2. i18n is text and `doctor` is a check: widening it to them would be wrong. |
-| `stockage.ecrire_atomique()` | **accepted** | The same gesture is written three times; after the history `fsync` it is three implementations of one thing. |
+| `stockage.ecrire_atomique()` | **accepted** | The same gesture is written three times; after the history `fsync` it is three implementations of one thing. The Windows read lock and retry belong to the gesture (see below). |
 | `--verifier-config` | **refused** | `--doctor` already validates settings and perimeter. A second validation path is a second truth to keep aligned. |
 | `--doctor --json` | **accepted** | The real need behind `--verifier-config` (scriptable, over SSH, in CI); `Verification` is already structured, so this is serialisation, not a new mode. |
 | Perimeter contract test | **accepted, done** | Shipped with A1 in PR #49. |
-| Coverage threshold in CI | **refused** | A threshold produces tests that satisfy it; and the blind spot, the UI, is skipped without Tk, so the number would measure the wrong place. |
+| Coverage threshold in CI | **refused** | A threshold produces tests that satisfy it. The audit's local pass ran without tkinter (`test_app_smoke.py` excluded) and named `app.py` the blind spot; §6.6 mixes that local count with a CI recommendation. In CI, `tests.yml` installs `python3-tk` and runs the suite under `xvfb` on Linux, and `windows-latest` has Tk natively, so the UI suite runs on both runners. The skips are platform tests (POSIX-only on Windows, Windows-only on Linux), not the UI. A number would add a target, not cover a gap. |
 | `relire_tests.py` as a CI gate | **accepted** | Reverses the 1.7.12 refusal for a precise reason: a versioned exception list fails only on **new** literals, which is a ratchet, like the source-weight completeness test. Needs `--exceptions` and 31 cases classified once. |
-| Merging the five docs into one | **refused** | Different readers and roles (working rules, threat model, handover, audits); merging buries a rule inside a history. Cross-references fix the drift. |
+| Merging the five docs into one | **refused** | Different readers and roles (working rules, threat model, handover, audits); merging buries a rule inside a history. Cross-references fix the drift, and a test now resolves them. |
+
+**Docs cross-references (accepted, 2 December).** A test resolves every `docs/*.md` reference —
+the file, the line number, the anchor, the quoted section title — so "cross-references fix the
+drift" is checked rather than asserted. Merging the five documents stays refused. It catches dead
+navigation, not stale prose; a claim inside a page still needs a reviewer.
+
+**Storage, Windows caveat (measured 2 December).** `plateforme.verrou_fichier` is
+`msvcrt.locking` on Windows and `fcntl.flock` on Linux; the panel reads the history without the
+lock (`app._ouvrir_historique` → `historique.recentes`). A stress run reproduced `PermissionError`
+on both sides: 2 207 reader errors out of 9 577 reads, 397 writer errors out of 2 603 writes.
+`historique.charger()` catches every `OSError` and returns `[]`, so the panel would show an empty
+history — a false statement — while the writer logs honestly. The fix is the read lock:
+`charger()` takes `historique.verrou` and calls a private `_lire()` (which `enregistrer`, already
+holding the lock, uses directly, or the first write deadlocks); a short retry around
+`os.replace` remains as a belt for writers that do not take the lock. Distinguish
+`FileNotFoundError` (empty) from any other `OSError` (unreadable). Tests: one common invariant
+(after write, new content; after failure, old content and no `.tmp`), not marked by platform;
+one Windows-only scenario that holds the destination open and proves the writer waits, then
+succeeds. No POSIX mark on the first.
 
 ### Sources
 
@@ -123,29 +150,63 @@ written in English.
 | Enterprise vendor advisories (Adobe, Atlassian, Veeam, Citrix, VMware/Broadcom, SonicWall, Juniper, F5, Zyxel, QNAP/Synology, WordPress/Drupal) | **accepted** | The measured gap: such a fix enters today only if a CERT repeats it. Public feed only. |
 | — SAP | **refused** | SAP notes need a SAP for Me account: no anonymous collection. |
 | — Oracle CPU | **refused** | HTML page, no feed; no HTML extractor for a single source. |
-| OSV.dev | **refused** | Overlaps GitHub Advisory, already collected, for the same ecosystems; the extra (Debian, Alpine) comes from the distributions. |
-| CERT-UA | **refused** | Publishes in Ukrainian prose: no table, and a table does not translate prose — the German lesson. |
+| OSV.dev | **refused for 1.7.15; gap recorded** | Duplicates GitHub Advisory on ecosystems already covered, and no delta/freshness measurement exists. The Debian and Alpine gap is real and recorded below. |
+| CERT-UA | **refused** | The RSS feed exists (`https://cert.gov.ua/api/articles/rss`), but its titles and bodies are Ukrainian; the English locale is UI-only (`assets/i18n/en.json`), articles carry `lang=uk` with empty `engId`/`engStatus`, and the last item is 2026-09-30. A translation table does not translate prose — the German lesson. |
 | Missing CERTs (ACSC, CCCS, CERT-In, KISA, CNCERT) | **accepted** | The CERT map stops at Europe and North America; ACSC and CCCS publish good English advisories. |
 | ICS vendors (Siemens, Schneider, Rockwell, Moxa, Honeywell) | **accepted** | CISA ICS aggregates with a delay. |
-| Supply chain (Socket, Phylum, JFrog, Endor) | **refused** | Blogs and keyed APIs, not advisories; the exploitation side is covered by Sploitus, ZDI and Exploit-DB. |
-| Cloud (Azure, GCP) | **refused** | Release notes are mostly not security, and the proposal gives no filter. |
+| Supply chain (Socket, Phylum, JFrog, Endor) | **refused** | Blogs and keyed APIs, not advisories. The exploitation side is covered by Sploitus, ZDI and Exploit-DB; the malicious-package side is covered only as far as GitHub Advisory's 100 most recent entries reach — a CVE wave can push a malware advisory out of that window. |
+| Cloud — Azure | **refused** | Azure release notes are mostly not security, and the Microsoft advisories the brief needs are already collected through MSRC (`api.msrc.microsoft.com/update-guide/rss`). |
+| Cloud — GCP | **accepted, collector required** | The security bulletins are a security-only Atom feed, not a product changelog; measured below. It is not a drop-in `RSS_SOURCES` line: the feed's `<updated>` is its rebuild time, the title is a bulletin ID, and the real date and severity are in the HTML. |
 | Identity — Okta | **accepted** | Public security advisories, ahead of the press. |
 | Identity — Entra, Proofpoint | **refused** | Entra publishes features, not advisories; Proofpoint is already a blog. |
 | Ransomware (Ransomwatch, ransom-DB) | **accepted** | Useful redundancy: those sites go down, and the publication date is the information. |
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
+**Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
+Ubuntu (USN) — plus 7 API collectors on `3b9c2d9`: 129 sources. #21 adds Red Hat as an eighth
+collector, making 130. There is no Debian and no Alpine source. Debian's tracker was checked and
+left out because its bulk JSON is 90 MB per fetch (`SOURCES.md`); Alpine's `secdb` has not been
+measured. Evaluate both native trackers — OSV is one route, not an accepted shortcut — and add the
+**cost of the delta** to the 1.7.13 selection: for an export, how much must be downloaded to know
+what changed since the last pass, and how often the file moves. A README count always carries its
+structure: 129 = 122 + 7 on `3b9c2d9`, 130 = 122 + 8 with #21; the application stays at 129 until
+the 1.7.15 re-pin.
+
+**GCP, measured 2 December.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
+answers 200 with 98 KB and 30 entries (2026-09-11 to 2026-11-25); 17 fall in the last 30 days,
+all carry CVEs, 12 are critical or high. It is security-only. The generic RSS collector cannot
+take it as is: all 30 entries share `<updated> = 2026-11-30T20:05:54` (the feed rebuild), the
+title is `GCP-2026-NNN`, and the `Published:` date, severity and CVE list live in the HTML
+content; the links are anchors on one page. A dedicated collector is therefore required, and the
+source count stays at 130 until it lands. It must set both the article date and `SOURCE_FRAICHEUR`
+from `Published:` (otherwise the source shows fresh every day), keep the anchor fragment in the
+`seen` key (a test must prove two bulletins give two keys), apply its own score (`SOURCE_WEIGHTS`
+is only added by `collect_rss`), and declare the source in the four places the completeness test
+now enforces. The class is rare: of the 118 feeds that answered on 2 December, none dated all its
+entries from a single rebuild timestamp; GCP would be the first. The delta is one 98 KB feed, so
+the cost test is passed.
+
+**GitHub Advisory window.** `collect_github_advisories` takes 100 entries sorted by publication,
+without a type filter; a `type=malware` query (the API supports it) or pagination would make the
+malicious-package coverage real rather than best-effort.
+
 ### Order of work
 
-1. **The lot from the triage**: `SOURCE_REDHAT` into `EXTRA_SOURCE_NAMES` with a test and the count
-   at 130 (the engine declares 7 collectors but runs 8, so the 129 shown by both READMEs is one
-   short); `fsync` in `historique.enregistrer`; `Message-ID` without the invented
-   `noursecbot.local`; the stale `248 Ko` docstring; the consent label ("domains cited by the
-   engine", since 50 of the 164 are never contacted).
-2. **Sources**: one or two vendor advisories, then Ransomwatch, then one English CERT per version —
-   each added through the 1.7.13 selection (public feed, volume, language, originality measured),
-   the same test that set Heise aside.
+1. **The lot from the triage** — in #21 and #53, waiting for 1.7.15: `SOURCE_REDHAT` counted, the
+   engine README and `SOURCES.md` at 130 (122 + 8) with #21, the application README at 129
+   (122 + 7) until the re-pin; `fsync` in `historique.enregistrer`; `Message-ID` without the
+   invented `noursecbot.local`; the stale size removed from the `engine.verifier()` docstring;
+   the consent label ("domains cited by the engine", since 50 of the 164 are never contacted).
+2. **Sources**: one or two vendor advisories, then Ransomwatch, then one English CERT per version,
+   then the GCP security bulletins collector (accepted; not a plain RSS line) — each added through
+   the 1.7.13 selection (public source, volume, freshness, language, originality measured; for a
+   database export, the **cost of the delta** first: what must be downloaded to know what changed,
+   and how often the file moves), the same test that set Heise aside. The GitHub Advisory
+   `type=malware` query belongs to this lot.
 3. **Structure**: `--doctor --json`, the typed settings schema at the next settings change,
-   `stockage.ecrire_atomique`, the `relire_tests` ratchet, the `app.py` split.
+   `stockage.ecrire_atomique` (with the Windows read lock and retry above), the `relire_tests`
+   ratchet, the `app.py` split, and the docs cross-reference test (shipped in this documentation
+   PR).
 4. **Still open from the audit**: H-2 (no copy of the sent report), M-8, M-9 (per-mode lock), B-14,
    dead code, the duplicated doctor; engine M-4 to M-7 and B-19 to B-22.
 
