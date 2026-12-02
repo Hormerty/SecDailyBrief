@@ -1028,8 +1028,9 @@ class Application:
         """
         try:
             # L'application, pas le moteur : `--run` passe par le pré-vol, le verrou, le
-            # journal et le dossier de données. `--moteur` sauterait tout cela.
-            commande = runner.commande_application("run")
+            # journal et le dossier de données. `--moteur` sauterait tout cela. Et
+            # `commande_tache` prend `pythonw.exe` : une tâche de fond n'ouvre pas de fenêtre.
+            commande = runner.commande_tache("run")
             xml = schedule.construire_xml(Path(commande[0]), heure=self.brouillon["heure"],
                                           arguments=" ".join(commande[1:] + ["--planifie"]))
             schedule.installer(xml)
@@ -1039,7 +1040,7 @@ class Application:
         # sinon. C'est ce qui la distingue du rapport quotidien, qui reste la tâche principale.
         try:
             if self.brouillon.get("alertes_immediates"):
-                commande = runner.commande_application("alerte")
+                commande = runner.commande_tache("alerte")
                 xml = schedule.construire_xml_alerte(Path(commande[0]),
                                                     arguments=" ".join(commande[1:] + ["--planifie"]))
                 schedule.installer(xml, nom=schedule.NOM_TACHE_ALERTE)

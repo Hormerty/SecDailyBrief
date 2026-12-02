@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **The scheduled tasks no longer show a window.** From the source tree they run
+  `python.exe`, a console program, so every trigger opened one — and two at logon, when both
+  tasks caught up a missed slot. They now run `pythonw.exe` when it sits next to the
+  interpreter; the frozen archive is built `--windowed` and was never affected. The alert task
+  no longer catches up at logon either: the daily report is catching up and holds the instance
+  lock, so the alert could only be refused — after opening that second window.
+
 ## 1.7.14, 1 December 2026
 
 ### Fixed

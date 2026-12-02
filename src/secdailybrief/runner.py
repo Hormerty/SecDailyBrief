@@ -246,6 +246,24 @@ def commande_application(mode: str = "run") -> list[str]:
     return [sys.executable, "-m", "secdailybrief", f"--{mode}"]
 
 
+def commande_tache(mode: str = "run") -> list[str]:
+    """Commande d'une tâche planifiée : la même, mais sans fenêtre sous Windows.
+
+    Depuis les sources, `sys.executable` est `python.exe`, un programme console : chaque
+    déclenchement ouvrait une fenêtre, et deux au démarrage quand les deux tâches rattrapaient
+    leur créneau manqué. `pythonw.exe`, à côté, n'en ouvre aucune, et le reste ne change pas :
+    la sortie du moteur passe par un tube, pas par la console. Dans l'exécutable figé, il n'y
+    a rien à changer — la construction est en `--windowed`.
+    """
+    commande = commande_application(mode)
+    if getattr(sys, "frozen", False):
+        return commande
+    sans_fenetre = Path(sys.executable).with_name("pythonw.exe")
+    if sans_fenetre.is_file():
+        commande = [str(sans_fenetre), *commande[1:]]
+    return commande
+
+
 _TRACEBACK = "Traceback (most recent call last):"
 
 

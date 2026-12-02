@@ -3,8 +3,10 @@
 La tâche n'est pas créée par `schtasks /Create /SC DAILY` mais par un XML complet, pour
 deux raisons qu'aucune option de ligne de commande ne couvre :
 
-* **StartWhenAvailable** : si le PC était éteint à 06:00, la tâche se déclenche au premier
-  réveil. Sans ça, un portable fermé le matin ne produit aucun rapport.
+* **StartWhenAvailable** : si le PC était éteint à 06:00, la tâche quotidienne se déclenche au
+  premier réveil. Sans ça, un portable fermé le matin ne produit aucun rapport. La tâche
+  d'alerte, elle, ne rattrape pas : au démarrage, le rapport qui vient de partir tient le
+  verrou, et l'alerte n'ouvrirait une fenêtre que pour se faire refuser.
 * **Repetition** : une relance toutes les 15 minutes pendant deux heures. C'est la fenêtre
   de reprise qui rattrape un réseau pas encore monté au réveil ; le garde-fou « un seul
   rapport par jour » du moteur rend ces relances inoffensives.
@@ -150,7 +152,11 @@ def construire_xml_alerte(executable: Path, heures: int = HEURES_ALERTE,
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <StartWhenAvailable>true</StartWhenAvailable>
+    <!-- La tache d'alerte ne rattrape pas son creneau manque, la ou la tache quotidienne
+         le fait exprès : au demarrage, le rapport rattrape le sien, tient le verrou, et
+         l'alerte se ferait refuser apres avoir ouvert une seconde fenetre. Elle reprend
+         simplement au creneau suivant. -->
+    <StartWhenAvailable>false</StartWhenAvailable>
     <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
     <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>
     <Enabled>true</Enabled>

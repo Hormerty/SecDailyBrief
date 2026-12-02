@@ -224,6 +224,39 @@ def test_la_commande_d_alerte_passe_par_l_application():
     assert commande[-1] == "--alerte"
 
 
+def test_la_tache_planifiee_prend_pythonw(tmp_path, monkeypatch):
+    """Une tâche de fond ne doit pas ouvrir de fenêtre : `pythonw.exe` à côté de l'interpréteur."""
+    interpreteur = tmp_path / "python.exe"
+    interpreteur.write_bytes(b"")
+    (tmp_path / "pythonw.exe").write_bytes(b"")
+    monkeypatch.setattr(runner.sys, "executable", str(interpreteur))
+
+    commande = runner.commande_tache("run")
+
+    assert commande[0] == str(tmp_path / "pythonw.exe")
+    assert commande[1:] == ["-m", "secdailybrief", "--run"]
+
+
+def test_sans_pythonw_la_tache_garde_l_interpreteur(tmp_path, monkeypatch):
+    """Le passage n'est pas une condition de marche : sans `pythonw.exe`, on garde l'existant."""
+    interpreteur = tmp_path / "python.exe"
+    interpreteur.write_bytes(b"")
+    monkeypatch.setattr(runner.sys, "executable", str(interpreteur))
+
+    assert runner.commande_tache("alerte")[0] == str(interpreteur)
+
+
+def test_dans_l_executable_fige_la_commande_de_tache_ne_change_pas(tmp_path, monkeypatch):
+    """La construction est en `--windowed` : l'exécutable n'ouvre déjà aucune console."""
+    executable = tmp_path / "SecDailyBrief.exe"
+    executable.write_bytes(b"")
+    (tmp_path / "pythonw.exe").write_bytes(b"")
+    monkeypatch.setattr(runner.sys, "executable", str(executable))
+    monkeypatch.setattr(runner.sys, "frozen", True, raising=False)
+
+    assert runner.commande_tache("run")[0] == str(executable)
+
+
 def test_le_mode_alerte_est_active_par_defaut(monkeypatch, tmp_path):
     assert configuration.DEFAUTS["alertes_immediates"] is True
     assert configuration.charger(tmp_path)["alertes_immediates"] is True
