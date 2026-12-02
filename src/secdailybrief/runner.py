@@ -331,6 +331,13 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
         with lock.instance_unique() as seule:
             if not seule:
                 journal.warning("Une autre execution est deja en cours.")
+                # M-9 : sans cette ligne, une alerte tombee pendant un rapport disparaissait
+                # sans trace — le panneau ne montrait que le run en cours, et rien ne disait
+                # qu'une execution avait ete refusee.
+                try:
+                    historique.enregistrer("deja_en_cours", 0.0, mode, origine=origine)
+                except OSError as exc:
+                    journal.warning("Historique non enregistre : %s", exc)
                 return Resultat("deja_en_cours")
 
             if preflight and not reseau_disponible():
