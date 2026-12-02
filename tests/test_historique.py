@@ -1,6 +1,7 @@
 """Tests de l'historique : borné, tolérant aux fichiers abîmés, daté."""
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 
 import pytest
@@ -24,6 +25,28 @@ def test_une_execution_est_enregistree(isole_donnees):
     assert entrees[0]["statut"] == "ok"
     assert entrees[0]["duree"] == 12.3
     assert entrees[0]["mode"] == "run"
+
+
+def test_l_historique_est_synchronise_avant_d_etre_renomme(isole_donnees, monkeypatch):
+    """`write_text` + `replace` ne vidait pas le disque : une coupure tronquait l'historique."""
+    ordre = []
+    vrai_fsync, vrai_replace = os.fsync, os.replace
+
+    def fsync_surveille(descripteur):
+        ordre.append("fsync")
+        return vrai_fsync(descripteur)
+
+    def replace_surveille(source, destination):
+        ordre.append("replace")
+        return vrai_replace(source, destination)
+
+    monkeypatch.setattr(os, "fsync", fsync_surveille)
+    monkeypatch.setattr(os, "replace", replace_surveille)
+
+    historique.enregistrer("ok", 1.0, "run")
+
+    assert ordre == ["fsync", "replace"], ordre
+    assert len(historique.charger()) == 1
 
 
 def test_l_historique_est_borne(isole_donnees):

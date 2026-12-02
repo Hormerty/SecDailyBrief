@@ -42,3 +42,22 @@ def test_cle_manquante_completee_par_l_anglais():
 def test_mention_legale_jamais_traduite():
     for code in i18n.langues_proposees():
         assert i18n.textes(code)["app.pied"] == "Developed by Hormerty · © 2026"
+
+
+def test_le_libelle_des_domaines_dit_qu_ils_sont_cites_par_le_moteur():
+    """L'écran annonce 164 domaines, dont 50 ne sont jamais contactés : « cités » est exact."""
+    attendus = {
+        "fr": "cités par le moteur",
+        "en": "cited by the engine",
+        "nl": "door de motor genoemde",
+        "de": "vom motor genannte",
+        "es": "citados por el motor",
+        "it": "citati dal motore",
+        "pt": "citados pelo motor",
+        "hi": "इंजन द्वारा",
+        "zh": "引擎",
+    }
+    for code, extrait in attendus.items():
+        libelle = i18n.textes(code)["consent.domaines"]
+        assert extrait in libelle.lower(), (code, libelle)
+        assert "contact" not in libelle.lower(), (code, libelle)
