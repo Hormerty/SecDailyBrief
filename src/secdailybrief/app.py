@@ -232,8 +232,8 @@ class Application:
     def _signaler_perimetre(self) -> None:
         """Nomme la faute du fichier de périmètre, et propose de repartir de l'exemple.
 
-        Le moteur, lui, ne la découvre qu'au run — quatre minutes après le clic, dans le
-        journal. À l'ouverture, elle est encore réparable.
+        Le moteur, lui, ne la découvre qu'au lancement du run, dans le journal. À l'ouverture,
+        elle est encore réparable.
         """
         problemes = self._perimetre_en_attente
         self._perimetre_en_attente = []

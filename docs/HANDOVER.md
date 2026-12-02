@@ -1,41 +1,39 @@
-# Handover, 1 December 2026 (evening, after 1.7.14)
+# Handover, 2 December 2026 (evening, after 1.7.15)
 
-State of the two repositories after 1.7.14 was published: the audit corrections of 1.7.13, the
-re-pin to the engine commit that gives the six national CERTs their weight, and the corrections
-of an external review that ran in three rounds and found two Linux failures the Windows suite
-could not see. Read this with `docs/RELEASE.md`, which opens with the review gate, and
-`docs/AUDIT-2026-11-30.md`, which holds the audit's verdicts.
+State of the two repositories after 1.7.15 was published: the triage lot of 2 December, the re-pin
+to the engine commit that counts Red Hat and makes 130 sources, and the corrections of a release
+review that ran in two rounds. Read this with `docs/RELEASE.md`, which opens with the review gate,
+and `docs/AUDIT-COMPLET-2026-12-01.md`, which holds the third-pass audit.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.7.14 | merged by PR #43 (`d289237`), tagged `v1.7.14`, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `3b9c2d9` | vendored and pinned: `sha256 a2867678…`, 255 985 octets, six CERTs at weight 3 |
+| `SecDailyBrief` | 1.7.15 | merged by PR #55 (`520af04`), tagged `v1.7.15`, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `8a11732` | vendored and pinned: `sha256 b6deafd8…`, 258 216 octets, 130 sources (122 feeds + 8 API collectors) |
 
 Verification after publication, all green:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files;
-- both Linux archives answer `--doctor` with `Moteur commit 3b9c2d9`, 255 985 octets, hash
+- both Linux archives answer `--doctor` with `Moteur commit 8a11732`, 258 216 octets, hash
   verified, and hold `README.txt`, `LICENSE`, `CHANGELOG.md`, `uninstall.sh`; the portable one
   carries `portable.flag` and the doctor reports the data folder as `(portable)`;
-- both Windows archives carry `1.7.14` in the `.exe` (FileVersion and ProductVersion
-  1.7.14.0), `uninstall.ps1` (which removes both tasks), and a README announcing 1.7.14; only
+- both Windows archives carry `1.7.15` in the `.exe` (FileVersion and ProductVersion
+  1.7.15.0), `uninstall.ps1` (which removes both tasks), and a README announcing 1.7.15; only
   the portable zip carries `portable.flag`;
-- release run `46697865761`: `revue` ✓ then `windows` ✓, `linux` ✓, `publier` ✓; the release
+- release run `46938515846`: `revue` ✓ then `windows` ✓, `linux` ✓, `publier` ✓; the release
   is published, not a draft, and its notes are the generated list of pull requests;
-- CI on `d289237`: `tests` (Windows and Linux) and `CodeQL` ✓.
+- CI on `520af04`: `tests` (Windows and Linux) and `CodeQL` ✓; the repository description now
+  says 130 sources.
 
 ## Repository state
 
 ```
-SecDailyBrief      main at 756f2e8 (docs after 1.7.14), all pushed, clean, tag v1.7.14 on
-                   d289237; 318 tests green and 17 skipped on Windows, 329 and 6 on Linux (WSL);
-                   open: PR #49 (A1 + A2), PR #53 (A3, A5, A6.2; 320 and 17 on Windows), and
-                   this documentation PR (branch docs-passe3-audit)
-Sec_Daily_report-  main at 3b9c2d9, clean; open: PR #19 (German glossary, to merge with 1.7.15),
-                   PR #20 (Heise Alerts, draft, refused), PR #21 (Red Hat counted, Message-ID,
-                   source declarations; 127 tests)
+SecDailyBrief      main at 520af04 (1.7.15), all pushed, clean, tag v1.7.15 on it; 329 tests
+                   green and 17 skipped on Windows, 340 and 6 on Linux (WSL); no open PR
+Sec_Daily_report-  main at 8a11732, clean; 128 tests and _check_veille.py OK; open: PR #20
+                   (Heise Alerts, draft) — the measurement that refused the feed, kept as the
+                   record
 ```
 
 ## The external review, 1 December
@@ -71,31 +69,62 @@ The lesson worth keeping: **a Windows-green suite proves nothing about the relea
 runs the same suite on Linux. Both failures were machine dependencies of exactly the kind
 `docs/RELEASE.md` forbids.
 
+## The release review, 2 December
+
+Three fresh readers took the 1.7.15 tree — code, release chain, delta — and two returned
+BLOQUANT, rightly:
+
+- the changelog fixed the consent figures at 164/50, the values of 1.7.14: the pinned engine
+  counts **166** domains, **52** of them never queried. It also presented the task fix as reaching
+  every installation, while only a task installed or re-saved from 1.7.15 runs `pythonw.exe`; it
+  placed the null-perimeter failure "four minutes into the run" where the engine fails at import;
+  and it quoted an "incomplete configuration" dialog that does not exist — the panel says "the
+  saved settings contain errors";
+- the tag command printed in the pull request was not executable as written (truncated tree,
+  placeholder commit), and the GitHub description still said 129 sources;
+- two tests proved less than they claimed: the panel test failed on a missing attribute rather
+  than on the launch it guards, and nothing pinned `pythonw.exe` in the scheduled task.
+
+The corrections are one commit, `b506386`: the changelog no longer fixes a count, it states the
+reach of the task fix and the real dialog; `configuration.valider` refuses an integer given as a
+boolean or a float (`true`, `27.5`); both tests were fixed and seen red on the old code. A second
+round gave ALLER on both fronts; the delta reader had given ALLER in the first.
+
+The tag carries the full tree `024d871e…`, the reviewed head `b506386` and the real review time.
+`tools/etiqueter.py` wrote it, `tools/verifier_revue.py` accepted it in the `revue` job, and
+nothing was built before that check passed.
+
+One operational note: GitHub Actions was in a major outage that evening — `pull_request` events
+arrived an hour late, a CodeQL run was cancelled by a delayed sibling, and a manual
+`workflow_dispatch` of `tests.yml` was the only way to get a CI result on a branch. The tag run
+started normally once the queue moved.
+
 ## What remains, in order
 
-1. **The minors the review left**, none blocking, none shipped as a lie:
-   - `tests/test_app_smoke.py` pins the language write in `_basculer_langue` but not the one in
-     `_terminer` (the first-install, system-detected case);
-   - `tools/etiqueter.py` still has no test harness, although it is the only allowed path to a
-     tag;
-   - the stack page's **rename** still pops the old key instead of writing `null`, so a renamed
-     default product stays active — one line, pre-existing;
-   - `build/README-linux.txt` and the changelog now match the scripts, but the two new
-     paragraphs of `docs/RELEASE.md` are in French in an English page;
-   - `mail.tester_envoi`'s comment still justifies the newline check with the `From` header; the
-     real reason is the SMTP envelope.
-2. **The runner still calls a failed launch a lock problem**: the `except OSError` around
+1. **The structure lot, for 1.8.0**: `--doctor --json`, the typed settings schema at the next
+   settings change, `stockage.ecrire_atomique` (with the Windows read lock and the retry around
+   `os.replace`), the `relire_tests` ratchet with its `--exceptions` list, and the `app.py` split.
+2. **The scheduled-task migration**: a task installed before 1.7.15 keeps its `python.exe` command
+   until the settings are saved again. Re-register it at startup when the recorded command differs
+   from `runner.commande_tache`, or have the doctor say that the task is stale.
+3. **The audit items deliberately left**: H-2 (no copy of the sent report), M-8, M-9 (per-mode
+   lock), B-14, dead code, the duplicated doctor; engine M-4 to M-7 and B-19 to B-22; tag signing
+   and archive attestations.
+4. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
+   `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
+   paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
+   comment still justifies the newline check with the `From` header.
+5. **The runner still calls a failed launch a lock problem**: the `except OSError` around
    `executer` covers the `Popen` too, so a missing executable is journalled "Verrou
    indisponible". Narrow the guard to the lock acquisition.
-3. **Engine fixes M-4 to M-7, B-19 to B-22, M-9**, tag signing, archive attestations, H-2, and
-   the audit items deliberately not retained.
-4. **The GitHub description says 129 sources**, matching 1.7.14; move it to 130 — 122 RSS feeds and
-   8 API collectors — at the re-pin.
-5. **`tools/audit_sortie.py` still exits 1** on one point: 83 traces of "Could not find a suitable
-   TLS CA certificate bundle", last seen 28 November. The traceback is a test that went through
-   `main()` before `tests/conftest.py` isolated every test in its own profile; the service
-   journal has been quiet since. History, not a defect — but the tool cannot tell the
-   difference, and that is why the point is read at each release instead of dismissed.
+6. **The sources lot**: one or two vendor advisories, then Ransomwatch, then one English CERT per
+   version, then the GCP collector (accepted; its design and measurements are below), and the
+   GitHub Advisory `type=malware` query. Each enters through the 1.7.13 selection.
+7. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
+   suitable TLS CA certificate bundle", last seen 28 November. The traceback is a test that went
+   through `main()` before `tests/conftest.py` isolated every test in its own profile; the service
+   journal has been quiet since. History, not a defect — but the tool cannot tell the difference,
+   and that is why the point is read at each release instead of dismissed.
 
 ## Backlog, triaged on 2 December 2026
 
@@ -163,14 +192,13 @@ succeeds. No POSIX mark on the first.
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
 **Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
-Ubuntu (USN) — plus 7 API collectors on `3b9c2d9`: 129 sources. #21 adds Red Hat as an eighth
-collector, making 130. There is no Debian and no Alpine source. Debian's tracker was checked and
-left out because its bulk JSON is 90 MB per fetch (`SOURCES.md`); Alpine's `secdb` has not been
-measured. Evaluate both native trackers — OSV is one route, not an accepted shortcut — and add the
-**cost of the delta** to the 1.7.13 selection: for an export, how much must be downloaded to know
-what changed since the last pass, and how often the file moves. A README count always carries its
-structure: 129 = 122 + 7 on `3b9c2d9`, 130 = 122 + 8 with #21; the application stays at 129 until
-the 1.7.15 re-pin.
+Ubuntu (USN) — plus 8 API collectors on `8a11732`: **130 sources since 1.7.15**. There is no Debian
+and no Alpine source. Debian's tracker was checked and left out because its bulk JSON is 90 MB per
+fetch (`SOURCES.md`); Alpine's `secdb` has not been measured. Evaluate both native trackers — OSV
+is one route, not an accepted shortcut — and add the **cost of the delta** to the 1.7.13
+selection: for an export, how much must be downloaded to know what changed since the last pass,
+and how often the file moves. A README count always carries its structure: 130 = 122 + 8, and the
+README, `docs/launch.md`, `SOURCES.md` and the GitHub description all say 130 since 1.7.15.
 
 **GCP, measured 2 December.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
 answers 200 with 98 KB and 30 entries (2026-09-11 to 2026-11-25); 17 fall in the last 30 days,
@@ -192,11 +220,12 @@ malicious-package coverage real rather than best-effort.
 
 ### Order of work
 
-1. **The lot from the triage** — in #21 and #53, waiting for 1.7.15: `SOURCE_REDHAT` counted, the
-   engine README and `SOURCES.md` at 130 (122 + 8) with #21, the application README at 129
-   (122 + 7) until the re-pin; `fsync` in `historique.enregistrer`; `Message-ID` without the
-   invented `noursecbot.local`; the stale size removed from the `engine.verifier()` docstring;
-   the consent label ("domains cited by the engine", since 50 of the 164 are never contacted).
+1. **Done in 1.7.15**: `SOURCE_REDHAT` counted, the engine README and `SOURCES.md` at 130
+   (122 + 8), the application README and `docs/launch.md` at 130, `fsync` in
+   `historique.enregistrer`, `Message-ID` without the invented `noursecbot.local`, the stale size
+   removed from the `engine.verifier()` docstring, the consent label ("domains cited by the
+   engine": 52 of the 166 are never contacted), the null-section and launch-validation fixes
+   (A1, A2), and the engine re-pinned to `8a11732`.
 2. **Sources**: one or two vendor advisories, then Ransomwatch, then one English CERT per version,
    then the GCP security bulletins collector (accepted; not a plain RSS line) — each added through
    the 1.7.13 selection (public source, volume, freshness, language, originality measured; for a
@@ -205,8 +234,7 @@ malicious-package coverage real rather than best-effort.
    `type=malware` query belongs to this lot.
 3. **Structure**: `--doctor --json`, the typed settings schema at the next settings change,
    `stockage.ecrire_atomique` (with the Windows read lock and retry above), the `relire_tests`
-   ratchet, the `app.py` split, and the docs cross-reference test (shipped in this documentation
-   PR).
+   ratchet, and the `app.py` split. The docs cross-reference test shipped in 1.7.15.
 4. **Still open from the audit**: H-2 (no copy of the sent report), M-8, M-9 (per-mode lock), B-14,
    dead code, the duplicated doctor; engine M-4 to M-7 and B-19 to B-22.
 
@@ -216,7 +244,7 @@ Everything this project writes lives on **D:**:
 
 - repositories and virtualenvs: `D:\Security Code GitHub\…` (`SecDailyBrief` alone is about
   312 MB);
-- release archives downloaded for verification: `.tmp\release1714` (about 202 MB with the
+- release archives downloaded for verification: `.tmp\release1715` (about 200 MB with the
   extractions; delete it when the numbers are no longer needed, and never extract into `%TEMP%`);
 - application data: `D:\SecDailyBrief-data`, selected by the user variable `SECDailyBrief_DATA`,
   which the Task Scheduler reads at each launch;
@@ -235,7 +263,8 @@ What must stay on **C:**: only the harness, about 325 MB. Nothing else of ours r
 - `tools/verifier_revue.py` checks: the five fields, the verdict, the declared tree against the
   tag's tree, the review **after the reviewed commit**, that commit's tree against the declared
   tree, the reviewed commit as an ancestor of the tag, the tag on `main`, and no future date.
-  `tools/etiqueter.py` applies the same controls before writing, and self-verifies after.
+  `tools/etiqueter.py` checks the tree, the branch, the version and the tag's absence before
+  writing, then self-verifies the annotation and removes the tag if the check fails.
 - `--relu-le` records the real review time; it must follow the commit reviewed, not the merge.
   Without it the annotation carries the tag's time.
 - `release.yml` runs the verifier and the test suite in a `revue` job; `windows`, `linux` and
@@ -271,6 +300,17 @@ number is never reused.
 - **The console lies about UTF-8**: a French message read in the terminal shows `précède` as
   mojibake. Use the file tools.
 - **PowerShell mangles `HEAD^{tree}`.** Quote it: `git rev-parse 'HEAD^{tree}'`.
+- **GitHub Actions can be down while the API and git still work.** On 2 December `pull_request`
+  events arrived an hour late, one CodeQL run was cancelled by a delayed sibling, and no PR
+  workflow started on a fresh branch; `workflow_dispatch` on `tests.yml` was the only way to get a
+  result, and the tag run started normally once the queue moved. Read `githubstatus.com` before
+  concluding that a workflow file is wrong.
+- **A review that finds a changelog fault changes the tree.** The corrections are a commit, the
+  reviewed head moves, and `relu_le` must follow the new commit's committer date. Re-running the
+  readers on the new tree costs less than tagging a tree nobody read.
+- **The tag command in a pull request is part of the release.** `etiqueter.py` compares the tree
+  by string equality: a truncated `024d871e…` fails, and `--relu-sur` must be the reviewed head,
+  not the merge commit that carries it.
 
 ## Traps from earlier sessions, still true
 
