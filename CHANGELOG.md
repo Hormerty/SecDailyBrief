@@ -34,6 +34,15 @@ Changes accumulate here between two versions. When one is cut, this section beco
   no longer drift from the rules, and a rule without a translated message fails the suite. No
   value is accepted or refused differently than before.
 
+### Added
+
+- **`tools/relire_tests.py` is a CI ratchet.** The tool already listed the assertions that copy a
+  value from the code; `tools/relire_tests.exceptions.tsv` now records the 23 distinct literals
+  (31 occurrences) classified once, each with its reason. The CI runs it before the suite: a new
+  copied literal fails, and an exception whose case disappeared is reported for removal. An
+  environment variable name, an XML element name or the legal footer is a contract and stays
+  accepted, with the reason written next to it.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed

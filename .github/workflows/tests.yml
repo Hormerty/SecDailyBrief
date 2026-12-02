@@ -45,6 +45,13 @@ jobs:
       - name: Verifier l'empreinte du moteur
         run: python tools/fetch_engine.py --verify
 
+      # Le cliquet : la liste versionnee fige les cas deja classes, et seul un nouveau
+      # litteral recopie fait echouer. Tourne une fois, sans dependance : il ne lit que
+      # l'arbre.
+      - name: Relire les tests (cliquet des litteraux)
+        if: runner.os == 'Linux'
+        run: python tools/relire_tests.py --exceptions tools/relire_tests.exceptions.tsv
+
       - name: Tests (Windows)
         if: runner.os != 'Linux'
         env:

@@ -1,0 +1,27 @@
+# Cas acceptés de tools/relire_tests.py : fichier<TAB>littéral<TAB>raison.
+# Chaque ligne est une décision relue, pas une exemption automatique. Retirer une
+# ligne dont le cas a disparu : le rapport le signale en « périmé ».
+
+test_app_smoke.py	Developed by Hormerty · © 2026	mention légale : le contrat est qu'elle ne soit jamais traduite
+test_app_smoke.py	SHA256SUMS	nom du fichier publié, contrat de la page de version
+test_app_smoke.py	le fichier doit contenir un objet JSON	message d'erreur montré à l'utilisateur ; le test vérifie qu'il nomme la faute
+test_core.py	Traceback (most recent call last):	littéral cherché dans la sortie du moteur, pas une valeur du nôtre
+test_doctor.py	base64	mot du message (le format de stockage), pas une valeur recopiée
+test_doctor.py	chmod 600	conseil affiché, contrat du message de diagnostic
+test_doctor.py	sha256	clé du verrou engine.json, contrat de format
+test_engine_compat.py	sha256	clé du verrou engine.json, contrat de format
+test_engine_compat.py	veille.py ou engine.json introuvable	message d'erreur de engine.verifier, contrat de l'API
+test_historique.py	WEBHOOKS	nom de variable d'environnement du moteur, contrat
+test_i18n.py	Developed by Hormerty · © 2026	mention légale : le contrat est qu'elle ne soit jamais traduite
+test_perimetre.py	le fichier doit contenir un objet JSON	message d'erreur montré à l'utilisateur ; le test vérifie qu'il nomme la faute
+test_perimetre.py	targets : liste non vide attendue	message d'erreur du validateur de périmètre, contrat
+test_runner.py	GITHUB_TOKEN	nom de variable d'environnement, contrat
+test_runner.py	PYTHONPATH	nom de variable d'environnement, contrat
+test_runner.py	PYTHONUTF8	nom de variable d'environnement, contrat
+test_runner.py	WEBHOOKS	nom de variable d'environnement du moteur, contrat
+test_runner.py	cp1252	nom d'encodage, contrat du décodeur
+test_schedule.py	<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>	contrat du XML : la politique d'instance compte
+test_schedule.py	<StartWhenAvailable>false</StartWhenAvailable>	contrat du XML : le rattrapage manqué compte
+test_schedule.py	<StartWhenAvailable>true</StartWhenAvailable>	contrat du XML : le rattrapage manqué compte
+test_schedule.py	OnBootSec=5min	contrat de l'unité systemd : le délai de démarrage compte
+test_updates.py	v1.2.0	valeur d'entrée du test de numérotation, pas une sortie du code

@@ -276,7 +276,10 @@ Two habits follow:
 
 `tools/relire_tests.py` lists the assertions that still copy a value or a sentence from the source.
 It is a triage report, not a verdict: an environment variable name, an XML element name or a footer
-belong to the contract and appear on both sides legitimately.
+belong to the contract and appear on both sides legitimately. With
+`--exceptions tools/relire_tests.exceptions.tsv` it becomes a CI ratchet: the versioned list
+freezes the cases classified once, only a **new** literal fails the run, and an exception whose
+case has disappeared is reported so it can be removed.
 
 ## The gate
 
