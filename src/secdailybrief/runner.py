@@ -202,6 +202,13 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         # L'apercu doit produire un fichier meme si le rapport du jour est deja parti : le
         # garde « un seul rapport par jour » du moteur ne connait pas le mode apercu.
         env["FORCE_VEILLE"] = "1"
+    # `Popen` n'accepte que des chaines : un `config.json` edite a la main (`"timezone": 42`,
+    # `"email_user": 5`) levait un TypeError dans le fil de travail, apres le pre-vol, au lieu
+    # du message « configuration incomplete » qui existe deja. Le panneau valide desormais
+    # avant de lancer ; cette contrainte reste la ceinture, pour les modes de diagnostic qui,
+    # eux, restent ouverts.
+    env = {cle: (valeur if isinstance(valeur, str) else str(valeur))
+           for cle, valeur in env.items() if valeur is not None}
     return env
 
 

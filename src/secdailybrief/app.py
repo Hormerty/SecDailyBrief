@@ -1324,6 +1324,17 @@ class Application:
         if runner.exige_mot_de_passe(mode) and not self.mot_de_passe:
             self._afficher_statut(self._texte("courriel.test.echec"))
             return
+        # Le panneau ne validait pas avant d'executer : un `config.json` edite a la main
+        # (`"email_user": 5`, `"heure": 600`) donnait une TypeError dans le fil de travail,
+        # apres le pre-vol, au lieu du message « configuration incomplete » qui existe deja et
+        # qui est traduit. Les boutons de diagnostic (« Verifier les sources », « Verifier les
+        # liens ») restent ouverts : ils servent justement quand quelque chose est douteux.
+        if mode in ("run", "alerte", "preview"):
+            problemes = configuration.valider(self.reglages)
+            if problemes:
+                self._reglages_en_attente = problemes
+                self._signaler_reglages()
+                return
 
         self._en_cours = True
         self._activer_boutons(False)

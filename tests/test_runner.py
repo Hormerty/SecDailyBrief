@@ -113,6 +113,15 @@ def test_une_cle_non_textuelle_ne_casse_pas_l_environnement(tmp_path):
     assert "NVD_API_KEY" not in env
 
 
+def test_l_environnement_ne_transmet_que_des_chaines(tmp_path):
+    """`Popen` n'accepte que des chaines : `"email_user": 5` levait une TypeError au lancement."""
+    env = runner.environnement({"email_user": 5, "timezone": 42, "smtp_security": 1},
+                               "x", tmp_path)
+
+    assert all(isinstance(valeur, str) for valeur in env.values())
+    assert env["EMAIL_USER"] == "5"
+
+
 def test_l_apercu_force_le_garde_du_moteur(tmp_path):
     """Le garde « rapport deja envoye » ne connait pas le mode apercu : on le contourne."""
     env = runner.environnement(CONFIG, "x", tmp_path, mode="preview")

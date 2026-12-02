@@ -63,3 +63,20 @@ def test_un_produit_null_est_accepte():
 def test_des_cibles_vides_sont_refusees():
     """Le moteur refuse une liste vide (`_liste_textes`) : l'application doit le dire avant."""
     assert config.valider_perimetre({"targets": []}) == ["targets : liste non vide attendue"]
+
+
+def test_une_section_presente_et_null_est_refusee():
+    """Le moteur refuse `countries: null` a l'import ; l'application doit le dire avant le run.
+
+    `get` ne separait pas « section absente » (le moteur prend son defaut) de « section
+    presente et nulle » (il la refuse) : les trois passaient pour saines ici.
+    """
+    for section in ("countries", "stack", "targets"):
+        problemes = config.valider_perimetre({section: None})
+        assert problemes, section
+        assert any(section in probleme for probleme in problemes), section
+
+
+def test_une_section_absente_reste_acceptee():
+    """Absente, c'est le defaut du moteur ; c'est une valeur nulle qu'il refuse."""
+    assert config.valider_perimetre({}) == []
