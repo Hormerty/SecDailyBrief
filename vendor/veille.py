@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import contextlib
 import csv
-import gzip
 import html
 import io
 import json
@@ -24,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -115,6 +115,25 @@ META_DERNIERE_VEILLE = "derniere_veille"
 FORCE_VEILLE = _env_bool("FORCE_VEILLE", False)
 MAX_KEV = 25
 TIMEOUT = 15
+#: Plafond d'une réponse HTTP : un flux hostile, ou un export qui grossit, ne doit pas faire
+#: monter le processus à plusieurs Go sans que la source fautive soit nommée.
+TAILLE_MAX_REPONSE = _env_int("TAILLE_MAX_REPONSE", 8_000_000, 100_000)
+#: Budget des enrichissements, en secondes à partir du début du run. Les boucles d'enrichissement
+#: (CVSS, SSVC) s'arrêtent proprement au-delà, au lieu de laisser le planificateur tuer le
+#: processus au milieu d'un envoi (M-4 : 40 CVE x 15 s valaient 600 s à elles seules).
+BUDGET_ENRICHISSEMENT = _env_int("BUDGET_ENRICHISSEMENT", 600, 30)
+_ECHEANCE: float | None = None
+
+
+def demarrer_budget(secondes: int | None = None) -> None:
+    """Fixe l'échéance des enrichissements pour ce run (None : le budget par défaut)."""
+    global _ECHEANCE
+    _ECHEANCE = time.monotonic() + (BUDGET_ENRICHISSEMENT if secondes is None else secondes)
+
+
+def _budget_epuise() -> bool:
+    """Vrai quand l'échéance du run est passée ; les boucles d'enrichissement s'arrêtent."""
+    return _ECHEANCE is not None and time.monotonic() >= _ECHEANCE
 
 TIMEZONE_NAME = _env_str("TZ", "Europe/Brussels")
 try:
@@ -1486,6 +1505,11 @@ SOURCE_EUVD = "EUVD (ENISA)"
 SOURCE_REDHAT = "Red Hat (CVE)"
 SOURCE_NVD = "NVD (éditeurs)"
 SOURCE_METASPLOIT = "Metasploit (CVE armées)"
+SOURCE_GCP = "GCP (bulletins)"
+#: Flux des bulletins de sécurité Google Cloud : securite uniquement, mais a part.
+#: Toutes les entrees partagent le meme `<updated>` (la reconstruction du flux), le titre est
+#: un identifiant, et la date, la severite et les CVE vivent dans le HTML.
+GCP_FEED = "https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml"
 # Cle facultative de l'API PRO (gratuite). Sans elle, le collecteur utilise l'acces anonyme.
 RANSOMWARE_API_KEY = _env_str("RANSOMWARE_API_KEY", "")
 # Jeton GitHub pour l'API Advisory : 5 000 requetes/heure au lieu de 60, quota partage entre tous
@@ -1499,6 +1523,7 @@ GITHUB_TOKEN = _env_str("GITHUB_TOKEN", "", "GH_TOKEN")
 EXTRA_SOURCE_NAMES = (
     SOURCE_KEV, SOURCE_GITHUB, SOURCE_RANSOMWARE_API,
     SOURCE_HIBP, SOURCE_EUVD, SOURCE_REDHAT, SOURCE_NVD, SOURCE_METASPLOIT,
+    SOURCE_GCP,
 )
 EXTRA_SOURCES = len(EXTRA_SOURCE_NAMES)
 # Pistes API non câblées ici car elles ne produisent pas des articles RSS :
@@ -1745,6 +1770,7 @@ SOURCE_LINKS[SOURCE_EUVD] = "https://euvd.enisa.europa.eu/"
 SOURCE_LINKS[SOURCE_REDHAT] = "https://access.redhat.com/security/"
 SOURCE_LINKS[SOURCE_NVD] = "https://nvd.nist.gov/"
 SOURCE_LINKS[SOURCE_METASPLOIT] = "https://www.metasploit.com/"
+SOURCE_LINKS[SOURCE_GCP] = "https://docs.cloud.google.com/support/bulletins"
 
 # Pondération des sources (idée reprise de CyberWatch) : 3 = autorité, 2 = recherche,
 # 1 = actualité, 0 = blog/OSINT. Le score final est ajusté dans collect_rss.
@@ -1769,6 +1795,7 @@ SOURCE_WEIGHTS = {
     "Have I Been Pwned": 2, "EUVD (ENISA)": 3,
     "NVD (éditeurs)": 2,
     "Metasploit (CVE armées)": 3,
+    "GCP (bulletins)": 3,
     "RansomLook": 2,
     "CyberScoop (Ransomware)": 2, "FrenchBreaches": 2,
     "Databreaches.net": 2, "CNIL": 1, "Dark Web Informer": 2,
@@ -2448,6 +2475,52 @@ def _raison_courte(exc: Exception) -> str:
     return nom
 
 
+def lire_borne(reponse, plafond: int | None = None) -> bytes:
+    """Corps d'une réponse, borné ; refuse au-delà du plafond.
+
+    `r.content` charge tout en mémoire : un flux hostile, ou un export qui grossit, faisait
+    monter le processus à plusieurs Go sans nommer la source fautive. La lecture se fait par
+    morceaux et s'arrête au plafond ; un `Content-Length` déjà trop grand est refusé avant.
+    """
+    plafond = TAILLE_MAX_REPONSE if plafond is None else plafond
+    entetes = getattr(reponse, "headers", None) or {}
+    annonce = str(entetes.get("Content-Length") or "").strip()
+    if annonce.isdigit() and int(annonce) > plafond:
+        raise ValueError(f"reponse annoncee trop volumineuse ({annonce} octets)")
+    morceaux = []
+    taille = 0
+    for morceau in reponse.iter_content(chunk_size=64 * 1024):
+        if not morceau:
+            continue
+        taille += len(morceau)
+        if taille > plafond:
+            raise ValueError(f"reponse trop volumineuse (> {plafond} octets)")
+        morceaux.append(morceau)
+    return b"".join(morceaux)
+
+
+def decompresser_borne(donnees: bytes, plafond: int | None = None) -> bytes:
+    """Décompression gzip bornée : un fichier piégé peut rendre plusieurs Go."""
+    plafond = TAILLE_MAX_REPONSE if plafond is None else plafond
+    flux = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    sortie = flux.decompress(donnees, plafond)
+    if flux.unconsumed_tail or not flux.eof:
+        raise ValueError(f"flux gzip interrompu ou trop volumineux (> {plafond} octets)")
+    return sortie
+
+
+def _valeur_cvss(brut) -> float | None:
+    """Score CVSS d'un champ JSON, ou None : un type inattendu ne doit pas perdre la source."""
+    if isinstance(brut, dict):
+        brut = brut.get("score")
+    if brut is None or isinstance(brut, bool):
+        return None
+    try:
+        return float(brut)
+    except (TypeError, ValueError):
+        return None
+
+
 def fetch_feed(session: requests.Session, url: str, reader_only: bool = False):
     """Récupère un flux, avec une seconde tentative sous un agent de lecteur.
 
@@ -3047,6 +3120,101 @@ def collect_redhat(session: requests.Session, since: datetime):
     return articles, None
 
 
+def _bulletin_gcp(entree: dict) -> dict | None:
+    """Date réelle, sévérité, résumé et CVE d'un bulletin, lus dans son HTML.
+
+    Le flux partage un seul `<updated>` (l'heure de reconstruction) et titre chaque entrée par
+    un identifiant `GCP-2026-NNN` : sans lire le bloc « Published », les trente bulletins
+    seraient datés du même instant et la source paraîtrait fraîche chaque jour.
+    """
+    contenu_html = ""
+    contenu = entree.get("content") or []
+    if contenu:
+        contenu_html = str(contenu[0].get("value") or "")
+    if not contenu_html:
+        contenu_html = str(entree.get("summary") or "")
+    if not contenu_html:
+        return None
+    trouve = re.search(r"Published:\s*(?:</strong>)?\s*(\d{4}-\d{2}-\d{2})", contenu_html)
+    if not trouve:
+        return None
+    try:
+        date = datetime.strptime(trouve.group(1), "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    severite = ""
+    cellule = re.search(r"<td>\s*(Critical|High|Medium|Low)\s*</td>", contenu_html, re.I)
+    if cellule:
+        severite = cellule.group(1).capitalize()
+    resume = ""
+    bloc = re.search(r"<td>\s*(.*?)</td>", contenu_html, re.S)
+    if bloc:
+        resume = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ",
+                                            html.unescape(bloc.group(1)))).strip()
+    texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", contenu_html))).strip()
+    return {"date": date, "severite": severite, "resume": resume, "texte": texte,
+            "cves": tuple(sorted(extract_cves(texte)))}
+
+
+def collect_gcp(session: requests.Session, since: datetime):
+    """Bulletins de sécurité Google Cloud, un flux Atom à part entière.
+
+    `RSS_SOURCES` ne peut pas l'accueillir : les entrées ne portent ni date réelle ni sévérité
+    dans les champs Atom, et les liens ne se distinguent que par leur ancre — les trente
+    bulletins vivent sur une seule page. Le collecteur lit donc le HTML, garde le fragment dans
+    le lien (deux bulletins, deux clés), date chaque article du `Published:` du bulletin, et
+    note la fraîcheur de la même source : sans cela, la source serait datée de la reconstruction
+    du flux et paraîtrait fraîche tous les jours, y compris le jour où Google cesse de publier.
+    """
+    try:
+        reponse = session.get(GCP_FEED, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
+        reponse.raise_for_status()
+        flux = feedparser.parse(reponse.content)
+    except (requests.RequestException, AttributeError) as exc:
+        log.warning("%s: %s", SOURCE_GCP, exc)
+        return [], f"{SOURCE_GCP}: {_raison_courte(exc)}"
+    if not flux.entries:
+        log.warning("%s: unreadable feed", SOURCE_GCP)
+        return [], f"{SOURCE_GCP}: unreadable feed"
+
+    articles = []
+    fraicheur: datetime | None = None
+    for entree in flux.entries:
+        lu = _bulletin_gcp(entree)
+        if lu is None:
+            continue
+        date = lu["date"]
+        # La fraîcheur suit le bulletin le plus récent, même quand il sort de la fenêtre.
+        if fraicheur is None or date > fraicheur:
+            fraicheur = date
+        if date < since:
+            continue
+        lien = str(entree.get("link") or "").strip()
+        if not lien.startswith(("http://", "https://")):
+            continue
+        identifiant = str(entree.get("title") or "").strip() or "GCP"
+        titre = f"{identifiant}: {lu['resume']}" if lu["resume"] else identifiant
+        texte = f"{titre} {lu['texte']}"
+        score, _ = compute_criticality(texte)
+        score += SOURCE_WEIGHTS.get(SOURCE_GCP, 0)
+        articles.append(Article(
+            source=SOURCE_GCP,
+            title=titre[:300],
+            link=lien,
+            date=date,
+            category=ALERTS,
+            detail=lu["resume"][:400],
+            tags=analyse_badges(texte, ()),
+            score=score,
+            severity=lu["severite"] or severity_badge(score),
+            cves=lu["cves"],
+        ))
+    if fraicheur is not None:
+        SOURCE_FRAICHEUR[SOURCE_GCP] = fraicheur.date().isoformat()
+    log.info("%s: %d articles", SOURCE_GCP, len(articles))
+    return articles, None
+
+
 def collect_hibp(session: requests.Session, since: datetime):
     """Fuites publiees par Have I Been Pwned : nom, volume et date d'ajout.
 
@@ -3081,8 +3249,14 @@ def collect_hibp(session: requests.Session, since: datetime):
         nom = str(f.get("Name") or f.get("Title") or "").strip()
         if not nom:
             continue
-        comptes = int(f.get("PwnCount") or 0)
-        code = tld_country(f.get("Domain") or "")
+        try:
+            comptes = int(f.get("PwnCount") or 0)
+        except (TypeError, ValueError):
+            comptes = 0
+        domaine = f.get("Domain")
+        # Un champ de type inattendu ne doit pas supprimer la source entiere : l'entree garde sa
+        # valeur par defaut et le reste du flux reste lisible (M-6).
+        code = tld_country(domaine) if isinstance(domaine, str) else ""
         score = 6 + (1 if comptes >= 100_000 else 0) + (1 if comptes >= 1_000_000 else 0)
         if code:
             score += 3 if code in HOME_COUNTRIES else 1
@@ -3114,9 +3288,10 @@ def collect_euvd(session: requests.Session, since: datetime):
     """
     url = "https://euvdservices.enisa.europa.eu/api/kev/dump"
     try:
-        response = session.get(url, timeout=TIMEOUT, headers={"Accept": "application/json"})
+        response = session.get(url, timeout=TIMEOUT,
+                               headers={"Accept": "application/json"}, stream=True)
         response.raise_for_status()
-        entrees = response.json()
+        entrees = json.loads(lire_borne(response))
         if isinstance(entrees, dict):
             entrees = entrees.get("items") or entrees.get("data") or []
         if not isinstance(entrees, list):
@@ -3302,9 +3477,9 @@ def dedupe_ransomware(results: list) -> list:
 def collect_cisa_kev(session: requests.Session, seen: set[str]):
     url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
     try:
-        response = session.get(url, timeout=TIMEOUT)
+        response = session.get(url, timeout=TIMEOUT, stream=True)
         response.raise_for_status()
-        data = response.json()
+        data = json.loads(lire_borne(response))
         vulns = data.get("vulnerabilities", []) if isinstance(data, dict) else []
         if not isinstance(vulns, list):
             raise ValueError("invalid vulnerabilities field")
@@ -3410,9 +3585,9 @@ def collect_metasploit_cves(session: requests.Session):
     le passage du simple PoC au stade armé, souvent avant l'inscription au KEV.
     """
     try:
-        response = session.get(METASPLOIT_URL, timeout=TIMEOUT)
+        response = session.get(METASPLOIT_URL, timeout=TIMEOUT, stream=True)
         response.raise_for_status()
-        texte = response.text
+        texte = lire_borne(response).decode("utf-8", "replace")
     except requests.RequestException as exc:
         log.warning("%s: %s", SOURCE_METASPLOIT, exc)
         return [], f"{SOURCE_METASPLOIT}: {exc}"
@@ -3512,6 +3687,17 @@ def enrich_with_mirage(groups: dict[str, list[Article]],
     return enrichis
 
 
+def _github_advisories(session: requests.Session, url: str, parametres: dict,
+                       entetes: dict) -> list:
+    """Une page de l'API Advisory ; leve si le format n'est pas celui attendu."""
+    r = session.get(url, params=parametres, timeout=TIMEOUT, headers=entetes)
+    r.raise_for_status()
+    data = r.json()
+    if not isinstance(data, list):
+        raise ValueError("unexpected format")
+    return data
+
+
 def collect_github_advisories(session: requests.Session, since: datetime):
     """GitHub Advisory Database (API) : complète les flux RSS pour l'open source."""
     url = "https://api.github.com/advisories"
@@ -3520,18 +3706,22 @@ def collect_github_advisories(session: requests.Session, since: datetime):
     entetes = {"Accept": "application/vnd.github+json"}
     if GITHUB_TOKEN:
         entetes["Authorization"] = f"Bearer {GITHUB_TOKEN}"
+    parametres = {"per_page": 100, "sort": "published", "direction": "desc"}
     try:
-        r = session.get(url, params={"per_page": 100, "sort": "published",
-                                     "direction": "desc"}, timeout=TIMEOUT, headers=entetes)
-        r.raise_for_status()
-        data = r.json()
+        data = _github_advisories(session, url, parametres, entetes)
     except (requests.RequestException, ValueError) as exc:
         log.warning("GitHub Advisory: %s", exc)
         return [], f"GitHub Advisory: {exc}"
-    if not isinstance(data, list):
-        return [], "GitHub Advisory: unexpected format"
+    # Les avis « paquet malveillant » n'ont pas de CVE : une vague d'avis CVE les sort des cent
+    # plus récents, et la couverture retombait à « au mieux ». Une requête dédiée les ramène.
+    # Un échec de cette seconde requête ne perd pas la première : la source reste lisible.
+    try:
+        data += _github_advisories(session, url, {**parametres, "type": "malware"}, entetes)
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("GitHub Advisory (malware): %s", exc)
 
     articles = []
+    vus: set[str] = set()
     for adv in data:
         if not isinstance(adv, dict):
             continue
@@ -3544,12 +3734,15 @@ def collect_github_advisories(session: requests.Session, since: datetime):
         link = adv.get("html_url") or ""
         if not link.startswith("https://"):
             continue
+        if link in vus:
+            continue                    # la requete malware peut recouper la liste generale
+        vus.add(link)
         cve = adv.get("cve_id") or ""
         ghsa = adv.get("ghsa_id") or ""
         identifier = cve or ghsa or "GHSA"
         summary = adv.get("summary") or "GitHub advisory"
         title = f"{identifier}: {summary}"[:300]
-        cvss = (adv.get("cvss") or {}).get("score")
+        cvss = _valeur_cvss(adv.get("cvss"))
         severity = (adv.get("severity") or "").lower()
         score = 4
         if severity == "critical":
@@ -3582,7 +3775,7 @@ def collect_github_advisories(session: requests.Session, since: datetime):
                 cves=tuple(sorted(cves)),
                 ttps=detect_ttps(text),
                 actors=detect_actors(text),
-                cvss=float(cvss) if isinstance(cvss, (int, float)) else None,
+                cvss=cvss,
             )
         )
     articles.sort(key=lambda a: (a.score, a.date), reverse=True)
@@ -3644,9 +3837,11 @@ _EPSS_CACHE: dict[str, float] | None = None
 def _load_epss_bulk(session: requests.Session) -> dict[str, float]:
     """Télécharge le CSV quotidien EPSS (une requête, tous les scores)."""
     try:
-        r = session.get(EPSS_CSV_URL, timeout=60)
+        r = session.get(EPSS_CSV_URL, timeout=60, stream=True)
         r.raise_for_status()
-        with gzip.open(io.BytesIO(r.content), "rt", encoding="utf-8-sig", newline="") as stream:
+        donnees = decompresser_borne(lire_borne(r))
+        with io.TextIOWrapper(io.BytesIO(donnees), encoding="utf-8-sig",
+                              newline="") as stream:
             rows = (line for line in stream if not line.startswith("#"))
             result: dict[str, float] = {}
             for row in csv.DictReader(rows):
@@ -3722,7 +3917,7 @@ def fetch_cvss(session: requests.Session, cve: str) -> tuple[float | None, bool,
     """Retourne (score, limite_de_debit_atteinte, produit_ou_None)."""
     headers = {"apiKey": NVD_API_KEY} if NVD_API_KEY else {}
     try:
-        r = session.get(NVD_URL, params={"cveId": cve}, headers=headers, timeout=20)
+        r = session.get(NVD_URL, params={"cveId": cve}, headers=headers, timeout=20, stream=True)
     except requests.RequestException as exc:
         log.warning("NVD %s: %s", cve, exc)
         return None, False, None
@@ -3736,8 +3931,8 @@ def fetch_cvss(session: requests.Session, cve: str) -> tuple[float | None, bool,
     if r.status_code != 200:
         return None, False, None
     try:
-        vulns = r.json().get("vulnerabilities", [])
-    except ValueError:
+        vulns = json.loads(lire_borne(r)).get("vulnerabilities", [])
+    except (ValueError, AttributeError):
         return None, False, None
     if not vulns:
         return None, False, None  # CVE trop récente, pas encore analysée par le NVD
@@ -3766,6 +3961,9 @@ def enrich(session: requests.Session, groups: dict[str, list[Article]],
     to_fetch = [c for c in order if c not in cvss][:MAX_CVSS]
     pause = 0.7 if NVD_API_KEY else 6.5
     for i, c in enumerate(to_fetch):
+        if _budget_epuise():
+            log.warning("CVSS: budget epuise, %d CVE non interrogees", len(to_fetch) - i)
+            break
         if i:
             time.sleep(pause)
         score, rate_limited, produit = fetch_cvss(session, c)
@@ -4093,6 +4291,22 @@ def inject_section_articles(groups: dict[str, list[Article]],
     for a in candidats[:budget]:
         displayed[a.source].append(a)
     return displayed
+
+
+def liens_affiches(groups: dict[str, list[Article]], email_limit: int) -> set[str]:
+    """Les liens réellement présents dans le rapport envoyé.
+
+    La liste plafonnée ne suffit pas : les rubriques pays et produits réinjectent jusqu'à 24
+    articles (`inject_section_articles`), et la section « priorités du jour » en affiche
+    d'autres. Les compter comme affichés évite qu'ils reviennent le lendemain comme « cachés »
+    par le plafond (B-21).
+    """
+    affiches = {source: list(items)
+                for source, items in limit_for_email(groups, email_limit).items()}
+    inject_section_articles(groups, affiches)
+    liens = {a.link for items in affiches.values() for a in items}
+    liens |= {a.link for a in top_priorities(groups)}
+    return liens
 
 
 def _etiquette_langue(titre: str) -> str:
@@ -4552,7 +4766,8 @@ def build_message(sender: str, recipient: str, subject: str,
     return msg
 
 
-def send_email(config: tuple[str, str, str], subject: str, html_body: str, text_body: str) -> None:
+def send_email(config: tuple[str, str, str], subject: str, html_body: str, text_body: str,
+               *, copie: str | None = None) -> None:
     sender, password, recipient = config
     msg = build_message(sender, recipient, subject, html_body, text_body)
 
@@ -4573,6 +4788,10 @@ def send_email(config: tuple[str, str, str], subject: str, html_body: str, text_
                     server.login(sender, password)
                     server.send_message(msg)
             log.info("E-mail sent successfully.")
+            if copie:
+                # H-2 : la copie de ce qui vient de partir, pour que « Ouvrir le rapport »
+                # ouvre quelque chose. Un échec d'écriture est déjà avalé par l'aide.
+                ecrire_copie_rapport(html_body, text_body, nom=copie)
             return
         except smtplib.SMTPAuthenticationError:
             log.error("SMTP authentication refused: check EMAIL_USER / EMAIL_PASSWORD "
@@ -4585,6 +4804,28 @@ def send_email(config: tuple[str, str, str], subject: str, html_body: str, text_
                 time.sleep(5 * attempt)
     if last_error is not None:
         raise last_error
+
+
+def ecrire_copie_rapport(html_report: str, text_report: str,
+                         dossier: str | Path = ".", nom: str = "rapport") -> list[Path]:
+    """Écrit une copie du rapport envoyé : `rapport.html` et `rapport.txt`.
+
+    L'application offrait « Ouvrir le rapport » alors qu'aucun rapport envoyé n'était gardé :
+    le bouton ouvrait l'aperçu du jour, ou rien du tout. Une copie du dernier envoi reste dans
+    le dossier de travail (celui où tourne le moteur). Un échec d'écriture est journalisé et ne
+    remet pas en cause l'envoi, qui a déjà eu lieu.
+    """
+    ecrits: list[Path] = []
+    dossier = Path(dossier)
+    for extension, corps in ((".html", html_report), (".txt", text_report)):
+        chemin = dossier / f"{nom}{extension}"
+        try:
+            chemin.write_text(corps, encoding="utf-8")
+        except OSError as exc:
+            log.warning("Copie du rapport non ecrite (%s) : %s", chemin, exc)
+            continue
+        ecrits.append(chemin)
+    return ecrits
 
 
 # --- Programme principal -----------------------------------------------------
@@ -4735,7 +4976,10 @@ def enrichir_ssvc(session: requests.Session, groups: dict[str, list[Article]],
 
     nouvelles = 0
     ajouts = 0
-    for cve in demandees:
+    for index, cve in enumerate(demandees):
+        if _budget_epuise():
+            log.warning("SSVC: budget epuise, %d CVE non interrogees", len(demandees) - index)
+            break
         url = _url_vulnrichment(cve)
         if not url:
             continue
@@ -4829,7 +5073,8 @@ def _preview_state():
     """
     ancien = os.getcwd()
     with tempfile.TemporaryDirectory(prefix="veille-apercu-") as tmp:
-        for nom in (SEEN_FILE, DB_FILE, KEV_CACHE_FILE, METASPLOIT_CACHE_FILE):
+        for nom in (SEEN_FILE, DB_FILE, KEV_CACHE_FILE, METASPLOIT_CACHE_FILE,
+                    SSVC_CACHE_FILE, ALERT_FILE):
             source = Path(nom)
             if source.exists():
                 shutil.copy2(source, Path(tmp) / source.name)
@@ -4848,6 +5093,7 @@ def main() -> int:
     seen = set(previous)
     since = datetime.now(timezone.utc) - timedelta(hours=WINDOW_HOURS)
     session = create_session()
+    demarrer_budget()
     conn = open_db()
 
     # Garde de redondance : si le rapport du jour est déjà parti (créneaux précédents), on s'arrête
@@ -4899,6 +5145,11 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             log.exception("%s: unexpected failure", SOURCE_METASPLOIT)
             results.append(([], f"{SOURCE_METASPLOIT}: unexpected error ({type(exc).__name__})"))
+        try:
+            results.append(collect_gcp(session, since))
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s: unexpected failure", SOURCE_GCP)
+            results.append(([], f"{SOURCE_GCP}: unexpected error ({type(exc).__name__})"))
         with ThreadPoolExecutor(max_workers=8) as pool:
             results += list(pool.map(
                 lambda s: collect_source(s, since, seen), RSS_SOURCES))
@@ -4953,6 +5204,10 @@ def main() -> int:
                              a.title[:90], f" ({m})" if m else "")
 
         if not groups and not errors and not PREVIEW:
+            # Même un jour calme doit écrire l'état des sources : sans cela, un jour sans
+            # nouvel article n'avançait aucun compteur, et une source silencieuse restait
+            # indiscernable d'une source morte (B-20).
+            record_source_results(conn, SOURCE_RESULTS)
             log.info("Nothing new: no e-mail sent.")
             return 0
 
@@ -5040,14 +5295,12 @@ def main() -> int:
                      PREVIEW_OUT, PREVIEW_OUT)
             return 0
 
-        send_email(config, subject, html_report, text_report)
+        send_email(config, subject, html_report, text_report, copie="rapport")
         meta_set(conn, META_DERNIERE_VEILLE, today)
 
         # On ne mémorise qu'APRÈS un envoi réussi : si l'envoi échoue, rien n'est perdu.
         all_links = {a.link for items in groups.values() for a in items}
-        shown_links = {a.link for items in limit_for_email(groups, email_limit).values()
-                       for a in items}
-        shown_links |= {a.link for a in top_priorities(groups)}
+        shown_links = liens_affiches(groups, email_limit)
         hidden = all_links - shown_links  # coupés par le plafond : ils pourront revenir
         save_seen_links(previous, [link for link in new_links if link not in hidden])
         store_stats(conn, groups, infos, today)
@@ -5283,6 +5536,7 @@ def main_alert() -> int:
     known = set(previous)
     since = datetime.now(timezone.utc) - timedelta(hours=ALERT_WINDOW_HOURS)
     session = create_session()
+    demarrer_budget()
     try:
         results = [collect_cisa_kev(session, set())]
     except Exception as exc:  # noqa: BLE001 - KEV ne doit pas empêcher les RSS
@@ -5323,6 +5577,11 @@ def main_alert() -> int:
     except Exception as exc:  # noqa: BLE001
         log.exception("%s: unexpected failure", SOURCE_METASPLOIT)
         results.append(([], f"{SOURCE_METASPLOIT}: unexpected error ({type(exc).__name__})"))
+    try:
+        results.append(collect_gcp(session, since))
+    except Exception as exc:  # noqa: BLE001
+        log.exception("%s: unexpected failure", SOURCE_GCP)
+        results.append(([], f"{SOURCE_GCP}: unexpected error ({type(exc).__name__})"))
     with ThreadPoolExecutor(max_workers=8) as pool:
         results += list(pool.map(lambda s: collect_source(s, since, set()), sources_alerte()))
 
