@@ -17,15 +17,12 @@ passe SMTP, webhooks, jetons — vit dans le fichier chiffré par DPAPI.
 """
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
-import os
 import re
-import tempfile
 from pathlib import Path
 
-from . import plateforme
+from . import plateforme, stockage
 
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
@@ -92,32 +89,15 @@ def _lire(chemin: Path) -> dict:
 def _ecrire(chemin: Path, donnees: dict) -> None:
     """Écrit par fichier temporaire puis remplace : jamais de configuration à moitié écrite.
 
-    `mkstemp` donne un nom imprevisible, une creation exclusive et le mode 0600 : le
-    provisoire previsible d'avant pouvait etre detourne par un lien symbolique, et deux
-    ecrivains simultanes (reglages et migration) se perdaient l'un l'autre.
+    Le geste lui-même (provisoire privé, `fsync`, renommage, reprise sous Windows) vit dans
+    `stockage.ecrire_atomique`, comme pour les secrets et l'historique. Le verrou reste ici : il
+    couvre aussi la relecture qui précède certaines écritures.
     """
     chemin.parent.mkdir(parents=True, exist_ok=True)
     contenu = json.dumps(donnees, indent=2, ensure_ascii=False) + "\n"
     verrou = chemin.with_name(chemin.name + ".lock")
     with plateforme.verrou_fichier(verrou):
-        descripteur, temporaire = tempfile.mkstemp(
-            dir=str(chemin.parent), prefix=chemin.name + ".", suffix=".tmp")
-        try:
-            with os.fdopen(descripteur, "w", encoding="utf-8") as fichier:
-                descripteur = None
-                fichier.write(contenu)
-                fichier.flush()
-                os.fsync(fichier.fileno())
-            os.replace(temporaire, chemin)
-        except BaseException:
-            # Disque plein, dossier en lecture seule, ou contenu non encodable : le provisoire
-            # ne doit pas rester. `BaseException` comme dans `secrets.enregistrer`, sinon un
-            # `UnicodeEncodeError` laissait un `config.json.<rand>.tmp` derriere lui.
-            if descripteur is not None:
-                os.close(descripteur)
-            with contextlib.suppress(OSError):
-                Path(temporaire).unlink()
-            raise
+        stockage.ecrire_atomique(chemin, contenu)
 
 
 def charger(dossier: Path) -> dict:

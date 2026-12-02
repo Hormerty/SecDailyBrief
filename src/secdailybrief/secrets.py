@@ -7,14 +7,11 @@ du base64, pour rester inspectable sans être lisible d'un coup d'œil.
 from __future__ import annotations
 
 import base64
-import contextlib
 import json
 import logging
-import os
-import tempfile
 from pathlib import Path
 
-from . import plateforme
+from . import plateforme, stockage
 
 log = logging.getLogger(__name__)
 
@@ -33,30 +30,14 @@ def enregistrer(chemin: Path, mot_de_passe: str) -> None:
     L'ancienne version tronquait le fichier en place (`O_TRUNC`) : une mort pendant l'écriture,
     ou un disque plein, perdait *tous* les secrets — mot de passe SMTP, webhooks et clés d'API
     vivent dans le même blob. Un provisoire écrit en 0600 puis `os.replace` rend l'opération
-    atomique ; le fichier précédent reste intact jusqu'au remplacement.
+    atomique ; le fichier précédent reste intact jusqu'au remplacement. Le geste est celui de
+    `stockage.ecrire_atomique` ; le verrou reste ici parce qu'il couvre aussi les lectures.
     """
     chemin.parent.mkdir(parents=True, exist_ok=True)
     donnees = base64.b64encode(proteger(mot_de_passe))
     verrou = chemin.with_name(chemin.name + ".lock")
     with plateforme.verrou_fichier(verrou):
-        # `mkstemp` : nom imprevisible, creation exclusive (O_EXCL), mode 0600 des l'ouverture.
-        # Un provisoire previsible pouvait etre remplace par un lien symbolique, et deux
-        # ecrivains simultanes se perdaient l'un l'autre.
-        descripteur, provisoire = tempfile.mkstemp(
-            dir=str(chemin.parent), prefix=chemin.name + ".", suffix=".tmp")
-        try:
-            with os.fdopen(descripteur, "wb") as fichier:
-                descripteur = None          # fermé par le contexte
-                fichier.write(donnees)
-                fichier.flush()
-                os.fsync(fichier.fileno())
-            os.replace(provisoire, chemin)
-        except BaseException:
-            if descripteur is not None:
-                os.close(descripteur)
-            with contextlib.suppress(OSError):
-                Path(provisoire).unlink()
-            raise
+        stockage.ecrire_atomique(chemin, donnees)
 
 
 def charger(chemin: Path) -> str | None:

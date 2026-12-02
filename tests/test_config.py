@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from secdailybrief import config, secrets
+from secdailybrief import config, secrets, stockage
 
 
 def test_defauts_appliques_quand_rien_n_est_enregistre(tmp_path):
@@ -157,7 +157,7 @@ def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
     def refuse(*a, **k):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(secrets.os, "replace", refuse)
+    monkeypatch.setattr(stockage.os, "replace", refuse)
 
     with pytest.raises(OSError):
         secrets.enregistrer_jetons(chemin, {"smtp_password": "nouveau"})

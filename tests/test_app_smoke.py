@@ -518,6 +518,34 @@ def test_la_fenetre_d_historique_liste_les_executions(application):
     fenetres[-1].destroy()
 
 
+def test_la_fenetre_d_historique_dit_un_fichier_illisible(application, monkeypatch):
+    """Une table vide dirait « aucun historique » alors que le fichier existe et se refuse."""
+
+    def illisible(*a, **k):
+        raise OSError("droits refuses")
+
+    monkeypatch.setattr(app.historique, "recentes", illisible)
+    application.afficher_panneau()
+
+    application._ouvrir_historique()
+
+    fenetres = [w for w in application.racine.winfo_children() if isinstance(w, tk.Toplevel)]
+    assert fenetres, "aucune fenêtre d'historique ouverte"
+    textes = []
+
+    def parcourir(widget):
+        for enfant in widget.winfo_children():
+            try:
+                textes.append(str(enfant.cget("text")))
+            except tk.TclError:
+                pass
+            parcourir(enfant)
+
+    parcourir(fenetres[-1])
+    assert application._texte("histo.illisible") in textes
+    fenetres[-1].destroy()
+
+
 def test_un_perimetre_fautif_est_signale_et_restaure(application, monkeypatch):
     """Le fichier fautif doit être nommé à l'ouverture, pas découvert au run."""
     mauvais = config.chemin_perimetre(application.dossier)

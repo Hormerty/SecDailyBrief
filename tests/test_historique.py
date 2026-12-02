@@ -190,3 +190,53 @@ def test_un_verrou_abandonne_ne_bloque_pas():
     historique.enregistrer("ok", 1.0, "run")
 
     assert len(historique.charger()) == 1
+
+
+# --- Lecture sous verrou, et « illisible » n'est pas « vide » ------------------------------
+
+
+def test_la_lecture_prend_le_verrou_de_l_historique(isole_donnees, monkeypatch):
+    """Le panneau lisait sans verrou : sous Windows, `os.replace` le faisait échouer."""
+    pris = []
+    vrai = historique.plateforme.verrou_fichier
+
+    def surveille(chemin):
+        pris.append(str(chemin))
+        return vrai(chemin)
+
+    monkeypatch.setattr(historique.plateforme, "verrou_fichier", surveille)
+
+    historique.charger()
+
+    assert pris, "la lecture doit prendre le verrou"
+    assert pris[0].endswith(".verrou")
+
+
+def test_un_fichier_absent_rend_une_liste_vide(isole_donnees):
+    assert historique.charger() == []
+
+
+def test_un_fichier_illisible_leve_au_lieu_de_rendre_vide(isole_donnees):
+    """Un dossier a la place du fichier : le panneau doit dire « illisible », pas « vide »."""
+    chemin = historique.chemin()
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.mkdir()
+
+    with pytest.raises(OSError):
+        historique.charger()
+
+
+def test_l_ecriture_ne_prend_pas_deux_fois_le_verrou(isole_donnees, monkeypatch):
+    """`charger()` prend le verrou ; l'ecrivain, qui le tient deja, lit sans le reprendre."""
+    appels = []
+    vrai = historique.plateforme.verrou_fichier
+
+    def surveille(chemin):
+        appels.append(str(chemin))
+        return vrai(chemin)
+
+    monkeypatch.setattr(historique.plateforme, "verrou_fichier", surveille)
+
+    historique.enregistrer("ok", 1.0, "run")
+
+    assert len(appels) == 1, appels
