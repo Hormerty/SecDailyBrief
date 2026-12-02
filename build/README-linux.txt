@@ -1,5 +1,5 @@
-SecDailyBrief 1.7.15
-====================
+SecDailyBrief 1.8.0
+===================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
 stack. No account, no telemetry.

@@ -4,6 +4,40 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.0, 2 December 2026
+
+### Added
+
+- **`--doctor --json`.** The same checks as `--doctor`, serialised: `version`, one object per
+  verification (`nom`, `statut`, `detail`) and a `resume` carrying the three counts. The exit
+  code is the same as the text report — 1 when a check fails — so a script, an SSH session or a
+  CI reads it without parsing the table. `--json` without `--doctor` is refused.
+
+- **`tools/relire_tests.py` is a CI ratchet.** The tool already listed the assertions that copy a
+  value from the code; `tools/relire_tests.exceptions.tsv` now records the 23 distinct literals
+  (31 occurrences) classified once, each with its reason. The CI runs it before the suite: a new
+  copied literal fails, and an exception whose case disappeared is reported for removal. An
+  environment variable name, an XML element name or the legal footer is a contract and stays
+  accepted, with the reason written next to it.
+
+### Changed
+
+- **The atomic write gesture lives in one place.** `config.json`, the secret store and the history
+  each rebuilt the same `mkstemp` → `fsync` → `os.replace` sequence; `stockage.ecrire_atomique()`
+  now carries it, with a short retry when Windows refuses the replacement because a reader holds
+  the destination open.
+
+- **The settings are declared once.** `DEFAUTS` and `valider` now derive from one `CHAMPS` table:
+  each setting carries its default, its rule and the message key that names it. The defaults can
+  no longer drift from the rules, and a rule without a translated message fails the suite. No
+  value is accepted or refused differently than before.
+
+- **`app.py` is split by responsibility.** The first-run wizard lives in `assistant.py` (a
+  mixin), the presentation — sizes, banner, cards — in `theme.py`, and the state read at startup
+  (settings, secrets, perimeter, system language) in `etat.py`; `app.py` keeps the panel, the
+  runs and the dialogs, at 842 lines instead of 1 692. The move is mechanical: same names, same
+  behaviour, and the suite passes unchanged.
+
 ### Fixed
 
 - **The history is read under the same lock as its writer.** On Windows, `os.replace` fails while
@@ -13,45 +47,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
   empty, and the writer reads through a private unlocked path — taking the lock twice would
   deadlock the first write.
 
-### Changed
-
-- **The atomic write gesture lives in one place.** `config.json`, the secret store and the history
-  each rebuilt the same `mkstemp` → `fsync` → `os.replace` sequence; `stockage.ecrire_atomique()`
-  now carries it, with a short retry when Windows refuses the replacement because a reader holds
-  the destination open.
-
-### Added
-
-- **`--doctor --json`.** The same checks as `--doctor`, serialised: `version`, one object per
-  verification (`nom`, `statut`, `detail`) and a `resume` carrying the three counts. The exit
-  code is the same as the text report — 1 when a check fails — so a script, an SSH session or a
-  CI reads it without parsing the table. `--json` without `--doctor` is refused.
-
-### Changed
-
-- **The settings are declared once.** `DEFAUTS` and `valider` now derive from one `CHAMPS` table:
-  each setting carries its default, its rule and the message key that names it. The defaults can
-  no longer drift from the rules, and a rule without a translated message fails the suite. No
-  value is accepted or refused differently than before.
-
-### Added
-
-- **`tools/relire_tests.py` is a CI ratchet.** The tool already listed the assertions that copy a
-  value from the code; `tools/relire_tests.exceptions.tsv` now records the 23 distinct literals
-  (31 occurrences) classified once, each with its reason. The CI runs it before the suite: a new
-  copied literal fails, and an exception whose case disappeared is reported for removal. An
-  environment variable name, an XML element name or the legal footer is a contract and stays
-  accepted, with the reason written next to it.
-
-### Fixed
-
 - **"Open the report" opens the most recent one, and the last sent report is kept.** The button
   tried `preview.html` before `rapport.html`, so after a real send it opened another day's
   preview or nothing. The engine, re-pinned in this release, now writes `rapport.html` and
   `rapport.txt` after a successful send; the button opens whichever of the two files was written
   last, and still says so honestly when neither exists.
-
-### Fixed
 
 - **A refused run leaves a trace.** An alert that lands while a report is running is refused by
   the instance lock; until now the refusal vanished — no history line, and the panel showed only
@@ -61,22 +61,12 @@ Changes accumulate here between two versions. When one is cut, this section beco
   rotation fail and the line was lost. The child's output is already drained and journalled by
   the parent (M-8).
 
-### Fixed
-
 - **A scheduled task installed by an earlier version updates itself at startup.** `_programmer`
   only ran when the settings were saved, so a task created before 1.7.15 kept launching
   `python.exe` — and older ones called `--moteur`, which skips the pre-flight, the lock and the
   journal. The application now compares the installed command with the current one at startup,
   in a background thread, and rewrites the task only when it differs; a task the user deleted
   stays deleted, and a failure goes to the journal instead of a dialog.
-
-### Changed
-
-- **`app.py` is split by responsibility.** The first-run wizard lives in `assistant.py` (a
-  mixin), the presentation — sizes, banner, cards — in `theme.py`, and the state read at startup
-  (settings, secrets, perimeter, system language) in `etat.py`; `app.py` keeps the panel, the
-  runs and the dialogs, at 842 lines instead of 1 692. The move is mechanical: same names, same
-  behaviour, and the suite passes unchanged.
 
 ## 1.7.15, 2 December 2026
 
