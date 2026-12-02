@@ -342,11 +342,40 @@ def rapport(verifications: list[Verification]) -> str:
     return "\n".join(lignes)
 
 
-def executer() -> int:
-    """Mode `--doctor` : imprime le rapport et sort en erreur s'il y a un échec."""
+def rapport_json(verifications: list[Verification]) -> str:
+    """Le même rapport en JSON stable : un script, une session SSH ou une CI le lisent.
+
+    Les clés sont celles du rapport en texte (`nom`, `statut`, `detail`), et le résumé reprend
+    les trois compteurs de la dernière ligne. Le schéma ne dépend pas de la plateforme : le
+    nombre de vérifications, lui, varie (douze sous Linux, onze ailleurs).
+    """
+    from . import __version__
+
+    echecs = sum(1 for v in verifications if v.statut == ECHEC)
+    avertissements = sum(1 for v in verifications if v.statut == AVERTISSEMENT)
+    donnees = {
+        "version": __version__,
+        "verifications": [
+            {"nom": v.nom, "statut": v.statut, "detail": v.detail} for v in verifications
+        ],
+        "resume": {
+            "total": len(verifications),
+            "echecs": echecs,
+            "avertissements": avertissements,
+        },
+    }
+    return json.dumps(donnees, ensure_ascii=False, indent=2)
+
+
+def executer(en_json: bool = False) -> int:
+    """Mode `--doctor` : imprime le rapport et sort en erreur s'il y a un échec.
+
+    `--json` ne change pas le mode : c'est le même `collecter()`, sérialisé au lieu d'être mis
+    en tableau. Le journal reçoit toujours le texte lisible, jamais la sortie machine.
+    """
     verifications = collecter()
-    texte = rapport(verifications)
+    texte = rapport_json(verifications) if en_json else rapport(verifications)
     print(texte)
     journal = logging_setup.journaliser(paths.chemin_journal())
-    journal.info("Diagnostic\n%s", texte)
+    journal.info("Diagnostic\n%s", rapport(verifications))
     return 1 if any(v.statut == ECHEC for v in verifications) else 0
