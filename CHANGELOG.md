@@ -43,6 +43,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
   environment variable name, an XML element name or the legal footer is a contract and stays
   accepted, with the reason written next to it.
 
+### Fixed
+
+- **"Open the report" opens the most recent one, and the last sent report is kept.** The button
+  tried `preview.html` before `rapport.html`, so after a real send it opened another day's
+  preview or nothing. The engine, re-pinned in this release, now writes `rapport.html` and
+  `rapport.txt` after a successful send; the button opens whichever of the two files was written
+  last, and still says so honestly when neither exists.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed

@@ -11,6 +11,7 @@ init.tcl ») n'a rien à voir avec l'installation.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -1384,3 +1385,34 @@ def test_la_barre_d_activite_detruite_ne_leve_pas(application):
     application.cadre_activite.destroy()
 
     application._afficher_activite(False)     # ne leve pas
+
+
+# --- B-14 : le rapport le plus recent ------------------------------------------------------
+
+
+def _ecrire_avec_date(chemin: Path, contenu: str, date: float) -> None:
+    chemin.write_text(contenu, encoding="utf-8")
+    os.utime(chemin, (date, date))
+
+
+def test_le_rapport_le_plus_recent_est_ouvert(application, monkeypatch):
+    """L'aperçu était ouvert même quand la copie du dernier envoi était plus récente."""
+    _ecrire_avec_date(application.dossier / "preview.html", "apercu", 1_000_000)
+    _ecrire_avec_date(application.dossier / "rapport.html", "rapport", 2_000_000)
+    ouverts = []
+    monkeypatch.setattr(app.webbrowser, "open", ouverts.append)
+
+    application._ouvrir_rapport()
+
+    assert ouverts and ouverts[0].endswith("rapport.html")
+
+
+def test_l_apercu_est_ouvert_quand_il_est_le_plus_recent(application, monkeypatch):
+    _ecrire_avec_date(application.dossier / "preview.html", "apercu", 2_000_000)
+    _ecrire_avec_date(application.dossier / "rapport.html", "rapport", 1_000_000)
+    ouverts = []
+    monkeypatch.setattr(app.webbrowser, "open", ouverts.append)
+
+    application._ouvrir_rapport()
+
+    assert ouverts and ouverts[0].endswith("preview.html")

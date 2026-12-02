@@ -72,6 +72,14 @@ def langue_du_systeme() -> str | None:
         return None
 
 
+def _modification(chemin: Path) -> float:
+    """Date de modification d'un fichier, 0 s'il a disparu entre l'existence et la lecture."""
+    try:
+        return chemin.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
 def reglages_initiaux(dossier: Path) -> dict:
     """Réglages de départ : ceux du fichier, ou les défauts avec l'heure de cette machine.
 
@@ -1382,13 +1390,18 @@ class Application:
                 self.cadre_activite.pack_forget()
 
     def _ouvrir_rapport(self) -> None:
-        for nom in ("preview.html", "rapport.html"):
-            chemin = self.dossier / nom
-            if chemin.exists():
-                webbrowser.open(chemin.as_uri())
-                return
-        messagebox.showinfo(self._texte("panneau.rapport"),
-                            self._texte("panneau.jamais"))
+        """Ouvre le plus récent : l'aperçu du jour ou la copie du dernier envoi.
+
+        L'ordre était figé (`preview.html` d'abord) : après un envoi réel, le bouton ouvrait
+        l'aperçu d'un autre jour, ou rien, alors que `rapport.html` était la bonne réponse.
+        """
+        existants = [self.dossier / nom for nom in ("preview.html", "rapport.html")
+                     if (self.dossier / nom).exists()]
+        if not existants:
+            messagebox.showinfo(self._texte("panneau.rapport"),
+                                self._texte("panneau.jamais"))
+            return
+        webbrowser.open(max(existants, key=_modification).as_uri())
 
     def _ouvrir_journal(self) -> None:
         fenetre = tk.Toplevel(self.racine)
