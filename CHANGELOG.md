@@ -35,7 +35,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **`app.py` is split by responsibility.** The first-run wizard lives in `assistant.py` (a
   mixin), the presentation — sizes, banner, cards — in `theme.py`, and the state read at startup
   (settings, secrets, perimeter, system language) in `etat.py`; `app.py` keeps the panel, the
-  runs and the dialogs, at 842 lines instead of 1 692. The move is mechanical: same names, same
+  runs and the dialogs, at 864 lines instead of 1 692. The move is mechanical: same names, same
   behaviour, and the suite passes unchanged.
 
 ### Fixed
@@ -56,6 +56,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **A refused run leaves a trace.** An alert that lands while a report is running is refused by
   the instance lock; until now the refusal vanished — no history line, and the panel showed only
   the running report. It is now recorded with the "already running" status (M-9).
+
 - **The `--moteur` process no longer opens the application journal.** In the frozen binary the
   parent already holds `journal.log` with a rotating handler; two handlers on one file made the
   rotation fail and the line was lost. The child's output is already drained and journalled by

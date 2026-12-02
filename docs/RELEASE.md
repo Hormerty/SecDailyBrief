@@ -317,6 +317,10 @@ The version comes from `tools/bump_version.py patch`: only the last digit moves,
 change (README, section Versioning). Never write the tag by hand: `tools/etiqueter.py` records
 the review in the annotation, and the workflow refuses a tag without one (see above).
 
+The single exception on record is 1.8.0, on the owner's instruction for the structure lot: the
+rule stays in force, and a version that is not a patch bump needs the same explicit instruction
+written in the release commit, not a habit.
+
 ```powershell
 python tools/etiqueter.py vX.Y.Z --arbre <arbre relu> --relu-sur <sha relu> --relecteur "<qui>" --verdict aller
 git push origin vX.Y.Z
