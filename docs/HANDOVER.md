@@ -29,10 +29,11 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main at d289237 (the 1.7.14 merge commit), all pushed, clean,
-                   tag v1.7.14 on d289237, tree 39fd174a;
-                   314 tests green and 17 skipped on Windows, 325 and 6 on Linux (WSL)
-Sec_Daily_report-  main at 3b9c2d9, clean, untouched by this release
+SecDailyBrief      main at 352a7b5 (docs after the tag), all pushed, clean, tag v1.7.14 on
+                   d289237; 318 tests green and 17 skipped on Windows, 329 and 6 on Linux (WSL);
+                   open: PR #49 (A1 + A2, branch correctifs-a1-a2)
+Sec_Daily_report-  main at 3b9c2d9, clean; open: PR #19 (German glossary, to merge with the next
+                   version), PR #20 (Heise Alerts, draft, refused)
 ```
 
 ## The external review, 1 December
@@ -92,6 +93,61 @@ runs the same suite on Linux. Both failures were machine dependencies of exactly
    `main()` before `tests/conftest.py` isolated every test in its own profile; the service
    journal has been quiet since. History, not a defect — but the tool cannot tell the
    difference, and that is why the point is read at each release instead of dismissed.
+
+## Backlog, triaged on 2 December 2026
+
+The third-pass report (PR #46, closed) came with two lists of ideas, and every point was verified
+before being judged. They are accepted or refused for **correctness**, not for calendar: the order
+below is a work plan, it does not reopen a verdict. The triage method itself now lives in
+`docs/RELEASE.md` ("An external pull request arrives"), and the answer on a third-party PR is
+written in English.
+
+### Structure
+
+| Proposal | Verdict | Why |
+|---|---|---|
+| Split `app.py` (1 679 lines: pages, state, I/O, theme) | **accepted** | A file that mixes responsibilities breaks the repository's own rule ("one module per responsibility"); the move is mechanical and `test_app_smoke` covers it. |
+| One typed settings schema | **accepted**, settings only | The gaps between `DEFAUTS`, `valider` and the types produced A1 and A2. i18n is text and `doctor` is a check: widening it to them would be wrong. |
+| `stockage.ecrire_atomique()` | **accepted** | The same gesture is written three times; after the history `fsync` it is three implementations of one thing. |
+| `--verifier-config` | **refused** | `--doctor` already validates settings and perimeter. A second validation path is a second truth to keep aligned. |
+| `--doctor --json` | **accepted** | The real need behind `--verifier-config` (scriptable, over SSH, in CI); `Verification` is already structured, so this is serialisation, not a new mode. |
+| Perimeter contract test | **accepted, done** | Shipped with A1 in PR #49. |
+| Coverage threshold in CI | **refused** | A threshold produces tests that satisfy it; and the blind spot, the UI, is skipped without Tk, so the number would measure the wrong place. |
+| `relire_tests.py` as a CI gate | **accepted** | Reverses the 1.7.12 refusal for a precise reason: a versioned exception list fails only on **new** literals, which is a ratchet, like the source-weight completeness test. Needs `--exceptions` and 31 cases classified once. |
+| Merging the five docs into one | **refused** | Different readers and roles (working rules, threat model, handover, audits); merging buries a rule inside a history. Cross-references fix the drift. |
+
+### Sources
+
+| Proposal | Verdict | Why |
+|---|---|---|
+| Enterprise vendor advisories (Adobe, Atlassian, Veeam, Citrix, VMware/Broadcom, SonicWall, Juniper, F5, Zyxel, QNAP/Synology, WordPress/Drupal) | **accepted** | The measured gap: such a fix enters today only if a CERT repeats it. Public feed only. |
+| — SAP | **refused** | SAP notes need a SAP for Me account: no anonymous collection. |
+| — Oracle CPU | **refused** | HTML page, no feed; no HTML extractor for a single source. |
+| OSV.dev | **refused** | Overlaps GitHub Advisory, already collected, for the same ecosystems; the extra (Debian, Alpine) comes from the distributions. |
+| CERT-UA | **refused** | Publishes in Ukrainian prose: no table, and a table does not translate prose — the German lesson. |
+| Missing CERTs (ACSC, CCCS, CERT-In, KISA, CNCERT) | **accepted** | The CERT map stops at Europe and North America; ACSC and CCCS publish good English advisories. |
+| ICS vendors (Siemens, Schneider, Rockwell, Moxa, Honeywell) | **accepted** | CISA ICS aggregates with a delay. |
+| Supply chain (Socket, Phylum, JFrog, Endor) | **refused** | Blogs and keyed APIs, not advisories; the exploitation side is covered by Sploitus, ZDI and Exploit-DB. |
+| Cloud (Azure, GCP) | **refused** | Release notes are mostly not security, and the proposal gives no filter. |
+| Identity — Okta | **accepted** | Public security advisories, ahead of the press. |
+| Identity — Entra, Proofpoint | **refused** | Entra publishes features, not advisories; Proofpoint is already a blog. |
+| Ransomware (Ransomwatch, ransom-DB) | **accepted** | Useful redundancy: those sites go down, and the publication date is the information. |
+| Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
+
+### Order of work
+
+1. **The lot from the triage**: `SOURCE_REDHAT` into `EXTRA_SOURCE_NAMES` with a test and the count
+   at 130 (the engine declares 7 collectors but runs 8, so the 129 shown by both READMEs is one
+   short); `fsync` in `historique.enregistrer`; `Message-ID` without the invented
+   `noursecbot.local`; the stale `248 Ko` docstring; the consent label ("domains cited by the
+   engine", since 50 of the 164 are never contacted).
+2. **Sources**: one or two vendor advisories, then Ransomwatch, then one English CERT per version —
+   each added through the 1.7.13 selection (public feed, volume, language, originality measured),
+   the same test that set Heise aside.
+3. **Structure**: `--doctor --json`, the typed settings schema at the next settings change,
+   `stockage.ecrire_atomique`, the `relire_tests` ratchet, the `app.py` split.
+4. **Still open from the audit**: H-2 (no copy of the sent report), M-8, M-9 (per-mode lock), B-14,
+   dead code, the duplicated doctor; engine M-4 to M-7 and B-19 to B-22.
 
 ## Where the work lives, and disk hygiene
 
