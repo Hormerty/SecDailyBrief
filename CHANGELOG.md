@@ -12,6 +12,16 @@ Changes accumulate here between two versions. When one is cut, this section beco
   interpreter; the frozen archive is built `--windowed` and was never affected. The alert task
   no longer catches up at logon either: the daily report is catching up and holds the instance
   lock, so the alert could only be refused — after opening that second window.
+- **The history is flushed to disk before it is renamed.** `write_text` followed by
+  `os.replace` left a window where the renamed file was not yet synchronised, so a power cut
+  could truncate it. The temporary file is now created with `mkstemp`, `fsync`ed and then
+  renamed, as `config.json` and the secrets already were — it was the last store left in that
+  state.
+- **The consent screen no longer says the 164 domains are contacted.** Fifty of them are never
+  queried; the label becomes "Domains cited by the engine" in the nine languages, and the count
+  stays visible.
+- **The engine fingerprint no longer quotes a stale size.** The docstring spoke of a SHA-256 of
+  248 KB for a 255,985-byte file; it no longer fixes a size that moves at every re-pin.
 
 ## 1.7.14, 1 December 2026
 

@@ -6,8 +6,10 @@ n'enregistre rien d'autre : c'est un résumé, pas une seconde source de vérit�
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -72,10 +74,25 @@ def enregistrer(statut: str, duree: float, mode: str,
             entrees.append(entree)
         entrees = entrees[-MAX_ENTREES:]
 
-        provisoire = destination.with_suffix(".tmp")
-        provisoire.write_text(json.dumps(entrees, indent=2, ensure_ascii=False),
-                              encoding="utf-8")
-        os.replace(provisoire, destination)
+        # Ecriture atomique : un provisoire au nom imprevisible, vide sur disque avant le
+        # renommage. `write_text` + `os.replace` laissait une fenetre ou le contenu renomme
+        # n'etait pas encore synchronise : une coupure pouvait tronquer l'historique, le
+        # dernier magasin qui n'avait pas ce geste.
+        descripteur, provisoire = tempfile.mkstemp(
+            dir=str(destination.parent), prefix=destination.name + ".", suffix=".tmp")
+        try:
+            with os.fdopen(descripteur, "w", encoding="utf-8") as fichier:
+                descripteur = None
+                json.dump(entrees, fichier, indent=2, ensure_ascii=False)
+                fichier.flush()
+                os.fsync(fichier.fileno())
+            os.replace(provisoire, destination)
+        except BaseException:
+            if descripteur is not None:
+                os.close(descripteur)
+            with contextlib.suppress(OSError):
+                Path(provisoire).unlink()
+            raise
 
 
 def recentes(jours: int = JOURS_AFFICHES, maintenant: datetime | None = None) -> list[dict]:

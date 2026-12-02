@@ -43,7 +43,8 @@ def verifier() -> str | None:
 
     Le diagnostic le faisait déjà, mais aucun chemin d'exécution ne le refaisait : un fichier
     modifié sur disque était lancé sans contrôle, alors que l'application annonce l'avoir épinglé.
-    Le coût est un SHA-256 de 248 Ko, une fois par processus.
+    Le coût est un SHA-256 du fichier épinglé — quelques centaines de kilo-octets, une fois par
+    processus.
     """
     import hashlib
     import json

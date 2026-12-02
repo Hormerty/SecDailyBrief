@@ -28,7 +28,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "puis envoie le résultat à l'adresse que vous avez choisie, via "
                          "votre propre serveur de messagerie. Vos réglages restent sur ce "
                          "poste et s'effacent d'un clic.",
-        "consent.domaines": "Domaines contactés",
+        "consent.domaines": "Domaines cités par le moteur",
         "consent.accepte": "J'ai compris ce que fait ce programme",
         "consent.pause": "Le programme ne tourne pas en permanence : il se réveille, "
                          "travaille une à deux minutes, puis s'arrête.",
@@ -160,7 +160,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "the result to the address you chose, through your own mail "
                          "server. Your settings stay on this machine and are erased in one "
                          "click.",
-        "consent.domaines": "Domains contacted",
+        "consent.domaines": "Domains cited by the engine",
         "consent.accepte": "I understand what this program does",
         "consent.pause": "The program does not run continuously: it wakes up, works for a "
                          "minute or two, then stops.",
@@ -290,7 +290,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "uit openbare bronnen, vat die samen en stuurt het resultaat naar het "
                          "adres dat je hebt gekozen, via je eigen mailserver. Je instellingen "
                          "blijven op deze computer en verdwijnen met één klik.",
-        "consent.domaines": "Gecontacteerde domeinen",
+        "consent.domaines": "Door de motor genoemde domeinen",
         "consent.accepte": "Ik heb begrepen wat dit programma doet",
         "consent.pause": "Het programma draait niet permanent: het wordt wakker, werkt een "
                          "paar minuten en stopt weer.",
@@ -422,7 +422,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "sendet das Ergebnis an die von Ihnen gewählte Adresse, über Ihren "
                          "eigenen Mailserver. Ihre Einstellungen bleiben auf diesem Rechner "
                          "und lassen sich mit einem Klick löschen.",
-        "consent.domaines": "Kontaktierte Domains",
+        "consent.domaines": "Vom Motor genannte Domains",
         "consent.accepte": "Ich habe verstanden, was dieses Programm tut",
         "consent.pause": "Das Programm läuft nicht dauerhaft: Es wacht auf, arbeitet einige "
                          "Minuten und beendet sich wieder.",
@@ -554,7 +554,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "públicas, la resume y envía el resultado a la dirección que usted "
                          "ha elegido, mediante su propio servidor de correo. Sus ajustes "
                          "permanecen en este equipo y se borran con un clic.",
-        "consent.domaines": "Dominios contactados",
+        "consent.domaines": "Dominios citados por el motor",
         "consent.accepte": "He entendido qué hace este programa",
         "consent.pause": "El programa no se ejecuta de forma permanente: se despierta, "
                          "trabaja unos minutos y se detiene.",
@@ -686,7 +686,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "all'indirizzo che hai scelto, tramite il tuo server di posta. Le "
                          "tue impostazioni restano su questo computer e si cancellano con "
                          "un clic.",
-        "consent.domaines": "Domini contattati",
+        "consent.domaines": "Domini citati dal motore",
         "consent.accepte": "Ho capito che cosa fa questo programma",
         "consent.pause": "Il programma non resta in esecuzione: si sveglia, lavora per "
                          "qualche minuto e si ferma.",
@@ -818,7 +818,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "fontes públicas, resume-as e envia o resultado para o endereço "
                          "que escolheu, através do seu próprio servidor de correio. As suas "
                          "definições ficam neste computador e apagam-se com um clique.",
-        "consent.domaines": "Domínios contactados",
+        "consent.domaines": "Domínios citados pelo motor",
         "consent.accepte": "Compreendi o que este programa faz",
         "consent.pause": "O programa não está sempre em execução: acorda, trabalha alguns "
                          "minutos e para.",
@@ -951,7 +951,7 @@ TEXTES: dict[str, dict[str, str]] = {
                          "स्रोतों से जानकारी लाता है, उसका सार बनाता है और परिणाम आपके "
                          "चुने हुए पते पर आपके ही मेल सर्वर से भेजता है। आपकी सेटिंग्स इसी "
                          "कंप्यूटर पर रहती हैं और एक क्लिक में मिट जाती हैं।",
-        "consent.domaines": "संपर्क किए गए डोमेन",
+        "consent.domaines": "इंजन द्वारा उल्लिखित डोमेन",
         "consent.accepte": "मैं समझ गया कि यह प्रोग्राम क्या करता है",
         "consent.pause": "प्रोग्राम लगातार नहीं चलता: यह जागता है, कुछ मिनट काम करता है और "
                          "रुक जाता है।",
@@ -1078,7 +1078,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "consent.texte": "它不会监视您的电脑。它不读取任何文件，不录屏，也不向作者发送任何"
                          "内容。它从公开来源下载信息，加以汇总，再通过您自己的邮件服务器把"
                          "结果发送到您选择的地址。您的设置保存在本机，一键即可删除。",
-        "consent.domaines": "访问的域名",
+        "consent.domaines": "引擎中提到的域名",
         "consent.accepte": "我已了解本程序的功能",
         "consent.pause": "程序不会常驻运行：它会被唤醒，工作几分钟后退出。",
         "courriel.titre": "您的电子邮箱",
