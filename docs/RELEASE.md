@@ -76,9 +76,10 @@ down so that no one has to ask for it.
    - *accepted otherwise* — the fact holds but the proposed fix is not taken as written (wrong
      layer, too large, or it would undo a deliberate choice); say what is done instead;
    - *refused* — false, already corrected, or already documented; say where it is documented.
-4. **Answer on the pull request with the three lists, then close it** when it carried no code: a
-   report PR is not a merge candidate, and the answer is the record. A PR that carries a patch is
-   reviewed like ours — branch, suite, review gate — and merged only by merge commit.
+4. **Answer on the pull request in English**, with the three lists, then **close it** when it
+   carried no code: a third party may not read French, and the answer is the record. A report PR
+   is not a merge candidate. A PR that carries a patch is reviewed like ours — branch, suite,
+   review gate — and merged only by merge commit.
 5. **Carry the accepted points into the handover**, in the same words as the answer, so the next
    session does not triage them again.
 
