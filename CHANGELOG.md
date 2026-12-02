@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.7.15, 2 December 2026
+
 ### Fixed
 
 - **A perimeter section present and null is refused, as the engine refuses it.** `countries`,
@@ -31,6 +33,20 @@ Changes accumulate here between two versions. When one is cut, this section beco
   stays visible.
 - **The engine fingerprint no longer quotes a stale size.** The docstring spoke of a SHA-256 of
   248 KB for a 255,985-byte file; it no longer fixes a size that moves at every re-pin.
+- **The report's `Message-ID` no longer carries an invented domain.** The header was built on
+  `@noursecbot.local`, an mDNS name that does not exist and that some filters penalise; it now
+  follows the standard library's derivation from the machine name.
+- **German advisory titles are translated in full.** CERT.at and BSI CERT-Bund titles kept
+  fragments such as « Angriffe gegen », « Hotfix verfügbar » or « Jetzt patchen! ». The glossary
+  now covers the CERT and press idioms, measured on live titles: no German left on 30 CERT.at
+  titles (was 4) and 30 BSI titles (was 1).
+
+### Changed
+
+- **The engine is re-pinned to `8a11732`, and the brief counts 130 sources (122 feeds and 8 API
+  collectors).** `collect_redhat` ran on every pass but its name was missing from the advertised
+  total, so the README said 129 while the engine queried 130. A completeness test now fails on
+  any collector that is neither declared in all four places nor actually called.
 
 ## 1.7.14, 1 December 2026
 

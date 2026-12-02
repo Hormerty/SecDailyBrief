@@ -6,7 +6,7 @@
 [![platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational)](#installation)
 [![languages](https://img.shields.io/badge/interface-9%20languages-informational)](#what-it-does)
 
-**129 sources in, one e-mail out. Every line traced to its source.**
+**130 sources in, one e-mail out. Every line traced to its source.**
 
 ![The control panel](docs/panel.png)
 
@@ -23,7 +23,7 @@
 
 ## What it does
 
-- **129 sources** (122 feeds and 7 API collectors), including **20 national CERTs**: CERT-FR,
+- **130 sources** (122 feeds and 8 API collectors), including **20 national CERTs**: CERT-FR,
   CERT-EU, NCSC, BSI, CSIRT Italia, INCIBE, CERT.at, NSM, NCSC-FI, NKI, DNSC, SK-CERT and more.
   Foreign advisory titles are **translated to English** by tables written from real titles, not
   guessed vocabulary.
