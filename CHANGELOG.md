@@ -70,6 +70,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
   in a background thread, and rewrites the task only when it differs; a task the user deleted
   stays deleted, and a failure goes to the journal instead of a dialog.
 
+### Changed
+
+- **`app.py` is split by responsibility.** The first-run wizard lives in `assistant.py` (a
+  mixin), the presentation — sizes, banner, cards — in `theme.py`, and the state read at startup
+  (settings, secrets, perimeter, system language) in `etat.py`; `app.py` keeps the panel, the
+  runs and the dialogs, at 842 lines instead of 1 692. The move is mechanical: same names, same
+  behaviour, and the suite passes unchanged.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed

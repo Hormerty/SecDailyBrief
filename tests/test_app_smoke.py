@@ -622,7 +622,9 @@ def test_adresse_outlook_refusee(application):
 
 
 def test_domaines_contactes_lus_depuis_le_moteur():
-    domaines = app.domaines_contactes()
+    from secdailybrief.etat import domaines_contactes
+
+    domaines = domaines_contactes()
     assert "cert.cyber.gouv.fr" in domaines
     assert all(" " not in domaine for domaine in domaines)
 
