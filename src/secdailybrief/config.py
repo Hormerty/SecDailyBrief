@@ -232,9 +232,8 @@ ABSENT = object()
 def valider_perimetre(perimetre) -> list[str]:
     """Contrôle strict du fichier de périmètre, avant que le moteur ne le découvre.
 
-    Le moteur refuse ce qu'il ne comprend pas, mais son message arrive au moment du run —
-    quatre minutes après le clic, dans le journal. Ici, on le dit à l'ouverture, en nommant
-    la section fautive.
+    Le moteur refuse ce qu'il ne comprend pas, mais son message arrive au lancement du run,
+    dans le journal. Ici, on le dit à l'ouverture, en nommant la section fautive.
     """
     if not isinstance(perimetre, dict):
         return ["le fichier doit contenir un objet JSON"]
