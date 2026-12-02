@@ -1416,3 +1416,56 @@ def test_l_apercu_est_ouvert_quand_il_est_le_plus_recent(application, monkeypatc
     application._ouvrir_rapport()
 
     assert ouverts and ouverts[0].endswith("preview.html")
+# --- Migration des taches installees ------------------------------------------------------
+
+
+def test_une_tache_ancienne_est_migree_au_demarrage(application, monkeypatch):
+    """Une tache creee avant `pythonw` (python.exe, voire --moteur) doit etre reecrite."""
+    monkeypatch.setattr(app.schedule, "commande_installee",
+                        lambda nom: ("python.exe", "-m secdailybrief --run --planifie"))
+    monkeypatch.setattr(app.schedule, "meme_commande", lambda installee, attendue: False)
+    appels = []
+    monkeypatch.setattr(application, "_programmer",
+                        lambda reglages=None, signaler=True: appels.append((reglages, signaler)))
+
+    application._migrer_taches()
+
+    assert appels == [(application.reglages, False)]
+
+
+def test_une_tache_a_jour_n_est_pas_reinstallee(application, monkeypatch):
+    monkeypatch.setattr(app.schedule, "commande_installee",
+                        lambda nom: ("pythonw.exe", "-m secdailybrief --run --planifie"))
+    monkeypatch.setattr(app.schedule, "meme_commande", lambda installee, attendue: True)
+    appels = []
+    monkeypatch.setattr(application, "_programmer", lambda *a, **k: appels.append(1))
+
+    application._migrer_taches()
+
+    assert appels == []
+
+
+def test_une_tache_absente_n_est_pas_creee(application, monkeypatch):
+    """Une tache supprimee par l'utilisateur ne doit pas revenir au demarrage."""
+    monkeypatch.setattr(app.schedule, "commande_installee", lambda nom: None)
+    appels = []
+    monkeypatch.setattr(application, "_programmer", lambda *a, **k: appels.append(1))
+
+    application._migrer_taches()
+
+    assert appels == []
+
+
+def test_la_migration_echoue_sans_ouvrir_de_boite(application, monkeypatch):
+    """La migration tourne hors du fil Tk : son echec va au journal, pas a l'ecran."""
+
+    def refuse(*a, **k):
+        raise OSError("refus du planificateur")
+
+    monkeypatch.setattr(app.schedule, "installer", refuse)
+    monkeypatch.setattr(app.messagebox, "showerror",
+                        lambda *a, **k: pytest.fail("aucune boite ne doit s'ouvrir"))
+    monkeypatch.setattr(application, "_afficher_statut",
+                        lambda *a, **k: pytest.fail("aucun statut Tk hors du fil Tk"))
+
+    application._programmer(application.reglages, signaler=False)

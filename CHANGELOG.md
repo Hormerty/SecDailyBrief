@@ -61,6 +61,15 @@ Changes accumulate here between two versions. When one is cut, this section beco
   rotation fail and the line was lost. The child's output is already drained and journalled by
   the parent (M-8).
 
+### Fixed
+
+- **A scheduled task installed by an earlier version updates itself at startup.** `_programmer`
+  only ran when the settings were saved, so a task created before 1.7.15 kept launching
+  `python.exe` — and older ones called `--moteur`, which skips the pre-flight, the lock and the
+  journal. The application now compares the installed command with the current one at startup,
+  in a background thread, and rewrites the task only when it differs; a task the user deleted
+  stays deleted, and a failure goes to the journal instead of a dialog.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed

@@ -1027,27 +1027,35 @@ class Application:
         self.reglages = dict(self.brouillon)
         self.afficher_panneau()
 
-    def _programmer(self) -> None:
+    def _programmer(self, reglages: dict | None = None, *, signaler: bool = True) -> None:
         """Enregistre les tâches ; un échec ne doit pas empêcher d'utiliser l'application.
 
         Un échec doit cependant **laisser une trace** : sans elle, l'utilisateur croit sa tâche
         installée, le panneau affiche « aucune exécution », et rien ne dit pourquoi. C'est le
         seul endroit où une panne silencieuse coûte la fonction principale du programme.
+
+        `reglages` vaut le brouillon de l'assistant par défaut ; la migration au démarrage passe
+        les réglages enregistrés et `signaler=False`, parce qu'elle tourne hors du fil Tk.
         """
+        reglages = self.brouillon if reglages is None else reglages
         try:
             # L'application, pas le moteur : `--run` passe par le pré-vol, le verrou, le
             # journal et le dossier de données. `--moteur` sauterait tout cela. Et
             # `commande_tache` prend `pythonw.exe` : une tâche de fond n'ouvre pas de fenêtre.
             commande = runner.commande_tache("run")
-            xml = schedule.construire_xml(Path(commande[0]), heure=self.brouillon["heure"],
+            xml = schedule.construire_xml(Path(commande[0]), heure=reglages["heure"],
                                           arguments=" ".join(commande[1:] + ["--planifie"]))
             schedule.installer(xml)
         except Exception as exc:                # noqa: BLE001 - pas de tâche, pas de drame
-            self._signaler_programmation(exc, quotidienne=True)
+            if signaler:
+                self._signaler_programmation(exc, quotidienne=True)
+            else:
+                logging_setup.journaliser(paths.chemin_journal()).warning(
+                    "Programmation de la tache quotidienne impossible : %s", exc)
         # La tâche d'alerte suit la case à cocher : installée quand elle est cochée, retirée
         # sinon. C'est ce qui la distingue du rapport quotidien, qui reste la tâche principale.
         try:
-            if self.brouillon.get("alertes_immediates"):
+            if reglages.get("alertes_immediates"):
                 commande = runner.commande_tache("alerte")
                 xml = schedule.construire_xml_alerte(Path(commande[0]),
                                                     arguments=" ".join(commande[1:] + ["--planifie"]))
@@ -1055,7 +1063,34 @@ class Application:
             elif schedule.existe(schedule.NOM_TACHE_ALERTE):
                 schedule.supprimer(schedule.NOM_TACHE_ALERTE)
         except Exception as exc:                # noqa: BLE001
-            self._signaler_programmation(exc, quotidienne=False)
+            if signaler:
+                self._signaler_programmation(exc, quotidienne=False)
+            else:
+                logging_setup.journaliser(paths.chemin_journal()).warning(
+                    "Programmation de la tache d'alerte impossible : %s", exc)
+
+    def _migrer_taches(self) -> None:
+        """Remet une tâche installée sur la commande courante, sans en créer une absente.
+
+        `_programmer` ne s'exécute qu'à l'enregistrement des réglages : une tâche créée avant
+        1.7.15 lance encore `python.exe` (console visible), et certaines versions anciennes
+        appelaient `--moteur`, donc ni pré-vol ni journal. On compare la commande enregistrée à
+        `runner.commande_tache` et on ne réinstalle que si elle diffère ; une tâche supprimée par
+        l'utilisateur reste supprimée. Appelée hors du fil Tk : le journal suffit, sans message.
+        """
+        try:
+            for nom, mode in ((schedule.NOM_TACHE, "run"),
+                              (schedule.NOM_TACHE_ALERTE, "alerte")):
+                installee = schedule.commande_installee(nom)
+                if installee is None:
+                    continue
+                if schedule.meme_commande(installee, runner.commande_tache(mode)):
+                    continue
+                self._programmer(self.reglages, signaler=False)
+                return
+        except Exception as exc:                # noqa: BLE001 - la migration ne bloque rien
+            logging_setup.journaliser(paths.chemin_journal()).warning(
+                "Migration des taches impossible : %s", exc)
 
     def _signaler_programmation(self, exc: Exception, *, quotidienne: bool) -> None:
         """Journalise l'échec et le dit à l'écran, au lieu de le taire."""
@@ -1712,6 +1747,9 @@ class Application:
 def lancer() -> int:
     dossier = paths.s_assurer_dossier()
     racine = tk.Tk()
-    Application(racine, dossier)
+    application = Application(racine, dossier)
+    # Hors du fil Tk : `schtasks` prend une seconde, et une tâche ancienne (`python.exe`,
+    # `--moteur`) ne se met à jour qu'ici, puisque `_programmer` ne tourne qu'à l'enregistrement.
+    threading.Thread(target=application._migrer_taches, daemon=True).start()
     racine.mainloop()
     return 0

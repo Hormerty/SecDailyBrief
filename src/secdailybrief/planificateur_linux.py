@@ -115,6 +115,38 @@ def existe(nom: str) -> bool:
     return _systemctl("is-enabled", f"{nom}.timer").returncode == 0
 
 
+def commande_installee(nom: str) -> tuple[str, str] | None:
+    """La commande de l'unité installée, ou None si elle est absente ou illisible.
+
+    `ExecStart="{commande}" {arguments}` : le chemin est entre guillemets, le reste est la ligne
+    d'arguments. `%%` est l'échappement systemd d'un `%` littéral, posé par
+    `_echapper_systemd` ; on le défait ici pour comparer avec la commande courante.
+    """
+    service = _dossier_unites() / f"{nom}.service"
+    try:
+        lignes = service.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for ligne in lignes:
+        if not ligne.startswith("ExecStart="):
+            continue
+        corps = ligne[len("ExecStart="):].strip()
+        if corps.startswith('"'):
+            fin = corps.find('"', 1)
+            if fin == -1:
+                return None
+            commande = corps[1:fin]
+            arguments = corps[fin + 1:].strip()
+        else:
+            morceaux = corps.split(maxsplit=1)
+            commande = morceaux[0] if morceaux else ""
+            arguments = morceaux[1].strip() if len(morceaux) > 1 else ""
+        if not commande:
+            return None
+        return commande.replace("%%", "%"), arguments.replace("%%", "%")
+    return None
+
+
 def supprimer(nom: str) -> None:
     if not (_dossier_unites() / f"{nom}.timer").exists():
         return                          # rien a retirer : ne pas signaler une panne
