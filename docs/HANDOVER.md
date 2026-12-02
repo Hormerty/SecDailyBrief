@@ -5,6 +5,10 @@ to the engine commit that counts Red Hat and makes 130 sources, and the correcti
 review that ran in two rounds. Read this with `docs/RELEASE.md`, which opens with the review gate,
 and `docs/AUDIT-COMPLET-2026-12-01.md`, which holds the third-pass audit.
 
+The **1.8.0 lot** — the structure work, the task migration, the audit leftovers and the sources
+lot — is prepared as twelve pull requests, none merged, none tagged. The table below, the merge
+order and the conflicts to expect are the next session's starting point.
+
 ## What is published
 
 | | Version | Note |
@@ -29,12 +33,50 @@ Verification after publication, all green:
 ## Repository state
 
 ```
-SecDailyBrief      main at 520af04 (1.7.15), all pushed, clean, tag v1.7.15 on it; 329 tests
-                   green and 17 skipped on Windows, 340 and 6 on Linux (WSL); no open PR
+SecDailyBrief      main at 8076ee7 (1.7.15 + handover), all pushed, clean, tag v1.7.15 on
+                   520af04; 329 tests green and 17 skipped on Windows, 340 and 6 on Linux
+                   (WSL); eight PR open, none merged: #57 to #64, plus this handover pass
 Sec_Daily_report-  main at 8a11732, clean; 128 tests and _check_veille.py OK; open: PR #20
                    (Heise Alerts, draft) — the measurement that refused the feed, kept as the
-                   record
+                   record — and four PR: #22 to #25
 ```
+
+## The 1.8.0 lot, prepared on 2 December (evening)
+
+Twelve pull requests, none merged, none tagged — the order below is the merge order that keeps
+the conflicts manageable.
+
+| PR | What it does |
+|---|---|
+| app #57 | `stockage.ecrire_atomique()`; the history read under its writer's lock; "unreadable" vs "absent" |
+| app #58 | `--doctor --json`, same checks and exit code |
+| app #59 | one `CHAMPS` schema; `DEFAUTS` and `valider` derive from it |
+| app #60 | `relire_tests.py --exceptions`, a CI ratchet; 31 occurrences classified once |
+| app #61 | installed scheduled tasks migrate at startup (`python.exe` to `pythonw.exe`, `--moteur` to `--run`) |
+| app #62 | "Open the report" opens the most recent file (B-14); the engine keeps the sent report (H-2) |
+| app #63 | `--moteur` no longer opens the journal (M-8); a refused run leaves a history line (M-9) |
+| app #64 | `app.py` split: wizard in `assistant.py`, presentation in `theme.py`, state in `etat.py` |
+| engine #22 | `send_email(..., copie="rapport")` keeps `rapport.html` and `rapport.txt` (H-2) |
+| engine #23 | GCP security bulletins collector; `type=malware` query; 131 sources (122 + 9) |
+| engine #24 | enrichment deadline (M-4); bounded reads and gzip (M-5); defensive JSON parsing (M-6) |
+| engine #25 | preview copies the SSVC cache (B-19); quiet day records source state (B-20); section links count as shown (B-21) |
+
+**Expected conflicts at merge time.** Every app branch adds a section to `CHANGELOG.md` under
+`Unreleased`: merge one by one and keep the sections in order. #57 and #64 both touch `app.py`
+(#57 the history panel, #64 the whole file): merge #64 last, or resolve its hunk by hand. #61
+rewrites `_programmer`, which #64 moves to `assistant.py`: merge #61 before #64, then move the
+migrated `_programmer` with the mixin. The engine branches are independent except #22 and #23,
+which both touch `collect_github_advisories`' neighbourhood only in comments.
+
+**What the lot deliberately leaves out.** M-9's child lock: the engine would have to take the
+lock itself (POSIX `flock`, Windows `msvcrt`) so an orphan keeps it; the refusal is now traced
+instead, and a per-mode lock is refused because the engine's `seen.json` is a read-modify-write
+shared by both modes. B-22: the engine loads `perimetre.json` at import, and deferring it would
+make every configuration global lazy; the application validates the perimeter before launch
+(A1), and the parent records a failed import as a failed run.
+
+After the twelve merges: re-pin the engine (its main will carry #22 to #25), move the app README
+to **131 = 122 + 9**, cut 1.8.0, review and tag — the usual gate.
 
 ## The external review, 1 December
 
@@ -101,26 +143,23 @@ started normally once the queue moved.
 
 ## What remains, in order
 
-1. **The structure lot, for 1.8.0**: `--doctor --json`, the typed settings schema at the next
-   settings change, `stockage.ecrire_atomique` (with the Windows read lock and the retry around
-   `os.replace`), the `relire_tests` ratchet with its `--exceptions` list, and the `app.py` split.
-2. **The scheduled-task migration**: a task installed before 1.7.15 keeps its `python.exe` command
-   until the settings are saved again. Re-register it at startup when the recorded command differs
-   from `runner.commande_tache`, or have the doctor say that the task is stale.
-3. **The audit items deliberately left**: H-2 (no copy of the sent report), M-8, M-9 (per-mode
-   lock), B-14, dead code, the duplicated doctor; engine M-4 to M-7 and B-19 to B-22; tag signing
-   and archive attestations.
-4. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
+1. **Review and merge the 1.8.0 lot** — the twelve PR above, in the order and with the conflicts
+   described. Then re-pin the engine, move the app README to 131 = 122 + 9, cut 1.8.0, review
+   and tag.
+2. **The audit items the lot deliberately leaves**: M-9's child lock (the engine takes the lock
+   itself so an orphan keeps it), B-22 (refused, reasons above), dead code, the duplicated
+   doctor; tag signing and archive attestations.
+3. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
    `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
    paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
    comment still justifies the newline check with the `From` header.
-5. **The runner still calls a failed launch a lock problem**: the `except OSError` around
+4. **The runner still calls a failed launch a lock problem**: the `except OSError` around
    `executer` covers the `Popen` too, so a missing executable is journalled "Verrou
    indisponible". Narrow the guard to the lock acquisition.
-6. **The sources lot**: one or two vendor advisories, then Ransomwatch, then one English CERT per
-   version, then the GCP collector (accepted; its design and measurements are below), and the
-   GitHub Advisory `type=malware` query. Each enters through the 1.7.13 selection.
-7. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
+5. **The rest of the sources lot**: one or two vendor advisories, Ransomwatch, one English CERT
+   per version — GCP and `type=malware` are done in #23. Each enters through the 1.7.13
+   selection.
+6. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
    suitable TLS CA certificate bundle", last seen 28 November. The traceback is a test that went
    through `main()` before `tests/conftest.py` isolated every test in its own profile; the service
    journal has been quiet since. History, not a defect — but the tool cannot tell the difference,
