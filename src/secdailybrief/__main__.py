@@ -116,6 +116,8 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--preview", action="store_true", help="ecrire un apercu sans envoyer")
     parseur.add_argument("--moteur", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--doctor", action="store_true", help="diagnostic complet")
+    parseur.add_argument("--json", action="store_true",
+                         help="sortie JSON, avec --doctor (script, SSH, CI)")
     # Les deux vérifications du moteur, atteignables depuis le panneau. Sans ces arguments,
     # l'exécutable figé les rejetait : « unrecognized arguments ».
     # Pose par la tache planifiee : sans cela, rien ne distingue un envoi automatique
@@ -124,6 +126,11 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--check-feeds", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--check-links", action="store_true", help=argparse.SUPPRESS)
     arguments = parseur.parse_args(argv)
+
+    if arguments.json and not arguments.doctor:
+        # `--json` n'a de sens qu'avec le diagnostic : le rapport texte est le seul autre
+        # consommateur de la sortie, et un drapeau muet se découvrirait en production.
+        parseur.error("--json s'utilise avec --doctor")
 
     if arguments.moteur:
         if arguments.check_feeds:
@@ -134,7 +141,7 @@ def _main(argv: list[str] | None = None) -> int:
     if arguments.doctor:
         from . import doctor
 
-        return doctor.executer()
+        return doctor.executer(en_json=arguments.json)
     if arguments.alerte:
         return _executer("alerte", "planificateur" if arguments.planifie else "ligne de commande")
     if arguments.preview:

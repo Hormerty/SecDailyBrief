@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from secdailybrief import doctor
+import pytest
+
+from secdailybrief import __version__, doctor
 from secdailybrief.doctor import AVERTISSEMENT, OK
 
 CONFIG = {
@@ -246,7 +248,7 @@ def test_une_erreur_imprevue_ne_sort_pas_en_trace(monkeypatch):
     signales = []
     monkeypatch.setattr(point_entree, "_signaler", signales.append)
 
-    def tombe():
+    def tombe(**kwargs):
         raise OSError("Could not find a suitable TLS CA certificate bundle")
 
     monkeypatch.setattr(doctor, "executer", tombe)
@@ -375,3 +377,42 @@ def test_un_dossier_trop_ouvert_est_signale_et_corrige(tmp_path):
     assert verification.statut == doctor.AVERTISSEMENT
     assert "0777" in verification.detail
     assert dossier.stat().st_mode & 0o077 == 0
+
+# --- --doctor --json : la meme collecte, serialisee -------------------------------------
+
+
+def test_le_rapport_json_porte_les_verifications_et_le_resume():
+    verifications = [
+        doctor.Verification("Moteur", OK, "commit abc, 10 octets"),
+        doctor.Verification("SMTP", doctor.ECHEC, "connexion refusee"),
+        doctor.Verification("Reseau", AVERTISSEMENT, "lent"),
+    ]
+
+    donnees = json.loads(doctor.rapport_json(verifications))
+
+    assert donnees["verifications"][0] == {
+        "nom": "Moteur", "statut": "ok", "detail": "commit abc, 10 octets"}
+    assert donnees["resume"] == {"total": 3, "echecs": 1, "avertissements": 1}
+    assert donnees["version"] == __version__
+
+
+def test_le_mode_json_ne_change_pas_le_code_de_sortie(monkeypatch, capsys):
+    from secdailybrief import __main__ as entree
+
+    monkeypatch.setattr(doctor, "collecter",
+                        lambda: [doctor.Verification("SMTP", doctor.ECHEC, "refuse")])
+
+    code = entree.main(["--doctor", "--json"])
+
+    sortie = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert sortie["verifications"][0]["statut"] == "echec"
+
+
+def test_json_sans_doctor_est_refuse():
+    from secdailybrief import __main__ as entree
+
+    with pytest.raises(SystemExit) as sortie:
+        entree.main(["--json"])
+
+    assert sortie.value.code == 2

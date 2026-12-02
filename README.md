@@ -103,6 +103,9 @@ python -m venv .venv
 .venv\Scripts\python.exe tools\fetch_engine.py --verify         # replay the checksum check
 
 .venv\Scripts\python.exe -m pytest -q
+
+.venv\Scripts\python.exe -m secdailybrief --doctor          # eleven checks, exit 1 on a failure
+.venv\Scripts\python.exe -m secdailybrief --doctor --json   # the same checks, for a script or CI
 ```
 
 ### Packaging

@@ -4,6 +4,13 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Added
+
+- **`--doctor --json`.** The same checks as `--doctor`, serialised: `version`, one object per
+  verification (`nom`, `statut`, `detail`) and a `resume` carrying the three counts. The exit
+  code is the same as the text report — 1 when a check fails — so a script, an SSH session or a
+  CI reads it without parsing the table. `--json` without `--doctor` is refused.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed
