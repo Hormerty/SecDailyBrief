@@ -149,6 +149,46 @@ def test_un_entier_en_chaine_reste_accepte():
     assert "courriel.port" not in config.valider({**BASE_VALIDE, "smtp_port": "465"})
 
 
+# --- Un seul schéma pour les défauts, les règles et leurs messages ----------------------
+
+
+def test_le_schema_declare_chaque_defaut_une_fois():
+    """`DEFAUTS` se dérive de `CHAMPS` : deux listes tenues à la main finissaient par diverger."""
+    cles = [champ.cle for champ in config.CHAMPS]
+
+    assert len(cles) == len(set(cles)), "une cle est declaree deux fois"
+    assert set(config.DEFAUTS) == set(cles)
+
+
+def test_chaque_controle_porte_un_message_traduit():
+    """Un contrôle sans message afficherait `None` dans la boîte « réglages invalides »."""
+    from secdailybrief import i18n
+
+    textes = i18n.textes("fr")
+    for champ in config.CHAMPS:
+        if champ.controle is None:
+            continue
+        assert champ.message, f"{champ.cle} : controle sans message"
+        assert champ.message in textes, f"{champ.cle} : message inconnu {champ.message!r}"
+
+
+def test_valider_nomme_les_problemes_dans_l_ordre_de_l_ecran():
+    """L'ordre des messages est celui du schéma, donc celui de l'écran."""
+    problemes = config.valider({
+        "email_user": "pas-une-adresse",
+        "recipient_email": "pas-une-adresse",
+        "heure": "25:00",
+        "window_hours": 0,
+        "smtp_security": "aucun",
+        "smtp_port": 70000,
+        "timezone": "Mars/Olympus",
+    })
+
+    assert problemes == ["courriel.expediteur", "courriel.destinataire", "planif.heure",
+                         "planif.fenetre", "courriel.securite", "courriel.port",
+                         "planif.fuseau"]
+
+
 def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
     """Le fichier porte tous les secrets : le tronquer en place en perdait plusieurs d'un coup."""
     chemin = tmp_path / "secret.dpapi"

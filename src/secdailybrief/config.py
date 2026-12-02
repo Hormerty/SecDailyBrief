@@ -20,6 +20,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import plateforme, stockage
@@ -34,27 +36,115 @@ HEURE_VALIDE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SECURITES_SMTP = ("ssl", "starttls")
 SECTIONS_PERIMETRE = ("countries", "stack", "targets")
 
-DEFAUTS: dict = {
-    "langue": None,                 # None = suivre Windows au premier lancement
-    "email_user": "",
-    "recipient_email": "",
-    "smtp_host": "smtp.gmail.com",
-    "smtp_port": None,
-    "smtp_security": "ssl",
-    "timezone": FUSEAU_PAR_DEFAUT,
-    "window_hours": 27,
-    "heure": "06:00",
-    # Alerte immediate toutes les trois heures, en plus du rapport quotidien.
-    "alertes_immediates": True,
-    # Canaux de l'alerte : le courriel par defaut, les discussions sur demande.
-    "alerte_mail": True,
-    "alerte_slack": False,
-    "alerte_discord": False,
-    "alerte_telegram": False,
-    "taille_texte": 10,
+
+def _adresse_valide(valeur: str | None) -> bool:
+    """Vrai si la valeur entiere est une adresse : `fullmatch`, jamais `match`."""
+    return ADRESSE_VALIDE.fullmatch((valeur or "").strip()) is not None
+
+
+def _entier(valeur) -> int | None:
+    """Un réglage entier, ou None.
+
+    `int()` accepte `True` (1) et `27.5` (27), alors que le moteur reçoit « True » ou « 27.5 »
+    et retombe silencieusement sur son défaut : un réglage non entier doit être refusé ici, pas
+    remplacé plus loin par une valeur que personne n'a écrite.
+    """
+    if isinstance(valeur, (bool, float)):
+        return None
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+def _fuseau_valide(nom: str | None) -> bool:
+    from zoneinfo import ZoneInfo
+
+    if not nom:
+        return False
+    try:
+        ZoneInfo(nom)
+    except Exception:       # noqa: BLE001 - nom de fuseau invalide, c'est le cas à traiter
+        return False
+    return True
+
+
+def _adresse_obligatoire(valeur) -> bool:
+    return _adresse_valide(str(valeur or "").strip())
+
+
+def _adresse_ou_vide(valeur) -> bool:
+    texte = str(valeur or "").strip()
+    return not texte or _adresse_valide(texte)
+
+
+def _heure_valide(valeur) -> bool:
+    return HEURE_VALIDE.match(str(valeur or "").strip()) is not None
+
+
+def _securite_valide(valeur) -> bool:
+    return str(valeur or "").lower() in SECURITES_SMTP
+
+
+def _entier_borne(mini: int, maxi: int, *, vide_permis: bool = False):
+    """Un contrôle d'entier borné ; `vide_permis` accepte None et la chaîne vide."""
+    def controle(valeur) -> bool:
+        if vide_permis and valeur in (None, ""):
+            return True
+        nombre = _entier(valeur)
+        return nombre is not None and mini <= nombre <= maxi
+    return controle
+
+
+@dataclass(frozen=True)
+class Champ:
+    """Un réglage déclaré une fois : son défaut, sa règle, et le message qui le nomme.
+
+    `DEFAUTS` et `valider` se dérivent de cette liste, pour que les trois ne puissent plus
+    diverger — c'est l'écart entre les défauts, la validation et ce que le moteur attend qui a
+    produit A1 et A2. `controle` à None veut dire « déclaré, pas jugé » : l'interface contraint
+    déjà la valeur, et le moteur a son propre défaut.
+    """
+    cle: str
+    defaut: object
+    controle: Callable[[object], bool] | None = None
+    message: str = ""
+
+    def problemes(self, valeur) -> str | None:
+        """Le message du problème, ou None quand la valeur passe."""
+        if self.controle is None or self.controle(valeur):
+            return None
+        return self.message
+
+
+#: L'ordre est celui de l'écran : la boîte « réglages invalides » liste les champs ainsi.
+CHAMPS: tuple[Champ, ...] = (
+    Champ("langue", None),
+    Champ("email_user", "", _adresse_obligatoire, "courriel.expediteur"),
+    Champ("recipient_email", "", _adresse_ou_vide, "courriel.destinataire"),
+    Champ("heure", "06:00", _heure_valide, "planif.heure"),
+    Champ("window_hours", 27, _entier_borne(1, 168), "planif.fenetre"),
+    # Ce n'est pas le mot de passe qui est en cause : afficher « Mot de passe d'application »
+    # envoyait l'utilisateur corriger un champ qui n'avait rien de faux.
+    Champ("smtp_security", "ssl", _securite_valide, "courriel.securite"),
+    # `mail.port_effectif` fait `int(...)` : une valeur non numérique ne levait qu'au moment du
+    # test d'envoi, avec un message qui ne nommait pas le port.
+    Champ("smtp_port", None, _entier_borne(1, 65535, vide_permis=True), "courriel.port"),
+    Champ("timezone", FUSEAU_PAR_DEFAUT, _fuseau_valide, "planif.fuseau"),
+    Champ("smtp_host", "smtp.gmail.com"),
+    # Alerte immédiate toutes les trois heures, en plus du rapport quotidien.
+    Champ("alertes_immediates", True),
+    # Canaux de l'alerte : le courriel par défaut, les discussions sur demande.
+    Champ("alerte_mail", True),
+    Champ("alerte_slack", False),
+    Champ("alerte_discord", False),
+    Champ("alerte_telegram", False),
+    Champ("taille_texte", 10),
     # Un consentement donné une fois n'a pas à être redemandé à chaque retour sur la page.
-    "consentement": False,
-}
+    Champ("consentement", False),
+)
+
+DEFAUTS: dict = {champ.cle: champ.defaut for champ in CHAMPS}
 
 
 def chemin_config(dossier: Path) -> Path:
@@ -139,68 +229,20 @@ def enregistrer(dossier: Path, config: dict) -> None:
     _ecrire(chemin_config(dossier), reglages)
 
 
-def _adresse_valide(valeur: str | None) -> bool:
-    """Vrai si la valeur entiere est une adresse : `fullmatch`, jamais `match`."""
-    return ADRESSE_VALIDE.fullmatch((valeur or "").strip()) is not None
-
-
-def _entier(valeur) -> int | None:
-    """Un réglage entier, ou None.
-
-    `int()` accepte `True` (1) et `27.5` (27), alors que le moteur reçoit « True » ou « 27.5 »
-    et retombe silencieusement sur son défaut : un réglage non entier doit être refusé ici, pas
-    remplacé plus loin par une valeur que personne n'a écrite.
-    """
-    if isinstance(valeur, (bool, float)):
-        return None
-    try:
-        return int(valeur)
-    except (TypeError, ValueError):
-        return None
-
-
 def valider(config: dict) -> list[str]:
-    """Liste des problèmes, en clair et dans l'ordre de l'écran. Vide = tout va bien."""
+    """Liste des problèmes, dans l'ordre de l'écran. Vide = tout va bien.
+
+    Les règles viennent de `CHAMPS` : un réglage déclaré sans contrôle est accepté tel quel, et
+    un contrôle sans message est une erreur de déclaration — le test le vérifie. Une valeur
+    non-chaîne (`"email_user": 5`, `"heure": 600`) doit rendre un problème, pas fermer
+    l'application : chaque contrôle convertit avant de juger.
+    """
     problemes: list[str] = []
-    # Une valeur non-chaine (`"heure": 600`, `"email_user": 5`) faisait lever `.strip()`
-    # ou `.lower()` : la validation doit rendre un probleme, pas fermer l'application.
-    expediteur = str(config.get("email_user") or "").strip()
-    if not _adresse_valide(expediteur):
-        problemes.append("courriel.expediteur")
-    destinataire = str(config.get("recipient_email") or "").strip()
-    if destinataire and not _adresse_valide(destinataire):
-        problemes.append("courriel.destinataire")
-    if not HEURE_VALIDE.match(str(config.get("heure") or "").strip()):
-        problemes.append("planif.heure")
-    heures = _entier(config.get("window_hours"))
-    if heures is None or not 1 <= heures <= 168:
-        problemes.append("planif.fenetre")
-    if str(config.get("smtp_security") or "").lower() not in SECURITES_SMTP:
-        # Ce n'est pas le mot de passe qui est en cause : afficher « Mot de passe d'application »
-        # envoyait l'utilisateur corriger un champ qui n'avait rien de faux.
-        problemes.append("courriel.securite")
-    port = config.get("smtp_port")
-    if port not in (None, ""):
-        # `mail.port_effectif` fait `int(...)` : une valeur non numérique ne levait qu'au moment
-        # du test d'envoi, avec un message qui ne nommait pas le port.
-        numero = _entier(port)
-        if numero is None or not 1 <= numero <= 65535:
-            problemes.append("courriel.port")
-    if not _fuseau_valide(config.get("timezone")):
-        problemes.append("planif.fuseau")
+    for champ in CHAMPS:
+        souci = champ.problemes(config.get(champ.cle))
+        if souci is not None:
+            problemes.append(souci)
     return problemes
-
-
-def _fuseau_valide(nom: str | None) -> bool:
-    from zoneinfo import ZoneInfo
-
-    if not nom:
-        return False
-    try:
-        ZoneInfo(nom)
-    except Exception:       # noqa: BLE001 - nom de fuseau invalide, c'est le cas à traiter
-        return False
-    return True
 
 
 #: Sentinelle du périmètre : `dict.get` ne distingue pas une section absente — le moteur prend
