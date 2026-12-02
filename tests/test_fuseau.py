@@ -49,20 +49,20 @@ def test_hors_windows_aucun_nom(monkeypatch):
 
 
 def test_la_detection_s_applique_a_une_premiere_execution(tmp_path, monkeypatch):
-    from secdailybrief import app
+    from secdailybrief import etat
 
-    monkeypatch.setattr(app.fuseau, "zone_iana", lambda: "America/Toronto")
+    monkeypatch.setattr(etat.fuseau, "zone_iana", lambda: "America/Toronto")
     monkeypatch.setenv("SECDailyBrief_DATA", str(tmp_path))
 
-    assert app.reglages_initiaux(tmp_path)["timezone"] == "America/Toronto"
+    assert etat.reglages_initiaux(tmp_path)["timezone"] == "America/Toronto"
 
 
 def test_un_fuseau_choisi_n_est_jamais_ecrase(tmp_path, monkeypatch):
     """Le choix de l'utilisateur prime sur toute détection."""
-    from secdailybrief import app, config
+    from secdailybrief import config, etat
 
-    monkeypatch.setattr(app.fuseau, "zone_iana", lambda: "America/Toronto")
+    monkeypatch.setattr(etat.fuseau, "zone_iana", lambda: "America/Toronto")
     monkeypatch.setenv("SECDailyBrief_DATA", str(tmp_path))
     config.enregistrer(tmp_path, {"email_user": "a@b.c", "timezone": "Asia/Tokyo"})
 
-    assert app.reglages_initiaux(tmp_path)["timezone"] == "Asia/Tokyo"
+    assert etat.reglages_initiaux(tmp_path)["timezone"] == "Asia/Tokyo"
