@@ -1326,9 +1326,10 @@ class Application:
             return
         # Le panneau ne validait pas avant d'executer : un `config.json` edite a la main
         # (`"email_user": 5`, `"heure": 600`) donnait une TypeError dans le fil de travail,
-        # apres le pre-vol, au lieu du message « configuration incomplete » qui existe deja et
-        # qui est traduit. Les boutons de diagnostic (« Verifier les sources », « Verifier les
-        # liens ») restent ouverts : ils servent justement quand quelque chose est douteux.
+        # apres le pre-vol, au lieu du message « reglages.invalide » (« Les reglages
+        # enregistres contiennent des erreurs ») qui existe deja et qui est traduit. Les
+        # boutons de diagnostic (« Verifier les sources », « Verifier les liens ») restent
+        # ouverts : ils servent justement quand quelque chose est douteux.
         if mode in ("run", "alerte", "preview"):
             problemes = configuration.valider(self.reglages)
             if problemes:

@@ -164,6 +164,21 @@ def _adresse_valide(valeur: str | None) -> bool:
     return ADRESSE_VALIDE.fullmatch((valeur or "").strip()) is not None
 
 
+def _entier(valeur) -> int | None:
+    """Un réglage entier, ou None.
+
+    `int()` accepte `True` (1) et `27.5` (27), alors que le moteur reçoit « True » ou « 27.5 »
+    et retombe silencieusement sur son défaut : un réglage non entier doit être refusé ici, pas
+    remplacé plus loin par une valeur que personne n'a écrite.
+    """
+    if isinstance(valeur, (bool, float)):
+        return None
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
 def valider(config: dict) -> list[str]:
     """Liste des problèmes, en clair et dans l'ordre de l'écran. Vide = tout va bien."""
     problemes: list[str] = []
@@ -177,11 +192,8 @@ def valider(config: dict) -> list[str]:
         problemes.append("courriel.destinataire")
     if not HEURE_VALIDE.match(str(config.get("heure") or "").strip()):
         problemes.append("planif.heure")
-    try:
-        heures = int(config.get("window_hours"))
-        if not 1 <= heures <= 168:
-            problemes.append("planif.fenetre")
-    except (TypeError, ValueError):
+    heures = _entier(config.get("window_hours"))
+    if heures is None or not 1 <= heures <= 168:
         problemes.append("planif.fenetre")
     if str(config.get("smtp_security") or "").lower() not in SECURITES_SMTP:
         # Ce n'est pas le mot de passe qui est en cause : afficher « Mot de passe d'application »
@@ -191,13 +203,9 @@ def valider(config: dict) -> list[str]:
     if port not in (None, ""):
         # `mail.port_effectif` fait `int(...)` : une valeur non numérique ne levait qu'au moment
         # du test d'envoi, avec un message qui ne nommait pas le port.
-        try:
-            numero = int(port)
-        except (TypeError, ValueError):
+        numero = _entier(port)
+        if numero is None or not 1 <= numero <= 65535:
             problemes.append("courriel.port")
-        else:
-            if not 1 <= numero <= 65535:
-                problemes.append("courriel.port")
     if not _fuseau_valide(config.get("timezone")):
         problemes.append("planif.fuseau")
     return problemes
