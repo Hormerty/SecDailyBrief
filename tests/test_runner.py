@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import sys
 
 import pytest
@@ -175,9 +176,11 @@ def test_execution_refusee_si_une_autre_tourne(tmp_path, monkeypatch):
         resultat = runner.executer(CONFIG, "motdepasse", journal, dossier=tmp_path)
 
     assert resultat.statut == "deja_en_cours"
-    # Rien n'a été écrit : l'historique n'a qu'un seul écrivain, et cette écriture est à
-    # l'intérieur du verrou. C'est ce qui rend un verrou de fichier inutile, et ce test le fige.
-    assert historique.charger() == []
+    # M-9 : le refus laisse une ligne, sinon une alerte tombee pendant un rapport disparaissait
+    # sans trace. L'écriture est sure parce que `historique.enregistrer` prend son propre
+    # verrou : l'execution en cours peut écrire en meme temps, elles se sérialisent.
+    entrees = historique.charger()
+    assert [entree["statut"] for entree in entrees] == ["deja_en_cours"]
 
 
 def test_execution_reportee_sans_reseau(tmp_path, monkeypatch):
@@ -570,3 +573,37 @@ def test_le_premier_temoin_qui_repond_suffit(monkeypatch):
 
     assert runner.reseau_disponible(("a", "b"), essais=2) is True
     assert appels == ["a", "b"]
+
+
+# --- M-8 et M-9 : journal du binaire figé, et trace d'un run refusé ------------------------
+
+
+def test_le_moteur_ne_rouvre_pas_le_journal_du_parent(monkeypatch):
+    """M-8 : deux RotatingFileHandler sur journal.log faisaient perdre la rotation."""
+    from secdailybrief import __main__ as point_entree
+
+    def interdit(*a, **k):
+        raise AssertionError("le processus --moteur ne doit pas ouvrir le journal")
+
+    class ModuleEnPanne:
+        def main(self):
+            raise OSError("moteur casse")
+
+    monkeypatch.setattr(point_entree.engine, "module", lambda: ModuleEnPanne())
+    monkeypatch.setattr(point_entree.logging_setup, "journaliser", interdit)
+
+    assert point_entree.executer_moteur("rapport") == 1
+
+
+def test_un_run_refuse_est_inscrit_dans_l_historique(monkeypatch):
+    """M-9 : une alerte tombée pendant un rapport disparaissait sans aucune trace."""
+    @contextlib.contextmanager
+    def occupe(nom=lock.NOM_PAR_DEFAUT):
+        yield False
+
+    monkeypatch.setattr(runner.lock, "instance_unique", occupe)
+
+    resultat = runner.executer(CONFIG, "", logging.getLogger("test"), mode="alerte")
+
+    assert resultat.statut == "deja_en_cours"
+    assert historique.charger()[-1]["statut"] == "deja_en_cours"

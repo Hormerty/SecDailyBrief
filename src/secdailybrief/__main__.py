@@ -7,6 +7,7 @@ l'exécutable figé, qui n'a pas d'interpréteur Python séparé à relancer.
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from . import config as configuration
 from . import engine, logging_setup, paths, runner, secrets
@@ -22,8 +23,12 @@ def executer_moteur(mode: str = "rapport") -> int:
     Toute exception est journalisée et transformée en code de sortie : sans ça, une erreur
     du moteur fait apparaître la boîte « Unhandled exception in script » de PyInstaller, qui
     ne dit rien d'utile à l'utilisateur et ferme l'application.
+
+    Ce processus n'ouvre **pas** le journal de l'application : dans le binaire figé, le parent
+    tient déjà `journal.log` avec un `RotatingFileHandler`, et deux gestionnaires sur le même
+    fichier faisaient échouer la rotation — la ligne était perdue (M-8). Le parent draine
+    notre sortie et la journalise, ligne par ligne.
     """
-    journal = logging_setup.journaliser(paths.chemin_journal())
     try:
         module = engine.module()
         # Le moteur expose ses vérifications dans son bloc `__main__` : `--check-feeds` et
@@ -38,7 +43,7 @@ def executer_moteur(mode: str = "rapport") -> int:
             return module.main_alert()
         return module.main()
     except Exception as exc:      # noqa: BLE001 - on rapporte, on ne laisse pas mourir
-        journal.exception("Echec du moteur : %s", exc)
+        logging.getLogger(__name__).exception("Echec du moteur : %s", exc)
         return 1
 
 

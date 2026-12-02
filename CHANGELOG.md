@@ -51,6 +51,16 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `rapport.txt` after a successful send; the button opens whichever of the two files was written
   last, and still says so honestly when neither exists.
 
+### Fixed
+
+- **A refused run leaves a trace.** An alert that lands while a report is running is refused by
+  the instance lock; until now the refusal vanished — no history line, and the panel showed only
+  the running report. It is now recorded with the "already running" status (M-9).
+- **The `--moteur` process no longer opens the application journal.** In the frozen binary the
+  parent already holds `journal.log` with a rotating handler; two handlers on one file made the
+  rotation fail and the line was lost. The child's output is already drained and journalled by
+  the parent (M-8).
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed
