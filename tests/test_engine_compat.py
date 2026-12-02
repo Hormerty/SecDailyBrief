@@ -83,6 +83,31 @@ def test_fuseau_resolu_et_jamais_utc():
     assert str(veille.TZ) != "UTC", "le moteur est retombé sur UTC : tzdata manque"
 
 
+def test_le_moteur_refuse_une_section_nulle_et_l_application_aussi(tmp_path):
+    """Le contrat que l'application promet : refuser ce que le moteur refuse.
+
+    Le moteur lit `perimetre.json` a l'import : une section presente et nulle leve
+    ConfigurationError. `valider_perimetre` doit donc la refuser aussi, sinon il declare sain
+    un fichier qui echouera a 06:00 — c'est exactement ce que 1.7.14 a corrige pour
+    `targets: []`, et le meme oubli restait pour `null`.
+    """
+    import os
+    import subprocess
+
+    from secdailybrief import config
+
+    for section in ("countries", "stack", "targets"):
+        fichier = tmp_path / f"{section}.json"
+        fichier.write_text(json.dumps({section: None}), encoding="utf-8")
+        resultat = subprocess.run([sys.executable, "-c", "import veille"],
+                                  capture_output=True, text=True, cwd=str(VENDOR),
+                                  env=dict(os.environ, CONFIG_FILE=str(fichier)),
+                                  timeout=120)
+        assert resultat.returncode != 0, f"le moteur accepte {section}: null"
+        assert "ConfigurationError" in resultat.stderr, (section, resultat.stderr[-300:])
+        assert config.valider_perimetre({section: None}), f"l'application accepte {section}: null"
+
+
 # --- S2 : l'empreinte du moteur est vérifiée avant de l'exécuter ----------------------
 
 def test_le_moteur_epingle_est_conforme():

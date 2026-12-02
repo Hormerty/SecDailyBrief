@@ -215,6 +215,12 @@ def _fuseau_valide(nom: str | None) -> bool:
     return True
 
 
+#: Sentinelle du périmètre : `dict.get` ne distingue pas une section absente — le moteur prend
+#: alors son défaut — d'une section présente et nulle, qu'il refuse à l'import. Les deux
+#: passaient pour saines ici, et la faute n'arrivait qu'au run.
+ABSENT = object()
+
+
 def valider_perimetre(perimetre) -> list[str]:
     """Contrôle strict du fichier de périmètre, avant que le moteur ne le découvre.
 
@@ -232,12 +238,12 @@ def valider_perimetre(perimetre) -> list[str]:
         if cle not in SECTIONS_PERIMETRE:
             problemes.append(f"section inconnue : {cle}")
 
-    pays = perimetre.get("countries")
-    if pays is not None and not isinstance(pays, dict):
+    pays = perimetre.get("countries", ABSENT)
+    if pays is not ABSENT and not isinstance(pays, dict):
         problemes.append("countries : objet attendu (code -> fiche)")
 
-    stack = perimetre.get("stack")
-    if stack is not None:
+    stack = perimetre.get("stack", ABSENT)
+    if stack is not ABSENT:
         if not isinstance(stack, dict):
             problemes.append("stack : objet attendu (nom -> liste de mots-clés)")
         else:
@@ -252,8 +258,8 @@ def valider_perimetre(perimetre) -> list[str]:
                         or not all(isinstance(mot, str) and mot.strip() for mot in mots)):
                     problemes.append(f"stack.{nom} : liste de mots-clés non vide attendue")
 
-    cibles = perimetre.get("targets")
-    if cibles is not None:
+    cibles = perimetre.get("targets", ABSENT)
+    if cibles is not ABSENT:
         if not isinstance(cibles, list):
             problemes.append("targets : liste attendue")
         elif not cibles:

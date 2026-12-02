@@ -338,6 +338,33 @@ def test_terminer_enregistre_le_mot_de_passe_et_rafraichit_le_diagnostic(applica
     assert application.jetons["smtp_password"] == "abcd efgh ijkl mnop"
 
 
+def test_le_panneau_refuse_une_configuration_invalide_avant_de_lancer(application, monkeypatch):
+    """Le panneau executait sans valider : un `config.json` edite a la main donnait une TypeError."""
+    application.mot_de_passe = "motdepasse"
+    application.reglages["email_user"] = "pas-une-adresse"
+    vus = []
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: vus.append(a) or False)
+    monkeypatch.setattr(app.runner, "executer",
+                        lambda *a, **k: pytest.fail("aucune execution ne doit partir"))
+
+    application._lancer("run")
+
+    assert vus, "l'utilisateur doit etre averti"
+
+
+def test_le_panneau_laisse_le_diagnostic_des_sources_ouvert(application, monkeypatch):
+    """« Verifier les sources » sert quand quelque chose est douteux : la validation ne le ferme pas."""
+    application.afficher_panneau()
+    application.reglages["email_user"] = "pas-une-adresse"
+    lance = []
+    monkeypatch.setattr(application, "_en_arriere_plan",
+                        lambda travail, suite, delai=0: lance.append(1))
+
+    application._lancer("sources", preflight=False)
+
+    assert lance
+
+
 def test_pendant_un_lancement_les_boutons_sont_desactives(application, monkeypatch):
     """Un clic sur « Lancer maintenant » doit dire qu'il travaille, et fermer les autres portes."""
     import threading
@@ -352,6 +379,7 @@ def test_pendant_un_lancement_les_boutons_sont_desactives(application, monkeypat
     monkeypatch.setattr(app.runner, "executer", bloque)
     application.afficher_panneau()
     application.mot_de_passe = "motdepasse"
+    application.reglages["email_user"] = "bot@example.com"
 
     application._lancer("run")
 
@@ -383,6 +411,7 @@ def test_le_panneau_transmet_les_jetons_au_moteur(application, monkeypatch):
     monkeypatch.setattr(app.runner, "executer", note)
     application.afficher_panneau()
     application.mot_de_passe = "motdepasse"
+    application.reglages["email_user"] = "bot@example.com"
     application.jetons = {"slack_webhook": "https://hooks.slack.com/x"}
 
     application._lancer("preview")

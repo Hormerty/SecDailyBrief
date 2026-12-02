@@ -6,6 +6,15 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Fixed
 
+- **A perimeter section present and null is refused, as the engine refuses it.** `countries`,
+  `stack` or `targets` set to `null` passed validation here and failed at the engine's import,
+  four minutes into the run. The validator now tells an absent section — the engine takes its
+  default — from a null one, and a contract test replays the engine's refusal on the vendored
+  file.
+- **The panel validates the settings before launching.** A hand-edited `config.json`
+  (`"email_user": 5`, `"timezone": 42`) reached `Popen` and raised a `TypeError` in the worker
+  thread, after the pre-flight, instead of the translated "incomplete configuration" message.
+  The two diagnostics buttons stay open, and the child environment only carries strings.
 - **The scheduled tasks no longer show a window.** From the source tree they run
   `python.exe`, a console program, so every trigger opened one — and two at logon, when both
   tasks caught up a missed slot. They now run `pythonw.exe` when it sits next to the
