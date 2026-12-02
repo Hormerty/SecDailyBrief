@@ -260,3 +260,42 @@ def test_un_saut_de_ligne_dans_le_chemin_est_refuse():
     xml = _xml(Path("/opt/x\nExecStart=/bin/false"))
     with pytest.raises(ValueError):
         planificateur_linux.unites(xml, "T")
+
+# --- Commande installee et migration ------------------------------------------------------
+
+
+def test_meme_commande_compare_le_nom_de_l_interpreteur_et_les_arguments():
+    attendue = [r"C:\Python\Scripts\pythonw.exe", "-m", "secdailybrief", "--run"]
+
+    assert schedule.meme_commande(
+        (r"C:\Python\Scripts\pythonw.exe", "-m secdailybrief --run --planifie"), attendue)
+    assert not schedule.meme_commande(
+        (r"C:\Python\Scripts\python.exe", "-m secdailybrief --run --planifie"), attendue)
+    assert not schedule.meme_commande(
+        (r"C:\Python\Scripts\pythonw.exe", "-m secdailybrief --moteur --planifie"), attendue)
+    assert not schedule.meme_commande(("", ""), attendue)
+
+
+def test_la_commande_installee_est_relue_depuis_l_unite(tmp_path, monkeypatch):
+    monkeypatch.setattr(planificateur_linux, "_dossier_unites", lambda: tmp_path)
+    (tmp_path / "T.service").write_text(
+        '[Service]\nExecStart="/usr/bin/python3" -m secdailybrief --run --planifie\n',
+        encoding="utf-8")
+
+    assert planificateur_linux.commande_installee("T") == (
+        "/usr/bin/python3", "-m secdailybrief --run --planifie")
+
+
+def test_la_commande_installee_defait_l_echappement_systemd(tmp_path, monkeypatch):
+    monkeypatch.setattr(planificateur_linux, "_dossier_unites", lambda: tmp_path)
+    (tmp_path / "T.service").write_text(
+        '[Service]\nExecStart="/opt/100%%/python" -m secdailybrief --run\n', encoding="utf-8")
+
+    assert planificateur_linux.commande_installee("T") == (
+        "/opt/100%/python", "-m secdailybrief --run")
+
+
+def test_une_unite_absente_rend_none(tmp_path, monkeypatch):
+    monkeypatch.setattr(planificateur_linux, "_dossier_unites", lambda: tmp_path)
+
+    assert planificateur_linux.commande_installee("Absent") is None

@@ -13,11 +13,13 @@ deux raisons qu'aucune option de ligne de commande ne couvre :
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 NOM_TACHE = "SecDailyBrief"
@@ -217,6 +219,48 @@ def existe(nom: str = NOM_TACHE) -> bool:
     if sys.platform != "win32":
         return _linux().existe(nom)
     return _schtasks("/Query", "/TN", nom).returncode == 0
+
+
+def commande_installee(nom: str = NOM_TACHE) -> tuple[str, str] | None:
+    """La commande que la tâche installée exécute, ou None si elle est absente ou illisible.
+
+    Sert à la migration : une tâche créée avant 1.7.15 lance `python.exe` (console visible), et
+    certaines versions anciennes appelaient `--moteur`. `schtasks` rend l'XML de la tâche, que
+    l'on relit avec le même espace de noms que `planificateur_linux`.
+    """
+    if sys.platform != "win32":
+        return _linux().commande_installee(nom)
+    resultat = _schtasks("/Query", "/TN", nom, "/XML")
+    if resultat.returncode != 0 or not (resultat.stdout or "").strip():
+        return None
+    try:
+        racine = ElementTree.fromstring(resultat.stdout)
+    except ElementTree.ParseError:
+        return None
+    execution = racine.find(f"{{{NS}}}Actions/{{{NS}}}Exec")
+    if execution is None:
+        return None
+    commande = (execution.findtext(f"{{{NS}}}Command") or "").strip().strip('"')
+    arguments = (execution.findtext(f"{{{NS}}}Arguments") or "").strip()
+    return (commande, arguments) if commande else None
+
+
+def meme_commande(installee: tuple[str, str], attendue: list[str]) -> bool:
+    """La tâche installée lance-t-elle la commande attendue ?
+
+    On compare le **nom** de l'interpréteur (`python.exe` contre `pythonw.exe`) et les
+    arguments, pas le chemin complet : `schtasks` rend l'XML dans la page de code de la console,
+    et un chemin accentué y revient parfois méconnaissable. Le nom et les arguments sont ASCII
+    et suffisent à décider ; réinstaller à chaque démarrage serait pire que de laisser un
+    chemin. Une tâche absente (None) ne se migre pas : elle a peut-être été supprimée exprès.
+    """
+    commande, arguments = installee
+    if not commande or not attendue:
+        return False
+    if os.path.basename(commande).lower() != os.path.basename(attendue[0]).lower():
+        return False
+    veut = " ".join(attendue[1:] + ["--planifie"]).split()
+    return arguments.split() == veut
 
 
 def prochaine_execution(nom: str = NOM_TACHE) -> str | None:
