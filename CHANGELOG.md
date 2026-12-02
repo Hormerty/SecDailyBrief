@@ -4,6 +4,13 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Changed
+
+- **The settings are declared once.** `DEFAUTS` and `valider` now derive from one `CHAMPS` table:
+  each setting carries its default, its rule and the message key that names it. The defaults can
+  no longer drift from the rules, and a rule without a translated message fails the suite. No
+  value is accepted or refused differently than before.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed
@@ -406,8 +413,6 @@ requests did not always find its
   - history entries carry their **origin** (interface, planificateur, ligne de commande),
     shown as a fifth column. The scheduled task now passes --planifie, so an automatic send can
     be told apart from a manual one. Without it, the duplicate was impossible to attribute.
-
-Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
 ## 1.7.7, 27 November 2026
 
