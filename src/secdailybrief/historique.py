@@ -6,14 +6,11 @@ n'enregistre rien d'autre : c'est un résumé, pas une seconde source de vérit�
 """
 from __future__ import annotations
 
-import contextlib
 import json
-import os
-import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import paths, plateforme
+from . import paths, plateforme, stockage
 
 NOM = "historique.json"
 #: Sept jours à neuf passages quotidiens (le rapport et huit alertes) font 63 entrées : la borne
@@ -27,10 +24,26 @@ def chemin() -> Path:
 
 
 def charger() -> list[dict]:
-    """Les entrées enregistrées, ou une liste vide si le fichier manque ou est abîmé."""
+    """Les entrées enregistrées, ou une liste vide si le fichier manque.
+
+    La lecture prend le verrou que l'écriture tient : sous Windows, `os.replace` échoue pendant
+    qu'un lecteur tient la destination ouverte, et le panneau lisait sans verrou — la lecture
+    elle-même rendait parfois `PermissionError` que `charger()` avalait en « historique vide ».
+
+    Un fichier présent mais illisible (droits, dossier à la place du fichier) lève `OSError` :
+    « illisible » n'est pas « aucun historique », et l'appelant doit le dire.
+    """
+    with plateforme.verrou_fichier(chemin().with_suffix(".verrou")):
+        return _lire()
+
+
+def _lire() -> list[dict]:
+    """Le contenu, sans prendre le verrou : l'écrivain le tient déjà."""
     try:
         donnees = json.loads(chemin().read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except FileNotFoundError:
+        return []
+    except (UnicodeDecodeError, json.JSONDecodeError):
         return []
     if not isinstance(donnees, list):
         return []
@@ -58,7 +71,7 @@ def enregistrer(statut: str, duree: float, mode: str,
     destination = chemin()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with plateforme.verrou_fichier(destination.with_suffix(".verrou")):
-        entrees = charger()
+        entrees = _lire()
         precedente = entrees[-1] if entrees else None
         if (precedente and precedente.get("date") == horodatage
                 and precedente.get("mode") == mode):
@@ -74,25 +87,8 @@ def enregistrer(statut: str, duree: float, mode: str,
             entrees.append(entree)
         entrees = entrees[-MAX_ENTREES:]
 
-        # Ecriture atomique : un provisoire au nom imprevisible, vide sur disque avant le
-        # renommage. `write_text` + `os.replace` laissait une fenetre ou le contenu renomme
-        # n'etait pas encore synchronise : une coupure pouvait tronquer l'historique, le
-        # dernier magasin qui n'avait pas ce geste.
-        descripteur, provisoire = tempfile.mkstemp(
-            dir=str(destination.parent), prefix=destination.name + ".", suffix=".tmp")
-        try:
-            with os.fdopen(descripteur, "w", encoding="utf-8") as fichier:
-                descripteur = None
-                json.dump(entrees, fichier, indent=2, ensure_ascii=False)
-                fichier.flush()
-                os.fsync(fichier.fileno())
-            os.replace(provisoire, destination)
-        except BaseException:
-            if descripteur is not None:
-                os.close(descripteur)
-            with contextlib.suppress(OSError):
-                Path(provisoire).unlink()
-            raise
+        stockage.ecrire_atomique(
+            destination, json.dumps(entrees, indent=2, ensure_ascii=False))
 
 
 def recentes(jours: int = JOURS_AFFICHES, maintenant: datetime | None = None) -> list[dict]:

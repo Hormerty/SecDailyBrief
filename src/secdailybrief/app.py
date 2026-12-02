@@ -1481,6 +1481,19 @@ class Application:
         cadre = ttk.Frame(fenetre, padding=10)
         cadre.pack(fill="both", expand=True)
 
+        # « Illisible » n'est pas « aucun historique » : une table vide dirait le contraire de
+        # ce que le disque contient, et c'est exactement le mensonge que la lecture sous verrou
+        # supprime pour le cas courant.
+        try:
+            entrees = historique.recentes()
+        except OSError as exc:
+            logging_setup.journaliser(paths.chemin_journal()).warning(
+                "Historique illisible : %s", exc)
+            ttk.Label(cadre, text=self._texte("histo.illisible")).pack(anchor="w")
+            ttk.Button(cadre, text=self._texte("commun.fermer"),
+                       command=fenetre.destroy).pack(anchor="e", pady=(8, 0))
+            return
+
         colonnes = ("date", "mode", "statut", "duree", "origine")
         table = ttk.Treeview(cadre, columns=colonnes, show="headings")
         for colonne, cle in zip(colonnes, ("histo.date", "histo.mode", "histo.statut",
@@ -1492,7 +1505,6 @@ class Application:
         table.column("duree", width=80, anchor="e")
         table.column("origine", width=130)
 
-        entrees = historique.recentes()
         for entree in entrees:
             try:
                 duree = f"{float(entree.get('duree', 0)):.0f} s"

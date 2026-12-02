@@ -223,14 +223,14 @@ def test_une_cle_du_moteur_ne_disparait_pas_a_la_sauvegarde(tmp_path):
 
 
 def test_une_ecriture_ratee_ne_laisse_pas_de_provisoire(tmp_path, monkeypatch):
-    from secdailybrief import config
+    from secdailybrief import config, stockage
 
     def refuse(*args, **kwargs):
         raise OSError("disque plein")
 
-    # L'ecriture passe par mkstemp puis os.replace : on fait echouer le remplacement,
-    # apres que le provisoire a ete cree, pour verifier qu'il est nettoye.
-    monkeypatch.setattr(config.os, "replace", refuse)
+    # L'ecriture passe par stockage.ecrire_atomique (mkstemp puis os.replace) : on fait echouer
+    # le remplacement, apres que le provisoire a ete cree, pour verifier qu'il est nettoye.
+    monkeypatch.setattr(stockage.os, "replace", refuse)
 
     with pytest.raises(OSError):
         config.enregistrer(tmp_path, {"email_user": "a@b.fr"})

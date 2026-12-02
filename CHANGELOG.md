@@ -4,6 +4,22 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **The history is read under the same lock as its writer.** On Windows, `os.replace` fails while
+  the destination is open, so the panel's unlocked read raised `PermissionError`, which
+  `historique.charger()` turned into an empty list: the window said "no run recorded" while the
+  file existed. The read now takes the lock, an unreadable file is reported instead of shown as
+  empty, and the writer reads through a private unlocked path — taking the lock twice would
+  deadlock the first write.
+
+### Changed
+
+- **The atomic write gesture lives in one place.** `config.json`, the secret store and the history
+  each rebuilt the same `mkstemp` → `fsync` → `os.replace` sequence; `stockage.ecrire_atomique()`
+  now carries it, with a short retry when Windows refuses the replacement because a reader holds
+  the destination open.
+
 ## 1.7.15, 2 December 2026
 
 ### Fixed
