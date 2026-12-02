@@ -10,27 +10,32 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - **A perimeter section present and null is refused, as the engine refuses it.** `countries`,
   `stack` or `targets` set to `null` passed validation here and failed at the engine's import,
-  four minutes into the run. The validator now tells an absent section — the engine takes its
+  when the run started. The validator now tells an absent section — the engine takes its
   default — from a null one, and a contract test replays the engine's refusal on the vendored
   file.
 - **The panel validates the settings before launching.** A hand-edited `config.json`
   (`"email_user": 5`, `"timezone": 42`) reached `Popen` and raised a `TypeError` in the worker
-  thread, after the pre-flight, instead of the translated "incomplete configuration" message.
-  The two diagnostics buttons stay open, and the child environment only carries strings.
+  thread, after the pre-flight, instead of the translated "saved settings contain errors"
+  dialog. An integer setting given as a boolean or a float (`"window_hours": true`,
+  `"smtp_port": 27.5`) is now refused too, where the engine would have silently fallen back to
+  its default. The two diagnostics buttons stay open, and the child environment only carries
+  strings.
 - **The scheduled tasks no longer show a window.** From the source tree they run
   `python.exe`, a console program, so every trigger opened one — and two at logon, when both
   tasks caught up a missed slot. They now run `pythonw.exe` when it sits next to the
-  interpreter; the frozen archive is built `--windowed` and was never affected. The alert task
-  no longer catches up at logon either: the daily report is catching up and holds the instance
-  lock, so the alert could only be refused — after opening that second window.
+  interpreter; the frozen archive is built `--windowed` and was never affected. On Windows, the
+  alert task no longer catches up at logon either: the daily report is catching up and holds the
+  instance lock, so the alert could only be refused — after opening that second window. A task
+  installed by an earlier version keeps its previous command until the settings are saved again
+  from 1.7.15.
 - **The history is flushed to disk before it is renamed.** `write_text` followed by
   `os.replace` left a window where the renamed file was not yet synchronised, so a power cut
   could truncate it. The temporary file is now created with `mkstemp`, `fsync`ed and then
   renamed, as `config.json` and the secrets already were — it was the last store left in that
   state.
-- **The consent screen no longer says the 164 domains are contacted.** Fifty of them are never
-  queried; the label becomes "Domains cited by the engine" in the nine languages, and the count
-  stays visible.
+- **The consent screen no longer says the domains are contacted.** It lists every domain the
+  engine cites, including those it never queries; the label becomes "Domains cited by the
+  engine" in the nine languages, and the count stays visible.
 - **The engine fingerprint no longer quotes a stale size.** The docstring spoke of a SHA-256 of
   248 KB for a 255,985-byte file; it no longer fixes a size that moves at every re-pin.
 - **The report's `Message-ID` no longer carries an invented domain.** The header was built on
@@ -45,8 +50,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - **The engine is re-pinned to `8a11732`, and the brief counts 130 sources (122 feeds and 8 API
   collectors).** `collect_redhat` ran on every pass but its name was missing from the advertised
-  total, so the README said 129 while the engine queried 130. A completeness test now fails on
-  any collector that is neither declared in all four places nor actually called.
+  total, so the README said 129 while the engine queried 130. A completeness test in the engine
+  repository now fails on any collector that is neither declared in all four places nor actually
+  called, and the six API collectors that declare a link now have a clickable section title in
+  the report.
 
 ## 1.7.14, 1 December 2026
 

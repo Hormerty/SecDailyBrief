@@ -135,6 +135,20 @@ def test_un_port_valide_ou_absent_passe():
     assert "courriel.port" not in config.valider(BASE_VALIDE)
 
 
+def test_un_entier_donne_comme_booleen_ou_flottant_est_signale():
+    """`int(True)` vaut 1 et `int(27.5)` vaut 27 : le moteur, lui, retombait sur son defaut."""
+    assert "planif.fenetre" in config.valider({**BASE_VALIDE, "window_hours": True})
+    assert "planif.fenetre" in config.valider({**BASE_VALIDE, "window_hours": 27.5})
+    assert "courriel.port" in config.valider({**BASE_VALIDE, "smtp_port": True})
+    assert "courriel.port" in config.valider({**BASE_VALIDE, "smtp_port": 587.5})
+
+
+def test_un_entier_en_chaine_reste_accepte():
+    """Le panneau enregistre les champs en chaines : « 27 » doit rester valide."""
+    assert "planif.fenetre" not in config.valider({**BASE_VALIDE, "window_hours": "27"})
+    assert "courriel.port" not in config.valider({**BASE_VALIDE, "smtp_port": "465"})
+
+
 def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
     """Le fichier porte tous les secrets : le tronquer en place en perdait plusieurs d'un coup."""
     chemin = tmp_path / "secret.dpapi"

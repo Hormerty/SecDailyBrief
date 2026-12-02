@@ -45,7 +45,7 @@ def test_mention_legale_jamais_traduite():
 
 
 def test_le_libelle_des_domaines_dit_qu_ils_sont_cites_par_le_moteur():
-    """L'écran annonce 164 domaines, dont 50 ne sont jamais contactés : « cités » est exact."""
+    """L'écran liste des domaines dont certains ne sont jamais contactés : « cités » est exact."""
     attendus = {
         "fr": "cités par le moteur",
         "en": "cited by the engine",

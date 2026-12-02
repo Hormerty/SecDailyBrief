@@ -11,7 +11,9 @@ init.tcl ») n'a rien à voir avec l'installation.
 from __future__ import annotations
 
 import json
+import sys
 import tkinter as tk
+from pathlib import Path
 
 import pytest
 
@@ -340,6 +342,7 @@ def test_terminer_enregistre_le_mot_de_passe_et_rafraichit_le_diagnostic(applica
 
 def test_le_panneau_refuse_une_configuration_invalide_avant_de_lancer(application, monkeypatch):
     """Le panneau executait sans valider : un `config.json` edite a la main donnait une TypeError."""
+    application.afficher_panneau()
     application.mot_de_passe = "motdepasse"
     application.reglages["email_user"] = "pas-une-adresse"
     vus = []
@@ -441,6 +444,12 @@ def test_la_tache_planifiee_lance_l_application_pas_le_moteur(application, monke
     # c'est « SecDailyBrief.exe --run » : l'invariant est --run, jamais --moteur.
     assert "--run" in xmls[0]
     assert "--moteur" not in xmls[0]
+    # A3 : depuis les sources, la tâche doit lancer `pythonw.exe` quand il existe, sinon chaque
+    # déclenchement ouvre une console. Sans cette assertion, revenir à `commande_application`
+    # laissait la suite verte alors que la fenêtre revenait.
+    sans_fenetre = Path(sys.executable).with_name("pythonw.exe")
+    if sans_fenetre.is_file():
+        assert str(sans_fenetre) in xmls[0]
 
 
 def test_le_consentement_est_memorise_et_ne_bloque_plus_au_retour(application, monkeypatch):
