@@ -60,6 +60,40 @@ guard the day a key exists.
 **If the review is not back, the release waits.** A late review costs a day; a tag before it
 costs a version number that can never be reused.
 
+## An external pull request arrives
+
+A report, an audit or a suggested fix from outside is triaged the same way every time, and the
+triage does not depend on who writes it or on the mood of the session. It is a habit written
+down so that no one has to ask for it.
+
+1. **Read it whole, and list its claims.** Each finding, each number, each `file:line` is a
+   claim. A count in a report is verified like a line of code: 164 domains, 29 literals,
+   8 collectors, 129 sources.
+2. **Verify each claim against the current tree**, with a probe or a test — not by re-reading the
+   report. A claim that does not reproduce is refused, and the probe that failed is quoted.
+3. **Sort every point into one of three lists, each with its reason:**
+   - *accepted* — true, and corrected in a branch, with a test that fails without the fix;
+   - *accepted otherwise* — the fact holds but the proposed fix is not taken as written (wrong
+     layer, too large, or it would undo a deliberate choice); say what is done instead;
+   - *refused* — false, already corrected, or already documented; say where it is documented.
+4. **Answer on the pull request with the three lists, then close it** when it carried no code: a
+   report PR is not a merge candidate, and the answer is the record. A PR that carries a patch is
+   reviewed like ours — branch, suite, review gate — and merged only by merge commit.
+5. **Carry the accepted points into the handover**, in the same words as the answer, so the next
+   session does not triage them again.
+
+Two habits this came from:
+
+- **A reported bug can hide a better one.** A third-pass report was right about a validation gap
+  and mentioned « 8 collectors » in passing; the real defect was a collector missing from
+  `EXTRA_SOURCE_NAMES`, so the advertised total was one short. The numbers around a finding
+  deserve a probe of their own.
+- **The reporter's proposed fix is an opinion.** A review that correctly saw a German glossary
+  gap proposed overwriting `Sicherheitslücken` → « security flaws » and translating
+  `attackieren` as « actively exploit »; the first contradicted every CERT formula already
+  translated, the second would have added six score points to any attack headline. Refusing the
+  fix is not refusing the fact.
+
 ## The order matters
 
 The application vendors the engine and verifies its SHA-256, so the engine goes first. A re-pin of
