@@ -1,52 +1,70 @@
-# Handover, 2 December 2026 (evening, after 1.7.15)
+# Handover, 3 December 2026 (after 1.8.0)
 
-State of the two repositories after 1.7.15 was published: the triage lot of 2 December, the re-pin
-to the engine commit that counts Red Hat and makes 130 sources, and the corrections of a release
-review that ran in two rounds. Read this with `docs/RELEASE.md`, which opens with the review gate,
-and `docs/AUDIT-COMPLET-2026-12-01.md`, which holds the third-pass audit.
-
-The **1.8.0 lot** — the structure work, the task migration, the audit leftovers and the sources
-lot — is prepared as twelve pull requests, none merged, none tagged. The table below, the merge
-order and the conflicts to expect are the next session's starting point.
+State of the two repositories after 1.8.0 was published: the structure lot, the audit leftovers
+and the sources lot, merged as thirteen pull requests on 2 December, then four corrections after
+the first audit of the released tree on 3 December. Read this with `docs/RELEASE.md`, which opens
+with the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`, which holds the third-pass audit.
+The replayable checks of the published state are `.tmp\audit_180.py` and
+`.tmp\verifier_release_180.py` (session scripts, not versioned).
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.7.15 | merged by PR #55 (`520af04`), tagged `v1.7.15`, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `8a11732` | vendored and pinned: `sha256 b6deafd8…`, 258 216 octets, 130 sources (122 feeds + 8 API collectors) |
+| `SecDailyBrief` | 1.8.0 | merged by PRs #57 to #65, tagged `v1.8.0` on `95ec83e`, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `2775d04` | vendored and pinned: `sha256 deb08594…`, 270 590 octets, 131 sources (122 feeds + 9 API collectors) |
 
-Verification after publication, all green:
+The tag carries `revue: aller`, `arbre: c00037a29` and `relu_sur: 95ec83e`, written by
+`tools/etiqueter.py` after two readers read the tree and one the delta. After publication:
 
-- the four hashes match `SHA256SUMS`, recomputed on the downloaded files;
-- both Linux archives answer `--doctor` with `Moteur commit 8a11732`, 258 216 octets, hash
-  verified, and hold `README.txt`, `LICENSE`, `CHANGELOG.md`, `uninstall.sh`; the portable one
-  carries `portable.flag` and the doctor reports the data folder as `(portable)`;
-- both Windows archives carry `1.7.15` in the `.exe` (FileVersion and ProductVersion
-  1.7.15.0), `uninstall.ps1` (which removes both tasks), and a README announcing 1.7.15; only
-  the portable zip carries `portable.flag`;
-- release run `46938515846`: `revue` ✓ then `windows` ✓, `linux` ✓, `publier` ✓; the release
-  is published, not a draft, and its notes are the generated list of pull requests;
-- CI on `520af04`: `tests` (Windows and Linux) and `CodeQL` ✓; the repository description now
-  says 130 sources.
+- the four hashes match `SHA256SUMS`, recomputed on the downloaded files; every archive carries
+  its README at 1.8.0, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
+  `uninstall.ps1` (which removes both tasks) or the binary plus `uninstall.sh`;
+- the Windows portable archive answers `--doctor` with 11 checks and 0 failures; the Linux
+  portable one with 12 checks, whose two failures are the missing configuration of a fresh
+  archive (settings and password), and both report the engine hash as verified;
+- `release.yml` finished its four jobs; the release is published, not a draft, and its notes are
+  the generated list of pull requests;
+- CI on `95ec83e`: `tests` (Windows and Linux), `CodeQL` and `release` green; the repository
+  description says 131 sources.
+
+The first real run on this version, on 3 December: **Alerte** at 02:19Z and **Veille** at
+05:40Z, both `success` on `2775d04`. The Veille collected **317 articles** (Red Hat 32, GCP 0),
+enriched 9 articles / 26 CVE in SSVC and 92/92 CVE in EPSS, built a 119.9 KB report, and sent
+it: `meta.derniere_veille = 2026-12-03` in the `data` branch, a key written only after a
+successful `send_email`. All 122 feeds carry a `dernier_ok`; one source is in consecutive error
+(Databreaches.net, unreadable feed).
+
+## The audit of 3 December, and its two defects
+
+The audit replayed the suites, the release verifier and the real run, and found two defects the
+suite could not see. Both are fixed in `Unreleased`; **1.8.1 has not been cut**.
+
+| PR | What it fixes |
+|---|---|
+| engine #26 | the daily EPSS file was rejected by the M-5 ceiling (8 MB applied to 12 696 351 decompressed bytes); it now has a 32 MB ceiling of its own |
+| app #66 | `schtasks` output decoded in its OEM code page: the error message was empty, and a task installed under an accented path was silently skipped |
+| app #67 | the pin to `c8498f6` (271 036 octets, `sha256 fbd9fe22…`) and its changelog entry |
+| app #68 | `app.py` blank lines (864 to 822), `docs/RELEASE.md` counts and the eight controls, the ratchet in `release.yml` |
+
+The lesson is the same on both sides: **a guard has a unit, and a suite proves only what it
+looks at.** The EPSS bound was tested on a synthetic bomb with a small ceiling, never on the
+real file; the `schtasks` decoding was tested through a mock that returned text, never through
+the bytes the tool writes.
 
 ## Repository state
 
 ```
-SecDailyBrief      main at 8076ee7 (1.7.15 + handover), all pushed, clean, tag v1.7.15 on
-                   520af04; 329 tests green and 17 skipped on Windows, 340 and 6 on Linux
-                   (WSL); eight PR open, none merged: #57 to #64, plus this handover pass
-Sec_Daily_report-  main at 8a11732, clean; 128 tests and _check_veille.py OK; open: PR #20
-                   (Heise Alerts, draft) — the measurement that refused the feed, kept as the
-                   record — and four PR: #22 to #25
+SecDailyBrief      main at a495fb2, clean, tag v1.8.0 on 95ec83e; 363 tests green and 17 skipped
+                   on Windows, 373 and 7 on Linux (WSL); no PR open
+Sec_Daily_report-  main at c8498f6, clean; 146 tests and _check_veille.py OK; data branch at
+                   ab2517c; open: PR #20 (Heise Alerts, draft) — the measurement that refused
+                   the feed and the decision comment of 2 December, kept as the record
 ```
 
-## The 1.8.0 lot, prepared on 2 December (evening)
+## The 1.8.0 lot, merged on 2 December
 
-Twelve pull requests, none merged, none tagged — the order below is the merge order that keeps
-the conflicts manageable.
-
-| PR | What it does |
+| PR | What it delivered |
 |---|---|
 | app #57 | `stockage.ecrire_atomique()`; the history read under its writer's lock; "unreadable" vs "absent" |
 | app #58 | `--doctor --json`, same checks and exit code |
@@ -61,22 +79,8 @@ the conflicts manageable.
 | engine #24 | enrichment deadline (M-4); bounded reads and gzip (M-5); defensive JSON parsing (M-6) |
 | engine #25 | preview copies the SSVC cache (B-19); quiet day records source state (B-20); section links count as shown (B-21) |
 
-**Expected conflicts at merge time.** Every app branch adds a section to `CHANGELOG.md` under
-`Unreleased`: merge one by one and keep the sections in order. #57 and #64 both touch `app.py`
-(#57 the history panel, #64 the whole file): merge #64 last, or resolve its hunk by hand. #61
-rewrites `_programmer`, which #64 moves to `assistant.py`: merge #61 before #64, then move the
-migrated `_programmer` with the mixin. The engine branches are independent except #22 and #23,
-which both touch `collect_github_advisories`' neighbourhood only in comments.
-
-**What the lot deliberately leaves out.** M-9's child lock: the engine would have to take the
-lock itself (POSIX `flock`, Windows `msvcrt`) so an orphan keeps it; the refusal is now traced
-instead, and a per-mode lock is refused because the engine's `seen.json` is a read-modify-write
-shared by both modes. B-22: the engine loads `perimetre.json` at import, and deferring it would
-make every configuration global lazy; the application validates the perimeter before launch
-(A1), and the parent records a failed import as a failed run.
-
-After the twelve merges: re-pin the engine (its main will carry #22 to #25), move the app README
-to **131 = 122 + 9**, cut 1.8.0, review and tag — the usual gate.
+The merge order was #22, #23, #24, #25, then #57 to #65; the merge messages are kept in
+`.tmp\msg-merge-*.txt`, and the traps the lot left are in "Traps the 1.8.0 lot added" below.
 
 ## The external review, 1 December
 
@@ -143,27 +147,29 @@ started normally once the queue moved.
 
 ## What remains, in order
 
-1. **Review and merge the 1.8.0 lot** — the twelve PR above, in the order and with the conflicts
-   described. Then re-pin the engine, move the app README to 131 = 122 + 9, cut 1.8.0, review
-   and tag.
-2. **The audit items the lot deliberately leaves**: M-9's child lock (the engine takes the lock
-   itself so an orphan keeps it), B-22 (refused, reasons above), dead code, the duplicated
-   doctor; tag signing and archive attestations.
-3. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
-   `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
-   paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
-   comment still justifies the newline check with the `From` header.
+1. **Cut 1.8.1** when the review is back: `tools/bump_version.py patch`, review the tree,
+   `tools/etiqueter.py`, then `.tmp\verifier_release_180.py` adapted to the new tag. The
+   `Unreleased` section carries three entries: two *Fixed* and one *Changed*.
+2. **`app.py` is at 822 lines.** The published 1.8.0 note keeps "864" — it is a dated fact — but
+   any script or sentence that measures the file must follow. `.tmp\audit_180.py` is updated.
+3. **The audit items still open**: M-9's child lock (the engine would have to take the lock
+   itself), B-22 (refused, reasons below), dead code, the duplicated doctor; tag signing and
+   archive attestations.
 4. **The runner still calls a failed launch a lock problem**: the `except OSError` around
    `executer` covers the `Popen` too, so a missing executable is journalled "Verrou
    indisponible". Narrow the guard to the lock acquisition.
-5. **The rest of the sources lot**: one or two vendor advisories, Ransomwatch, one English CERT
-   per version — GCP and `type=malware` are done in #23. Each enters through the 1.7.13
-   selection.
-6. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
-   suitable TLS CA certificate bundle", last seen 28 November. The traceback is a test that went
-   through `main()` before `tests/conftest.py` isolated every test in its own profile; the service
-   journal has been quiet since. History, not a defect — but the tool cannot tell the difference,
-   and that is why the point is read at each release instead of dismissed.
+5. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
+   `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
+   paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
+   comment still justifies the newline check with the `From` header.
+6. **The sources lot**: one or two vendor advisories, Ransomwatch, one English CERT per version —
+   GCP and `type=malware` are done in #23. Each enters through the 1.7.13 selection.
+7. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
+   suitable TLS CA certificate bundle", last seen 28 November. History, not a defect — but the
+   tool cannot tell the difference, and that is why the point is read at each release.
+8. **PR #20 stays open as the record.** The decision of 2 December holds: the feed is not
+   retained — 14 to 15 of 20 titles were already covered, dedup is by link, and half the titles
+   stay half German. It changes only on a new measurement or a real translation.
 
 ## Backlog, triaged on 2 December 2026
 
@@ -231,21 +237,22 @@ succeeds. No POSIX mark on the first.
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
 **Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
-Ubuntu (USN) — plus 8 API collectors on `8a11732`: **130 sources since 1.7.15**. There is no Debian
+Ubuntu (USN) — plus 9 API collectors on `2775d04`: **131 sources since 1.8.0**, the ninth being
+the GCP bulletins collector of #23. There is no Debian
 and no Alpine source. Debian's tracker was checked and left out because its bulk JSON is 90 MB per
 fetch (`SOURCES.md`); Alpine's `secdb` has not been measured. Evaluate both native trackers — OSV
 is one route, not an accepted shortcut — and add the **cost of the delta** to the 1.7.13
 selection: for an export, how much must be downloaded to know what changed since the last pass,
-and how often the file moves. A README count always carries its structure: 130 = 122 + 8, and the
-README, `docs/launch.md`, `SOURCES.md` and the GitHub description all say 130 since 1.7.15.
+and how often the file moves. A README count always carries its structure: 131 = 122 + 9, and the
+README, `docs/launch.md`, `SOURCES.md` and the GitHub description all say 131 since 1.8.0.
 
-**GCP, measured 2 December.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
+**GCP, measured 2 December and collected since #23.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
 answers 200 with 98 KB and 30 entries (2026-09-11 to 2026-11-25); 17 fall in the last 30 days,
 all carry CVEs, 12 are critical or high. It is security-only. The generic RSS collector cannot
 take it as is: all 30 entries share `<updated> = 2026-11-30T20:05:54` (the feed rebuild), the
 title is `GCP-2026-NNN`, and the `Published:` date, severity and CVE list live in the HTML
-content; the links are anchors on one page. A dedicated collector is therefore required, and the
-source count stays at 130 until it lands. It must set both the article date and `SOURCE_FRAICHEUR`
+content; the links are anchors on one page. A dedicated collector was therefore required; it
+landed in #23. It sets both the article date and `SOURCE_FRAICHEUR`
 from `Published:` (otherwise the source shows fresh every day), keep the anchor fragment in the
 `seen` key (a test must prove two bulletins give two keys), apply its own score (`SOURCE_WEIGHTS`
 is only added by `collect_rss`), and declare the source in the four places the completeness test
@@ -281,10 +288,12 @@ malicious-package coverage real rather than best-effort.
 
 Everything this project writes lives on **D:**:
 
-- repositories and virtualenvs: `D:\Security Code GitHub\…` (`SecDailyBrief` alone is about
-  312 MB);
-- release archives downloaded for verification: `.tmp\release1715` (about 200 MB with the
-  extractions; delete it when the numbers are no longer needed, and never extract into `%TEMP%`);
+- repositories and virtualenvs: `D:\Security Code GitHub\…` (both virtualenvs, Windows and
+  Linux, live inside `SecDailyBrief`);
+- release archives downloaded for verification: `.tmp\release-180` (about 68 MB; delete it when
+  the numbers are no longer needed, and never extract into `%TEMP%`);
+- the replayable checks of a release: `.tmp\audit_180.py` and `.tmp\verifier_release_180.py`
+  (session scripts, not versioned; the audit's line-count assertion follows the tree);
 - application data: `D:\SecDailyBrief-data`, selected by the user variable `SECDailyBrief_DATA`,
   which the Task Scheduler reads at each launch;
 - the WSL distribution and its disk: `D:\WSL\Ubuntu` (2.7 GB) — the Linux tests cost nothing on C:;
@@ -306,8 +315,10 @@ What must stay on **C:**: only the harness, about 325 MB. Nothing else of ours r
   writing, then self-verifies the annotation and removes the tag if the check fails.
 - `--relu-le` records the real review time; it must follow the commit reviewed, not the merge.
   Without it the annotation carries the tag's time.
-- `release.yml` runs the verifier and the test suite in a `revue` job; `windows`, `linux` and
-  `publier` depend on it. A tag without a valid annotation builds nothing and publishes nothing.
+- `release.yml` runs the verifier and the test suite in a `revue` job, and since 3 December the
+  copied-literal ratchet too: a tag pushed by hand cannot publish what a push would have refused.
+  `windows`, `linux` and `publier` depend on it. A tag without a valid annotation builds nothing
+  and publishes nothing.
 - **If the review is not back, the release waits.** A late review costs a day; a tag before it
   costs a version number.
 
@@ -316,6 +327,47 @@ fetch the annotated tag object on a tag event (fixed by an explicit force-fetch,
 the 1.7.14 review caught two Linux test failures that would have stopped the job silently for
 the archives. Two tags have also been moved before publication (1.7.9, 1.7.11); a published
 number is never reused.
+
+## Traps the 1.8.0 lot added
+
+- **A new file produces no conflict.** #64 moved `_programmer` into `assistant.py`, a file that
+  did not exist on `main`: #61's rewrite of `_programmer` would have disappeared **without git
+  saying anything**. After merging a split, search what the later branches changed in the moved
+  files; here `lancer()` merged by itself but `_programmer` and `_migrer_taches` had to be carried
+  into `assistant.py` by hand.
+- **"Keep both sides" does not always work.** When both branches add tests at the same anchor
+  with neighbouring bodies, git aligns lines that do not belong together (it paired
+  `class _ReponseAdvisory:` with the body of `_ReponseJSON:`): keeping both sides produces code
+  that does not compile. Rebuild by structure — `base + branch edits + added blocks` — which
+  needed a dedicated script.
+- **A manual reconstruction must be counted, not read.** The first attempt on `test_veille.py`
+  started from the branch file and lost the edits #23 makes mid-file. The suite caught it. After
+  a reconstruction, check `tests(merge) == tests(HEAD) + (tests(branch) - tests(base))` and the
+  absence of duplicated names.
+- **The `CHANGELOG` is one anchor for every branch.** All eight branches inserted at the same
+  place. The deterministic resolution: take `main`'s `CHANGELOG` and **append the branch block at
+  the end of `Unreleased`**, never under the last published version; then check that the
+  published section is byte-identical to the previous tag's.
+- **A version cut regroups its sections, it does not concatenate them.** Nine headings in merge
+  order must become one `Added`, one `Changed`, one `Fixed`, with two assertions: same number of
+  bullets before and after, same kinds.
+- **The version bypass goes through the tool's own writer.** For a non-patch version, import the
+  module and call `appliquer("1.8.0")`: the five places are written by the same code as the tool;
+  only `suivante()` is bypassed.
+- **Nothing changes after the review.** `etiqueter.py` / `verifier_revue.py` certify a **tree**,
+  not a SHA: one added line invalidates the confirmation.
+- **A quiet-day test can quietly call the network.** #25's quiet-day block did not patch
+  `collect_gcp` (absent from its base); after the merge with #23 the function existed and the
+  harness made a real request, then failed on `AssertionError: aucun envoi`.
+- **A guard's ceiling has a unit.** The M-5 bound applied 8 MB to the **decompressed** EPSS file
+  (12.7 MB): the legitimate file was rejected on every run, the fallback masked it, and the run
+  stayed green. Test a guard against the real file, not only against a synthetic bomb.
+- **A tool's output has an encoding, and it is rarely UTF-8.** `schtasks` writes in the OEM code
+  page; `text=True` decoded it as UTF-8, killed the reader thread and left `stderr` empty. Read
+  bytes and decode explicitly when the tool is not ours.
+- **A test that forces a platform branch must patch `sys.platform`.** On Linux,
+  `commande_installee` delegates to systemd; a test that calls it without patching the platform
+  exercises the wrong branch, and only the Linux job says so.
 
 ## Traps met in these sessions
 
