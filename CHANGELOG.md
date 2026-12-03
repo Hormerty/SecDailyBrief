@@ -18,6 +18,13 @@ Changes accumulate here between two versions. When one is cut, this section beco
   API, with a warning in a run that still reported success. The file keeps a bounded ceiling of
   its own (32 MB): the guard is loosened for one known file, not removed.
 
+### Changed
+
+- **The release workflow runs the ratchet too.** `tests.yml` ran `tools/relire_tests.py` on
+  every push and pull request, so a tag pushed by hand was the one path that could publish a
+  copied literal the gate would have refused. `release.yml` now runs it before building
+  anything: a tag cannot publish what a push would have stopped.
+
 ## 1.8.0, 2 December 2026
 
 ### Added

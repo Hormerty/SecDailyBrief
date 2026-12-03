@@ -30,23 +30,12 @@ from .theme import (TAILLE_MIN, URL_DEPOT,
                     URL_SOUTIEN, ThemeMixin)
 
 
-
-
-
-
 def _modification(chemin: Path) -> float:
     """Date de modification d'un fichier, 0 s'il a disparu entre l'existence et la lecture."""
     try:
         return chemin.stat().st_mtime
     except OSError:
         return 0.0
-
-
-
-
-
-
-
 
 
 class Application(AssistantMixin, ThemeMixin):
@@ -255,39 +244,8 @@ class Application(AssistantMixin, ThemeMixin):
         self.brouillon["langue"] = code
         self.pied.configure(text=self._texte("app.pied"))
 
-    # --- assistant ---------------------------------------------------------
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     # --- panneau -----------------------------------------------------------
-
-
 
 
     def afficher_panneau(self) -> None:
