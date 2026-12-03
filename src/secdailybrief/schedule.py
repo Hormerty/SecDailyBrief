@@ -173,9 +173,30 @@ def construire_xml_alerte(executable: Path, heures: int = HEURES_ALERTE,
 """
 
 
+def _sortie_lisible(octets: bytes) -> str:
+    """Décode la sortie d'un outil système : UTF-8 d'abord, puis page OEM, puis cp850.
+
+    `schtasks` écrit dans la page de code OEM du poste (0xFF pour l'espace insécable, 0x82
+    pour « é »), pas en UTF-8. Décodée en UTF-8, cette sortie faisait mourir le fil lecteur
+    de `subprocess` : `stderr` revenait à `None`, et `installer()` levait « creation de la
+    tache impossible : » sans aucun détail. Le codec « oem » n'existe que sous Windows ;
+    cp850 sert de repli déterministe ailleurs, puisque la suite tourne aussi sous Linux.
+    """
+    for codec in ("utf-8", "oem", "cp850"):
+        try:
+            return octets.decode(codec)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return octets.decode("utf-8", "replace")
+
+
 def _schtasks(*arguments: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["schtasks", *arguments], capture_output=True, text=True,
+    """Interroge le planificateur et rend une sortie texte, quel que soit son encodage."""
+    brut = subprocess.run(["schtasks", *arguments], capture_output=True,
                           creationflags=DRAPEAUX, check=False)
+    return subprocess.CompletedProcess(
+        brut.args, brut.returncode,
+        _sortie_lisible(brut.stdout or b""), _sortie_lisible(brut.stderr or b""))
 
 
 def _linux():
@@ -249,10 +270,9 @@ def meme_commande(installee: tuple[str, str], attendue: list[str]) -> bool:
     """La tâche installée lance-t-elle la commande attendue ?
 
     On compare le **nom** de l'interpréteur (`python.exe` contre `pythonw.exe`) et les
-    arguments, pas le chemin complet : `schtasks` rend l'XML dans la page de code de la console,
-    et un chemin accentué y revient parfois méconnaissable. Le nom et les arguments sont ASCII
-    et suffisent à décider ; réinstaller à chaque démarrage serait pire que de laisser un
-    chemin. Une tâche absente (None) ne se migre pas : elle a peut-être été supprimée exprès.
+    arguments, pas le chemin complet : le nom et les arguments suffisent à décider, et
+    réinstaller à chaque démarrage serait pire que de laisser un chemin. Une tâche absente
+    (None) ne se migre pas : elle a peut-être été supprimée exprès.
     """
     commande, arguments = installee
     if not commande or not attendue:

@@ -1,6 +1,7 @@
 """Tests de la tâche planifiée : ce qui doit figurer dans le XML, et rien de plus."""
 from __future__ import annotations
 
+import subprocess
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
@@ -299,3 +300,54 @@ def test_une_unite_absente_rend_none(tmp_path, monkeypatch):
     monkeypatch.setattr(planificateur_linux, "_dossier_unites", lambda: tmp_path)
 
     assert planificateur_linux.commande_installee("Absent") is None
+
+
+# --- La sortie de schtasks est en page de code OEM ----------------------------------------
+
+
+class _SubprocessFactice:
+    """Remplace `schedule.subprocess` : le vrai `CompletedProcess`, un `run` simulé."""
+
+    CompletedProcess = subprocess.CompletedProcess
+
+    def __init__(self, resultat):
+        self.resultat = resultat
+        self.commandes = []
+
+    def run(self, *arguments, **options):
+        self.commandes.append(arguments[0])
+        return self.resultat
+
+
+def test_la_sortie_de_schtasks_est_decodee_dans_la_page_de_code(monkeypatch):
+    """`schtasks` écrit en page OEM : 0xFF pour l'espace insécable, 0x82 pour « é ».
+
+    Décodée en UTF-8, cette sortie faisait mourir le fil lecteur de `subprocess` : `stderr`
+    revenait à `None`, et `installer()` levait « creation de la tache impossible : » sans
+    aucun détail. Le message doit être lisible, pas vide ni couvert de caractères de
+    remplacement.
+    """
+    echoue = subprocess.CompletedProcess(
+        ["schtasks"], 1, b"", b"Erreur\xff: Le fichier sp\x82cifi\x82 est introuvable.\r\n")
+    monkeypatch.setattr(schedule, "subprocess", _SubprocessFactice(echoue))
+
+    resultat = schedule._schtasks("/Delete", "/TN", "X", "/F")
+
+    assert "introuvable" in resultat.stderr
+    assert "\ufffd" not in resultat.stderr
+    assert resultat.stderr.startswith("Erreur\u00a0:")
+
+
+def test_la_commande_installee_lit_un_chemin_accentue(monkeypatch):
+    """Un chemin d'installation accentué ne doit pas faire perdre la migration de 1.7.15."""
+    # Sur Linux, `commande_installee` lit les unités systemd : on force la branche Windows,
+    # celle du parsing XML de schtasks, qui doit passer sous Linux aussi (la suite y tourne).
+    monkeypatch.setattr(schedule.sys, "platform", "win32")
+    executable = Path(r"C:\Utilisateurs\Jérôme\SecDailyBrief.exe")
+    document = schedule.DECLARATION + schedule.construire_xml(
+        executable, heure="06:00", arguments="-m secdailybrief --run --planifie")
+    installe = subprocess.CompletedProcess(["schtasks"], 0, document.encode("cp850"), b"")
+    monkeypatch.setattr(schedule, "subprocess", _SubprocessFactice(installe))
+
+    assert schedule.commande_installee("SecDailyBrief") == (
+        r"C:\Utilisateurs\Jérôme\SecDailyBrief.exe", "-m secdailybrief --run --planifie")
