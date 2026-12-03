@@ -62,6 +62,12 @@ jobs:
           git fetch --no-tags origin main:refs/remotes/origin/main
           python tools/verifier_revue.py --tag "$GITHUB_REF_NAME"
 
+      # Le cliquet protege chaque poussee et chaque PR par `tests.yml` ; un tag pousse a la
+      # main n'y passe pas. Il tourne donc ici aussi, avant toute construction : un tag ne
+      # doit pas pouvoir publier ce qu'un push aurait refuse.
+      - name: Relire les tests (cliquet des litteraux)
+        run: python tools/relire_tests.py --exceptions tools/relire_tests.exceptions.tsv
+
       - name: Tests sur le commit publie
         env:
           PYTHONUTF8: "1"

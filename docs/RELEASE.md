@@ -28,8 +28,10 @@ cut belong to the same pull request, so the merge commit is the release commit.
 tree, so it survives the merge commit and is invalidated by any later change. Merge with a merge
 commit (not a squash), so the reviewed head stays an ancestor of the tag.
 
-**Tag only through `tools/etiqueter.py`.** It checks that the tree given is the tree of `main`,
-that the reviewed commit is an ancestor, and that the tag matches the package version:
+**Tag only through `tools/etiqueter.py`.** It refuses a dirty working tree, a branch other than
+`main`, a local `main` that differs from `origin/main`, a tree that is not the tree of `HEAD`, a
+reviewed commit that is unknown, is not an ancestor or does not carry the reviewed tree, a tag
+that does not match the package version, and a tag that already exists:
 
 ```powershell
 git rev-parse 'HEAD^{tree}'            # l'arbre de main ; c'est lui que la relecture nomme
@@ -68,7 +70,7 @@ down so that no one has to ask for it.
 
 1. **Read it whole, and list its claims.** Each finding, each number, each `file:line` is a
    claim. A count in a report is verified like a line of code: 164 domains, 29 literals,
-   8 collectors, 129 sources.
+   9 collectors, 131 sources.
 2. **Verify each claim against the current tree**, with a probe or a test — not by re-reading the
    report. A claim that does not reproduce is refused, and the probe that failed is quoted.
 3. **Sort every point into one of three lists, each with its reason:**
