@@ -4,6 +4,14 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- **A failed task registration says why.** `schtasks` writes its output in the OEM code page,
+  not UTF-8; decoded as UTF-8, those bytes killed the reader thread and left `stderr` empty, so
+  the error message was a bare "creation de la tache impossible :". The output is now decoded
+  explicitly — UTF-8, then the Windows OEM page — and a scheduled task installed under an
+  accented path is read back instead of being silently skipped by the 1.7.15 migration.
+
 ## 1.8.0, 2 December 2026
 
 ### Added
