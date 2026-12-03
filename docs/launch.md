@@ -19,7 +19,7 @@ brings visitors.
 **Title**
 
 ```
-I got tired of reading 131 security sources every morning, so I wrote the brief I wanted to receive
+I got tired of reading 130 security sources every morning, so I wrote the brief I wanted to receive
 ```
 
 **Body**
@@ -29,7 +29,7 @@ Every morning I opened the same twenty tabs: CERT-FR, BSI, the Dutch NCSC, CISA,
 PSIRTs. Half of it never concerned me, and the one advisory that did was buried under yesterday's
 news.
 
-So I built SecDailyBrief. It reads 131 sources (including 20 national CERTs) ranks what it finds
+So I built SecDailyBrief. It reads 130 sources (including 20 national CERTs) ranks what it finds
 against the products I actually run, and sends one e-mail at 06:00.
 
 Three things ended up mattering more than I expected:
@@ -61,7 +61,7 @@ Happy to answer anything about the feed list, the scoring, or what I refused to 
 **Title** (80 characters max)
 
 ```
-Show HN: A daily security brief that reads 131 sources and translates the CERTs
+Show HN: A daily security brief that reads 130 sources and translates the CERTs
 ```
 
 **First comment**
@@ -70,7 +70,7 @@ Show HN: A daily security brief that reads 131 sources and translates the CERTs
 The problem was not finding advisories, it was reading them. I wanted one e-mail, at 06:00, with
 the ten things that mattered for the products I run, and nothing else.
 
-What it does: reads 131 public sources (20 national CERTs, CISA KEV, EPSS, GitHub advisories,
+What it does: reads 130 public sources (20 national CERTs, CISA KEV, EPSS, GitHub advisories,
 vendor PSIRTs), translates the non-English advisory titles with phrase tables written from real
 titles, ranks against a stack list, and enriches the top CVEs with CISA's SSVC decision.
 
@@ -87,7 +87,7 @@ Windows and Linux, MIT, no telemetry, no account.
 ## Mastodon / LinkedIn (short)
 
 ```
-A daily security brief by e-mail: 131 sources including 20 national CERTs, CISA KEV deadlines, SSVC
+A daily security brief by e-mail: 130 sources including 20 national CERTs, CISA KEV deadlines, SSVC
 decisions, and alerts to mail, Slack, Discord or Telegram. Windows and Linux, MIT.
 github.com/Hormerty/SecDailyBrief
 ```
@@ -104,7 +104,7 @@ The list uses HTML tables. The row goes in the **Tools** table, alphabetically u
             <a href="https://github.com/Hormerty/SecDailyBrief" target="_blank">SecDailyBrief</a>
         </td>
         <td>
-            A daily security brief by e-mail: reads 131 public sources (including 20 national CERTs) translates foreign advisory titles to English, ranks them against the reader's own stack, and enriches the highest-scoring CVEs with CISA's KEV deadline and SSVC decision. Windows and Linux; alerts can also go to Slack, Discord or Telegram.
+            A daily security brief by e-mail: reads 130 public sources (including 20 national CERTs) translates foreign advisory titles to English, ranks them against the reader's own stack, and enriches the highest-scoring CVEs with CISA's KEV deadline and SSVC decision. Windows and Linux; alerts can also go to Slack, Discord or Telegram.
         </td>
     </tr>
 ```

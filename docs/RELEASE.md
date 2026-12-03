@@ -70,7 +70,7 @@ down so that no one has to ask for it.
 
 1. **Read it whole, and list its claims.** Each finding, each number, each `file:line` is a
    claim. A count in a report is verified like a line of code: 164 domains, 29 literals,
-   9 collectors, 131 sources.
+   9 collectors, 130 sources.
 2. **Verify each claim against the current tree**, with a probe or a test — not by re-reading the
    report. A claim that does not reproduce is refused, and the probe that failed is quoted.
 3. **Sort every point into one of three lists, each with its reason:**
