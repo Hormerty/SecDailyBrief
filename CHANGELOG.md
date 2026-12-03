@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.2, 3 December 2026
+
+### Fixed
+
+- **A feed declared twice is collected once.** `SANS ISC Diary` and `SANS ISC` shared the same
+  URL: one feed fetched twice per run, one failure shown twice in the report, and a source count
+  of 131 for 130 distinct sources. The duplicate and its weight are gone, the counts read
+  130 = 121 + 9, and a test now refuses two sources that share a URL.
+
 ## 1.8.1, 3 December 2026
 
 ### Fixed

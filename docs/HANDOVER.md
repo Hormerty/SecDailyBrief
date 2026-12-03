@@ -30,7 +30,8 @@ the delta. After publication:
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`; the
   release is published, not a draft;
 - CI on `1c13d37`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
-  `c8498f6`, `Vérifier` and `CodeQL` green; the repository description says 131 sources.
+  `c8498f6`, `Vérifier` and `CodeQL` green; the repository description said 131 sources, and says
+130 since 1.8.2.
 
 The first real run on 1.8.0, on 3 December: **Alerte** at 02:19Z and **Veille** at 05:40Z, both
 `success` on `2775d04`. The Veille collected **317 articles** (Red Hat 32, GCP 0), enriched
@@ -244,15 +245,16 @@ succeeds. No POSIX mark on the first.
 | Ransomware (Ransomwatch, ransom-DB) | **accepted** | Useful redundancy: those sites go down, and the publication date is the information. |
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
-**Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
-Ubuntu (USN) — plus 9 API collectors on `2775d04`: **131 sources since 1.8.0**, the ninth being
+**Recorded gap, 2 December — distributions.** The engine reads 121 RSS feeds — one distribution,
+Ubuntu (USN) — plus 9 API collectors on `6f80865`: **130 sources since 1.8.2**, the ninth being
 the GCP bulletins collector of #23. There is no Debian
 and no Alpine source. Debian's tracker was checked and left out because its bulk JSON is 90 MB per
 fetch (`SOURCES.md`); Alpine's `secdb` has not been measured. Evaluate both native trackers — OSV
 is one route, not an accepted shortcut — and add the **cost of the delta** to the 1.7.13
 selection: for an export, how much must be downloaded to know what changed since the last pass,
-and how often the file moves. A README count always carries its structure: 131 = 122 + 9, and the
-README, `docs/launch.md`, `SOURCES.md` and the GitHub description all say 131 since 1.8.0.
+and how often the file moves. A README count always carries its structure: 130 = 121 + 9 since
+1.8.2, and 131 = 122 + 9 in 1.8.0 and 1.8.1, before the `SANS ISC` duplicate was removed; the
+README, `docs/launch.md`, `SOURCES.md` and the GitHub description say 130.
 
 **GCP, measured 2 December and collected since #23.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
 answers 200 with 98 KB and 30 entries (2026-09-11 to 2026-11-25); 17 fall in the last 30 days,
