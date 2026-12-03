@@ -315,6 +315,10 @@ class _SubprocessFactice:
         self.commandes = []
 
     def run(self, *arguments, **options):
+        # La cause du defaut etait `text=True` : le faux doit la refuser, sinon le test
+        # passerait encore si quelqu'un la reintroduisait.
+        if options.get("text"):
+            raise AssertionError("text=True : la sortie doit etre lue en octets puis decodee")
         self.commandes.append(arguments[0])
         return self.resultat
 

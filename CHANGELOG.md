@@ -4,26 +4,29 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.1, 3 December 2026
+
 ### Fixed
 
 - **A failed task registration says why.** `schtasks` writes its output in the OEM code page,
-  not UTF-8; decoded as UTF-8, those bytes killed the reader thread and left `stderr` empty, so
-  the error message was a bare "creation de la tache impossible :". The output is now decoded
-  explicitly — UTF-8, then the Windows OEM page — and a scheduled task installed under an
-  accented path is read back instead of being silently skipped by the 1.7.15 migration.
+  not UTF-8; read with the machine's own encoding, its bytes came back as mojibake, and under
+  UTF-8 the reader thread died and left `stderr` empty, so the error message was a bare
+  "creation de la tache impossible :". The output is now decoded explicitly — UTF-8, then the
+  Windows OEM page, then cp850 as a fallback for the Linux suite — and a scheduled task installed
+  under an accented path is read back instead of being silently skipped by the 1.7.15 migration.
 
 - **The daily EPSS file is read again.** The bounded-decompression guard introduced in 1.8.0
   applied its 8 MB ceiling to the decompressed bytes, and the daily EPSS file decompresses to
-  12.7 MB: the bulk download was rejected on every run and the engine fell back to the per-CVE
-  API, with a warning in a run that still reported success. The file keeps a bounded ceiling of
-  its own (32 MB): the guard is loosened for one known file, not removed.
+  12.7 MB: the bulk download was rejected on every run and the engine fell back to the API in
+  batches of 50 CVEs, with a warning in a run that still reported success. The file keeps a
+  bounded ceiling of its own (32 MB): the guard is loosened for one known file, not removed.
 
 ### Changed
 
 - **The release workflow runs the ratchet too.** `tests.yml` ran `tools/relire_tests.py` on
-  every push and pull request, so a tag pushed by hand was the one path that could publish a
-  copied literal the gate would have refused. `release.yml` now runs it before building
-  anything: a tag cannot publish what a push would have stopped.
+  every push to `main` and every pull request, so a tag pushed by hand was the one path that
+  could publish a copied literal the gate would have refused. `release.yml` now runs it before
+  building anything: a tag cannot publish what a push would have stopped.
 
 ## 1.8.0, 2 December 2026
 
