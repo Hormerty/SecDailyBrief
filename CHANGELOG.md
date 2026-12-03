@@ -12,6 +12,12 @@ Changes accumulate here between two versions. When one is cut, this section beco
   explicitly — UTF-8, then the Windows OEM page — and a scheduled task installed under an
   accented path is read back instead of being silently skipped by the 1.7.15 migration.
 
+- **The daily EPSS file is read again.** The bounded-decompression guard introduced in 1.8.0
+  applied its 8 MB ceiling to the decompressed bytes, and the daily EPSS file decompresses to
+  12.7 MB: the bulk download was rejected on every run and the engine fell back to the per-CVE
+  API, with a warning in a run that still reported success. The file keeps a bounded ceiling of
+  its own (32 MB): the guard is loosened for one known file, not removed.
+
 ## 1.8.0, 2 December 2026
 
 ### Added
