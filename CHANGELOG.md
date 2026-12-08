@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.21, 8 December 2026
+
+### Fixed
+
+- **An update in a new folder moves the scheduled tasks.** The startup migration compared the
+  executable name and the arguments, not the folder, so installing 1.8.2 in its own versioned
+  folder left both tasks pointing at 1.8.1: the daily report kept running the previous build,
+  silently. The comparison now uses the normalised full path, and a test covers a folder change.
+
 ## 1.8.2, 3 December 2026
 
 ### Fixed

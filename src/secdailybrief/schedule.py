@@ -13,6 +13,7 @@ deux raisons qu'aucune option de ligne de commande ne couvre :
 """
 from __future__ import annotations
 
+import ntpath
 import os
 import subprocess
 import sys
@@ -266,18 +267,35 @@ def commande_installee(nom: str = NOM_TACHE) -> tuple[str, str] | None:
     return (commande, arguments) if commande else None
 
 
+def _chemin_normalise(commande: str) -> str:
+    """Le chemin comparable d'un exécutable : absolu, sans casse ni séparateurs mêlés.
+
+    `ntpath` plutôt qu'`os.path` : la commande installée vient de `schtasks`, sous Windows, et
+    la normalisation doit être la même dans la suite, qui tourne aussi sous Linux. Effet de
+    bord assumé : sous Linux, deux chemins qui ne diffèrent que par la casse sont vus comme
+    égaux ; la migration ne verrait pas ce déménagement-là, ce qui reste mieux qu'avant
+    1.8.21, où aucun changement de dossier n'était vu.
+    """
+    return ntpath.normcase(ntpath.abspath(commande))
+
+
 def meme_commande(installee: tuple[str, str], attendue: list[str]) -> bool:
     """La tâche installée lance-t-elle la commande attendue ?
 
-    On compare le **nom** de l'interpréteur (`python.exe` contre `pythonw.exe`) et les
-    arguments, pas le chemin complet : le nom et les arguments suffisent à décider, et
-    réinstaller à chaque démarrage serait pire que de laisser un chemin. Une tâche absente
-    (None) ne se migre pas : elle a peut-être été supprimée exprès.
+    On compare le **nom** de l'interpréteur (`python.exe` contre `pythonw.exe`), le **chemin
+    complet** et les arguments. Comparer le seul nom laissait une mise à jour dans un nouveau
+    dossier (les archives portent la version dans le nom du dossier) sur l'ancien binaire, sans
+    rien signaler : 1.8.2 a vécu ce cas, les tâches pointaient encore sur 1.8.1. Le chemin est
+    comparé normalisé ; `schtasks` rend désormais son XML décodé (1.8.1), donc un chemin
+    accentué n'est plus une raison de se contenter du nom. Une tâche absente (None) ne se migre
+    pas : elle a peut-être été supprimée exprès.
     """
     commande, arguments = installee
     if not commande or not attendue:
         return False
     if os.path.basename(commande).lower() != os.path.basename(attendue[0]).lower():
+        return False
+    if _chemin_normalise(commande) != _chemin_normalise(attendue[0]):
         return False
     veut = " ".join(attendue[1:] + ["--planifie"]).split()
     return arguments.split() == veut
