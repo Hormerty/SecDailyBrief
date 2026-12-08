@@ -1,64 +1,67 @@
-# Handover, 3 December 2026 (after 1.8.2)
+# Handover, 8 December 2026 (after 1.8.21)
 
-State of the two repositories after 1.8.2 was published on 3 December: the 1.8.0 lot merged as
-thirteen pull requests on 2 December, the corrections the first audit of the released tree found
-(1.8.1), then the duplicate source the morning reports exposed (1.8.2). Read this with
-`docs/RELEASE.md`, which opens with the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`.
-The replayable checks are `.tmp\audit_181.py` and `.tmp\verifier_release_180.py` (session
-scripts, not versioned; the audit's line-count assertion follows the tree it audits).
+State of the two repositories after 1.8.21 was published on 8 December: the 1.8.0 lot merged as
+thirteen pull requests on 2 December, the corrections of the released-tree audit (1.8.1), the
+duplicate source of the morning reports (1.8.2), then the migration defect that an update
+installed in a new folder exposed (1.8.21). Read this with `docs/RELEASE.md`, which opens with
+the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are
+`.tmp\audit_181.py` and `.tmp\verifier_release_180.py` (session scripts, not versioned; the
+audit's line-count assertion follows the tree it audits).
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.2 | merged by PR #72, tagged `v1.8.2` on `056cabb`, four archives and `SHA256SUMS` verified |
+| `SecDailyBrief` | 1.8.21 | merged by PR #74, tagged `v1.8.21` on `c1e6a7a`, four archives and `SHA256SUMS` verified |
 | engine `Sec_Daily_report-` | commit `6f80865` | vendored and pinned: `sha256 4c5eb6d9…`, 270 831 octets, 130 sources (121 feeds + 9 API collectors) |
 
-1.8.2 removes a feed declared twice (`SANS ISC Diary` and `SANS ISC`, same URL), counted as two
-sources since the duplicate was added; 1.8.1 carried the two defects the audit of the released
-1.8.0 tree found; 1.8.0, tagged on `95ec83e` with the engine `2775d04`, is unchanged. The three
-tags are annotated by `tools/etiqueter.py`; `v1.8.2` carries `arbre: 39d5cbd4`, `relu_sur:
-db2ea33` and a review recorded as two readers on the tree and two on the delta. After publication:
+1.8.21 fixes the startup migration: it compared the executable name and the arguments, not the
+folder, so installing 1.8.2 in its versioned folder left both tasks on 1.8.1. 1.8.2 had removed
+a feed declared twice; 1.8.1 the two defects of the released-tree audit; 1.8.0, tagged on
+`95ec83e` with engine `2775d04`, is unchanged. The tags are annotated by `tools/etiqueter.py`;
+`v1.8.21` carries `arbre: a632616f`, `relu_sur: 23f2795` and a review recorded as two readers on
+the tree and two on the delta. 1.8.21 is also the second numbering exception on record
+(`docs/RELEASE.md`), on the owner's instruction. After publication:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files; every archive carries
-  its README at 1.8.2, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
+  its README at 1.8.21, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
   `uninstall.ps1` (which removes both tasks) or the binary plus `uninstall.sh`;
 - the Windows portable archive answers `--doctor` with 11 checks and 0 failures; the Linux
   portable one with 12 checks, whose two failures are the missing configuration of a fresh
   archive; both report the engine `6f80865` as verified;
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`; the
   release is published, not a draft;
-- CI on `056cabb`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
+- CI on `c1e6a7a`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
   `6f80865`, `Vérifier` and `CodeQL` green; the repository description says 130 sources.
 
-The run of 3 December, on 1.8.0: **Alerte** at 02:19Z and **Veille** at 05:40Z, both `success` on
-`2775d04`. The Veille collected **317 articles** (Red Hat 32, GCP 0), enriched 9 articles / 26 CVE
-in SSVC and 92/92 CVE in EPSS, built a 119.9 KB report, and sent it:
-`meta.derniere_veille = 2026-12-03` in the `data` branch, a key written only after a successful
-`send_email`. All 122 feeds carry a `dernier_ok`; one source is in consecutive error
-(Databreaches.net). The desktop task, moved to 1.8.1 at 09:43, already shows the EPSS fix at work:
-its alert run of 09:20 logged `EPSS: 0/1 CVE filled (CSV)`.
+The real runs: on 3 December the Actions Veille collected 317 articles (Red Hat 32, GCP 0),
+enriched 9 articles / 26 CVE in SSVC and 92/92 CVE in EPSS, and sent. The desktop task was off
+from 3 to 8 December; its first 1.8.2 run, on 8 December, logged
+`EPSS: 86/134 CVE filled (CSV)` then `66/66 (CSV)`, sent a 123.4 KB report and wrote
+`meta.derniere_veille = 2026-12-08`.
 
-## The three defects found after the release
+## The four defects found after the release
 
-The audit replayed the suites, the release verifier and the real run; the morning reports added a
-third defect. All three are fixed and published: 1.8.1 for the first two, 1.8.2 for the third.
+The audit replayed the suites, the release verifier and the real run; the morning reports added
+the duplicate source, and the first update in a new folder the migration defect. All four are
+fixed and published: 1.8.1 for the first two, 1.8.2 for the third, 1.8.21 for the fourth.
 
 | PR | What it fixes |
 |---|---|
 | engine #26, app #66-#70 | the daily EPSS file was rejected by the M-5 ceiling (8 MB applied to 12 696 351 decompressed bytes); `schtasks` output decoded in its OEM code page |
 | engine #27, app #72 | the same feed declared twice: one request more per run, one failure shown twice, 131 sources counted for 130 |
+| app #74 | the startup migration compared the executable name and the arguments, not the folder: an update in a new versioned folder left both tasks on the previous build |
 
-The lesson is the same on both sides: **a guard has a unit, and a suite proves only what it looks
+The lesson is the same on all sides: **a guard has a unit, and a suite proves only what it looks
 at.** The EPSS bound was tested on a synthetic bomb; the `schtasks` decoding through a mock that
-returned text; and the duplicate source was invisible to the count because articles are
-deduplicated by link — only the error banner showed it twice.
+returned text; the duplicate source was invisible to the count because articles are deduplicated
+by link; and the migration compared names while the update changed folders.
 
 ## Repository state
 
 ```
-SecDailyBrief      main at 056cabb, clean, tag v1.8.2 on 056cabb; 363 tests green and 17 skipped
-                   on Windows, 373 and 7 on Linux (WSL); no PR open
+SecDailyBrief      main at c1e6a7a, clean, tag v1.8.21 on c1e6a7a; 365 tests green and 17 skipped
+                   on Windows, 375 and 7 on Linux (WSL); no PR open
 Sec_Daily_report-  main at 6f80865, clean; 147 tests and _check_veille.py OK; data branch at
                    ab2517c; open: PR #20 (Heise Alerts, draft) — the measurement that refused
                    the feed and the decision comment of 2 December, kept as the record
@@ -149,12 +152,13 @@ started normally once the queue moved.
 
 ## What remains, in order
 
-1. **Cut 1.8.3** when a change justifies it: `tools/bump_version.py patch`, review the tree,
+1. **Cut 1.8.22** when a change justifies it: `tools/bump_version.py patch`, review the tree,
    `tools/etiqueter.py`, then `.tmp\audit_181.py` and the release verifier adapted to the new
-   tag. `Unreleased` is empty; 1.8.2 shipped one *Fixed*.
-2. **The next Actions run confirms the EPSS fix in the cloud.** The desktop alert run of 09:20
-   already logged `EPSS: 0/1 CVE filled (CSV)`, so the file is read; the `data` branch run must
-   show the same line and no `EPSS (CSV) unavailable`.
+   tag. `Unreleased` is empty; 1.8.21 shipped one *Fixed* and is recorded as the second numbering
+   exception in `docs/RELEASE.md`.
+2. **The next Actions run confirms the EPSS fix in the cloud.** The desktop run of 8 December
+   logged `EPSS: 86/134 CVE filled (CSV)` then `66/66 (CSV)`, so the file is read; the `data`
+   branch run must show the same line and no `EPSS (CSV) unavailable`.
 3. **A stale test comment in the engine**: `tests/test_veille.py` still says "122 flux + 9
    collecteurs" where the source set is now 121 + 9. Comment only, no behaviour; fix it with the
    next engine PR.
@@ -385,6 +389,10 @@ number is never reused.
   the Actions Veille keep separate state: on 3 December they sent 363 and 359 items and listed
   1 and 10 silent sources, because the silent check only examines sources that already have an
   article history in its own database. Neither is wrong; together they are two products.
+- **A name-only comparison hides a folder change.** The startup migration compared the executable
+  name and the arguments, not the folder, so installing 1.8.2 in its own versioned folder left
+  both tasks on 1.8.1 without a word. The archives put the version in the folder name: the test
+  of an update is "does the task point at *this* path", not "does it run the same program name".
 
 ## Traps met in these sessions
 
