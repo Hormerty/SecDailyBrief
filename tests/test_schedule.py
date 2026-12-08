@@ -277,6 +277,25 @@ def test_meme_commande_compare_le_nom_de_l_interpreteur_et_les_arguments():
     assert not schedule.meme_commande(("", ""), attendue)
 
 
+def test_une_version_dans_un_autre_dossier_declenche_la_migration():
+    """1.8.2 installee dans un nouveau dossier laissait les taches sur 1.8.1.
+
+    Les archives portent la version dans le nom du dossier : comparer le seul nom de
+    l'executable faisait croire que la commande n'avait pas change.
+    """
+    installee = (r"D:\Apps\SecDailyBrief-1.8.1-win64\SecDailyBrief.exe", "--run --planifie")
+    attendue = [r"D:\Apps\SecDailyBrief-1.8.2-win64\SecDailyBrief.exe", "--run"]
+
+    assert not schedule.meme_commande(installee, attendue)
+
+
+def test_le_meme_chemin_avec_une_autre_casse_est_la_meme_commande():
+    installee = (r"d:\apps\SECDAILYBRIEF-1.8.2-WIN64\secdailybrief.EXE", "--run --planifie")
+    attendue = [r"D:\Apps\SecDailyBrief-1.8.2-win64\SecDailyBrief.exe", "--run"]
+
+    assert schedule.meme_commande(installee, attendue)
+
+
 def test_la_commande_installee_est_relue_depuis_l_unite(tmp_path, monkeypatch):
     monkeypatch.setattr(planificateur_linux, "_dossier_unites", lambda: tmp_path)
     (tmp_path / "T.service").write_text(
