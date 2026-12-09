@@ -4,6 +4,31 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.27, 9 December 2026
+
+### Changed
+
+- **An http webhook now asks before it is saved.** The address stays allowed (Mattermost, an
+  internal proxy), but the dialog says that the URL *is* the secret and that the alert content
+  will travel in clear; refusing cancels the save. The URL is never shown in the warning.
+- **The engine caps the body it reads from a 403.** `r.text[:160]` loaded the whole response
+  before truncating; the reason is now read through `iter_content` in 160-byte chunks, truncated
+  to 160 bytes, and the response is closed in every case. `discover_feed` catches `OSError` on
+  the home-page read; the candidate loop still keeps its older tuple and is corrected in 1.8.28.
+- **CI installs from a hash-locked file.** `requirements-ci.lock` (universal, Python 3.12)
+  carries a hash for every runtime, test and build artifact; the workflows install it with
+  `--require-hashes` and the package with `--no-deps --no-build-isolation`. `pip` itself stays a
+  bootstrap install. `requirements-ci.in` is the entry; the lock is regenerated with
+  `uv pip compile` and reviewed like code.
+- **The loader tests are stricter.** They count the single read, prove that a refused hash
+  executes nothing, cover the legitimate frozen path, and `--verify --expect` now refuses an
+  empty value too.
+
+### Fixed
+
+- **The 403 NVD reason survives the bound**: the first 160 bytes are kept, the connection is
+  closed in every case, and a decoding failure no longer skips the close.
+
 ## 1.8.26, 9 December 2026
 
 ### Changed

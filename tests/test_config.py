@@ -242,3 +242,10 @@ def test_une_adresse_collee_a_une_autre_est_refusee():
 def test_une_adresse_entouree_d_espaces_reste_acceptee():
     assert "courriel.expediteur" not in config.valider(
         {**BASE_VALIDE, "email_user": "  bot@example.com\n"})
+
+
+def test_un_webhook_http_est_signale_sans_afficher_son_url():
+    assert config.webhook_non_chiffre('http://mattermost.interne/hooks/abc')
+    assert not config.webhook_non_chiffre('https://hooks.slack.com/services/x')
+    assert not config.webhook_non_chiffre('')
+    assert not config.webhook_non_chiffre('http://[::1')

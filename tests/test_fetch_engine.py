@@ -6,6 +6,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 RACINE = Path(__file__).resolve().parent.parent
 
 
@@ -75,3 +77,13 @@ def test_une_empreinte_malformee_est_refusee(monkeypatch, tmp_path):
 
     assert fe.main(["--sha", "a" * 40, "--expect", "pas-un-sha"]) == 2
     assert not (tmp_path / "veille.py").exists()
+
+
+def test_verify_refuse_une_empreinte(monkeypatch, tmp_path):
+    """`--verify --expect` est une contradiction : la vérification n'écrit rien."""
+    fe = _isole(monkeypatch, tmp_path)
+
+    with pytest.raises(SystemExit) as sortie:
+        fe.main(["--verify", "--expect", ""])
+
+    assert sortie.value.code == 2

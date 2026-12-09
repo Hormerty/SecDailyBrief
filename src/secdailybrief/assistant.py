@@ -598,6 +598,13 @@ class AssistantMixin:
                 return f"{libelle} : {self._texte('canaux.cle')}"
         return None
 
+    def _webhooks_en_clair(self) -> bool:
+        """Un webhook actif en http : l'URL porte le secret, le contenu des alertes suit."""
+        return any(
+            actif.get() and configuration.webhook_non_chiffre(url.get())
+            for actif, url in ((self.var_slack_on, self.var_slack),
+                               (self.var_discord_on, self.var_discord)))
+
     def _precedent_planification(self) -> None:
         self._collecter_canaux()
         self.page_stack()
@@ -635,6 +642,12 @@ class AssistantMixin:
 
         if self._cles_invalides():
             messagebox.showerror(self._texte("commun.erreur"), self._cles_invalides())
+            return
+
+        # Un webhook http reste permis (Mattermost, proxy interne), mais l'URL *est* le
+        # secret : sans confirmation, l'utilisateur ne sait pas qu'il circule en clair.
+        if self._webhooks_en_clair() and not messagebox.askyesno(
+                self._texte("commun.information"), self._texte("canaux.http")):
             return
 
         # Un webhook *est* un secret : l'URL suffit à publier. Il part donc dans le même

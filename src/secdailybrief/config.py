@@ -23,6 +23,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import plateforme, stockage
 
@@ -365,6 +366,19 @@ def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
         if not re.fullmatch(r"@\w+|-\d+|\d+", chat):
             return ("telegram", "chat")
     return None
+
+
+def webhook_non_chiffre(url: str) -> bool:
+    """Vrai si l'URL du webhook est en http : le secret et le contenu voyagent en clair.
+
+    L'usage est permis (Mattermost ou proxy interne auto-hébergé), mais il mérite une
+    confirmation explicite : l'URL *est* le secret, et le texte des alertes la suit.
+    """
+    try:
+        return urlsplit((url or "").strip()).scheme.lower() == "http"
+    except ValueError:
+        # `urlsplit("http://[::1")` lève : une adresse malformée n'est pas un webhook http.
+        return False
 
 
 def cle_api_invalide(nom: str, valeur: str) -> str | None:
