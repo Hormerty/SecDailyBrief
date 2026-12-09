@@ -1,57 +1,66 @@
-# Handover, 9 December 2026 (after 1.8.23)
+# Handover, 9 December 2026 (after 1.8.25)
 
-State of the two repositories after 1.8.23 was published on 9 December: the 1.8.0 lot merged as
+State of the two repositories after 1.8.25 was published on 9 December: the 1.8.0 lot merged as
 thirteen pull requests on 2 December, the corrections of the released-tree audit (1.8.1), the
 duplicate source of the morning reports (1.8.2), the migration defect that an update installed in
-a new folder exposed (1.8.21), then the removal of Horizon3 and the `dernier_article` fix (1.8.22),
-and two vendor research feeds, IBM Security and ASEC (1.8.23). Read this with `docs/RELEASE.md`,
-which opens with the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are
-`.tmp\audit_1823.py` and `.tmp\verifier_release_180.py` (session scripts, not versioned; the
-audit's line-count assertion follows the tree it audits).
+a new folder exposed (1.8.21), the removal of Horizon3 and the `dernier_article` fix (1.8.22), two
+vendor research feeds (1.8.23), the security lot of the 9 December review (1.8.24) and the
+documentation/audit lot (1.8.25). Read this with `docs/RELEASE.md`, which opens with the review
+gate, and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are `.tmp\audit_1825.py` and
+`.tmp\verifier_release_180.py` (session scripts, not versioned; the audit's line-count assertion
+follows the tree it audits).
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.23 | merged by PR #77, tagged `v1.8.23` on `069cf23`, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `40dde56` | vendored and pinned: `sha256 e70fc2a4…`, 271 305 octets, 131 sources (122 feeds + 9 API collectors) |
+| `SecDailyBrief` | 1.8.25 | merged by PR #81, tagged `v1.8.25` on `a4e6740`, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `45cc851` | vendored and pinned: `sha256 b43da43c…`, 273 521 octets, 131 sources (122 feeds + 9 API collectors) |
 
-1.8.23 adds IBM Security (the Threat Intelligence stream of `security.com`, X-Force research) and
-ASEC/AhnLab. 1.8.22 removed Horizon3.ai — its feed sits behind a Cloudflare challenge and its blog
-is two thirds product content — and fixed `record_source_results`, which wrote `dernier_article`
-on insert but omitted it from the `ON CONFLICT DO UPDATE`. 1.8.21 fixed the startup migration; 1.8.2
-removed a feed declared twice; 1.8.1 the two defects of the released-tree audit; 1.8.0, tagged on
-`95ec83e` with engine `2775d04`, is unchanged. The tags are annotated by `tools/etiqueter.py`;
-`v1.8.23` carries `arbre: b999a8d9`, `relu_sur: b87db3d` and a review recorded as two readers on
-the delta 1.8.22 → 1.8.23. 1.8.21 was the second numbering exception on record (`docs/RELEASE.md`),
-on the owner's instruction. After publication:
+1.8.25 closed the security review of 9 December: the documentation now says eleven checks on
+Windows and twelve on Linux, the checksum is described as a local check rather than a signature,
+and `audit_sortie` tells "unknown" from "nothing". 1.8.24 put the security lot in: the engine runs
+from the bytes that were just verified, feeds and JSON answers are bounded before parsing, a 429
+no longer switches user agent, the keyring write sits under the file lock, and the doctor no
+longer imports an engine whose checksum failed. 1.8.23 added IBM Security (the Threat Intelligence
+stream of `security.com`, X-Force research) and ASEC/AhnLab. 1.8.22 removed Horizon3.ai — its feed
+sits behind a Cloudflare challenge and its blog is two thirds product content — and fixed
+`record_source_results`, which wrote `dernier_article` on insert but omitted it from the
+`ON CONFLICT DO UPDATE`. 1.8.21 fixed the startup migration; 1.8.2 removed a feed declared twice;
+1.8.1 the two defects of the released-tree audit; 1.8.0, tagged on `95ec83e` with engine
+`2775d04`, is unchanged. The tags are annotated by `tools/etiqueter.py`; `v1.8.25` carries
+`arbre: 057bd25c`, `relu_sur: c927f52` and a review recorded as two readers on the delta
+1.8.24 → 1.8.25. 1.8.21 was the second numbering exception on record (`docs/RELEASE.md`), on the
+owner's instruction. After publication:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files; every archive carries
-  its README at 1.8.23, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
+  its README at 1.8.25, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
   `uninstall.ps1` (which removes both tasks) or the binary plus `uninstall.sh`;
 - the Windows portable archive answers `--doctor` with 11 checks and 0 failures; the Linux
   portable one with 12 checks, whose two failures are the missing configuration of a fresh
-  archive; both report the engine `40dde56` as verified;
+  archive; both report the engine `45cc851` as verified;
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`; the
   release is published, not a draft;
-- CI on `069cf23`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
-  `40dde56`, `Vérifier` and `CodeQL` green; the repository description says 131 sources.
+- CI on `a4e6740`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
+  `45cc851`, `Vérifier` and `CodeQL` green; the repository description says 131 sources.
 
 The real runs: on 3 December the Actions Veille collected 317 articles (Red Hat 32, GCP 0),
 enriched 9 articles / 26 CVE in SSVC and 92/92 CVE in EPSS, and sent. The desktop task was off
 from 3 to 8 December; its first 1.8.2 run, on 8 December, logged
 `EPSS: 86/134 CVE filled (CSV)` then `66/66 (CSV)`, sent a 123.4 KB report and wrote
 `meta.derniere_veille = 2026-12-08`. On 9 December the Actions Veille updated the `data` branch
-to `944d036`. **Neither 1.8.22 nor 1.8.23 has run in production yet**: the desktop tasks still
-point at `SecDailyBrief-1.8.21-win64`, and the 07:00 run of 9 December used it.
+to `944d036`. **1.8.24 and 1.8.25 have not run in production yet**: the desktop tasks point at
+`SecDailyBrief-1.8.23-win64`, and the 07:00 run of 10 December will use it.
 
 ## The defects found after the release
 
 The audit replayed the suites, the release verifier and the real run; the morning reports added
 the duplicate source, the first update in a new folder the migration defect, the source review
-the Horizon3 feed and the frozen `dernier_article` column. All are fixed and published: 1.8.1 for
-the first two, 1.8.2 for the third, 1.8.21 for the fourth, 1.8.22 for the fifth and sixth, and
-1.8.23 added the two sources the review found missing.
+the Horizon3 feed and the frozen `dernier_article` column, and the 9 December security review the
+unclosed streamed responses and the preview child. All are fixed and published: 1.8.1 for the
+first two, 1.8.2 for the third, 1.8.21 for the fourth, 1.8.22 for the fifth and sixth, 1.8.23
+added the two sources the review found missing, 1.8.24 the security lot, and 1.8.25 the
+documentation and the last leak.
 
 | PR | What it fixes |
 |---|---|
@@ -60,6 +69,8 @@ the first two, 1.8.2 for the third, 1.8.21 for the fourth, 1.8.22 for the fifth 
 | app #74 | the startup migration compared the executable name and the arguments, not the folder: an update in a new versioned folder left both tasks on the previous build |
 | engine #28, app #76 | Horizon3.ai left the list (Cloudflare 403 to every client, 68 % product content, 72 of its 73 CVE posts already announced elsewhere); `record_source_results` now updates `dernier_article` on conflict — the panel had shown 54 sources quiet for fifteen days |
 | engine #29, app #77 | IBM Security and ASEC/AhnLab added: the two publishers the Feedspot list showed as missing, 131 = 122 + 9 |
+| engine #30-#31, app #79-#80 | the engine runs from the bytes just verified; feeds and JSON bounded before parsing; no agent fallback after a 429; keyring write under the lock; doctor does not import a refused engine; streamed responses closed on error; the preview child keeps `_preview_state()` |
+| engine #32, app #81 | `fetch_cvss` closes its response on a non-200; the documentation tells 11 checks on Windows and 12 on Linux, and the checksum is not a signature; `audit_sortie` tells "unknown" from "nothing" |
 
 The lesson is the same on all sides: **a guard has a unit, and a suite proves only what it looks
 at.** The EPSS bound was tested on a synthetic bomb; the `schtasks` decoding through a mock that
@@ -72,9 +83,9 @@ silently** (`dernier_article` stayed at the first insertion for weeks).
 ## Repository state
 
 ```
-SecDailyBrief      main at 069cf23, clean, tag v1.8.23 on 069cf23; 365 tests green and 17 skipped
-                   on Windows, 375 and 7 on Linux (WSL); no PR open
-Sec_Daily_report-  main at 40dde56, clean; 148 tests and _check_veille.py OK; data branch at
+SecDailyBrief      main at a4e6740, clean, tag v1.8.25 on a4e6740; 375 tests green and 17 skipped
+                   on Windows, 385 and 7 on Linux (WSL); no PR open
+Sec_Daily_report-  main at 45cc851, clean; 152 tests and _check_veille.py OK; data branch at
                    944d036; open: PR #20 (Heise Alerts, draft) — the measurement that refused
                    the feed and the decision comment of 2 December, kept as the record
 ```
@@ -178,34 +189,42 @@ the list, 10 dead or unreachable, 3 marketing, and two genuine gaps — IBM Secu
 
 ## What remains, in order
 
-1. **Deploy 1.8.23 on the desktop.** Extract the win64 archive, close 1.8.21, launch 1.8.23 once:
-   the startup migration moves both tasks to the new folder (proved for 1.8.21 on 8 December), then
-   delete `SecDailyBrief-1.8.2-win64` and `SecDailyBrief-1.8.21-win64`. Until then the 07:00 run
-   still uses 1.8.21.
-2. **Cut 1.8.24** when a change justifies it: `tools/bump_version.py patch`, review the tree,
-   `tools/etiqueter.py`, then a copy of `.tmp\audit_1823.py` with the new tag and version, and the
-   release verifier. `Unreleased` is empty.
-3. **The EPSS fix in the cloud.** The 9 December Actions run updated `data` to `944d036`; read its
+1. **Deploy 1.8.25 on the desktop.** Extract the win64 archive, close 1.8.23, launch 1.8.25 once:
+   the startup migration moves both tasks to the new folder, then delete `SecDailyBrief-1.8.2-win64`,
+   `SecDailyBrief-1.8.21-win64` and `SecDailyBrief-1.8.23-win64`. Until then the 07:00 run still
+   uses 1.8.23.
+2. **Cut 1.8.26 with the two review findings left open**: in `fetch_cvss`, read `r.text[:160]`
+   before `close()` (a 403 warning currently loses the NVD body) and test the 429 and non-200
+   branches; in `audit_sortie`, the changelog says it "refuses to compare" with an unpinned
+   engine, while the code signals a blockage and continues — fix the sentence or the behaviour.
+3. **The Safeonweb (Belgium) source is at 470 days without a new article**, as `audit_sortie`
+   reports. Check whether the feed moved or died, then fix the URL, drop the source, or document
+   it.
+4. **The EPSS fix in the cloud.** The 9 December Actions run updated `data` to `944d036`; read its
    log for `EPSS: n/n CVE filled (CSV)` and the absence of `EPSS (CSV) unavailable`.
-4. **`app.py` is at 822 lines.** The published 1.8.0 note keeps "864" — it is a dated fact — but
-   any script or sentence that measures the file must follow. `.tmp\audit_1823.py` checks 822.
-5. **The audit items still open**: M-9's child lock (the engine would have to take the lock
-   itself), B-22 (refused, reasons below), dead code, the duplicated doctor; tag signing and
-   archive attestations.
-6. **The runner still calls a failed launch a lock problem**: the `except OSError` around
+5. **`app.py` is at 822 lines.** The published 1.8.0 note keeps "864" — it is a dated fact — but
+   any script or sentence that measures the file must follow. `.tmp\audit_1825.py` checks 822.
+6. **The audit items still open**: M-9's child lock (the engine would have to take the lock
+   itself), B-22 (refused, reasons below), dead code; tag signing and archive attestations.
+7. **The runner still calls a failed launch a lock problem**: the `except OSError` around
    `executer` covers the `Popen` too, so a missing executable is journalled "Verrou
    indisponible". Narrow the guard to the lock acquisition.
-7. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
+8. **The minors the 1.7.14 review left**: the language write in `_terminer` is still untested,
    `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
    paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
    comment still justifies the newline check with the `From` header.
-8. **The sources lot**: IBM Security and ASEC are done (#29). Still open: Ransomwatch, one English
+9. **The sources lot**: IBM Security and ASEC are done (#29). Still open: Ransomwatch, one English
    CERT per version, one or two enterprise vendor advisories (Adobe, Atlassian, Veeam, Citrix,
    VMware). Each enters through the 1.7.13 selection.
-9. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
-   suitable TLS CA certificate bundle", last seen 28 November. History, not a defect — but the
-   tool cannot tell the difference, and that is why the point is read at each release.
-10. **PR #20 stays open as the record.** The decision of 2 December holds: the feed is not
+10. **The design items the 9 December review accepted but did not schedule**: #4 (Linux plaintext
+    fallback — status, consent, doc; refusing it by default was refused), #9 (network preflight —
+    neutral probe or strict mode; "always continue" was refused), #16 (adversarial tests and
+    archive smoke tests; a coverage threshold as a gate was refused), #2 (release provenance),
+    #7 (hashed dependency lock).
+11. **`tools/audit_sortie.py` still exits 1** on the traces of "Could not find a suitable TLS CA
+    certificate bundle", last seen 28 November. History, not a defect — but the tool cannot tell
+    the difference, and that is why the point is read at each release.
+12. **PR #20 stays open as the record.** The decision of 2 December holds: the feed is not
     retained — 14 to 15 of 20 titles were already covered, dedup is by link, and half the titles
     stay half German. It changes only on a new measurement or a real translation.
 
@@ -275,7 +294,7 @@ succeeds. No POSIX mark on the first.
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
 **Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
-Ubuntu (USN) — plus 9 API collectors on `40dde56`: **131 sources since 1.8.23**, the ninth being
+Ubuntu (USN) — plus 9 API collectors on `45cc851`: **131 sources since 1.8.23**, the ninth being
 the GCP bulletins collector of #23. There is no Debian
 and no Alpine source. Debian's tracker was checked and left out because its bulk JSON is 90 MB per
 fetch (`SOURCES.md`); Alpine's `secdb` has not been measured. Evaluate both native trackers — OSV
@@ -466,6 +485,15 @@ number is never reused.
 - **An `UPDATE` that omits a column freezes it silently.** `record_source_results` wrote
   `dernier_article` on insert and never on conflict: the panel showed 54 sources quiet for
   fifteen days, and only a test that updates a row twice caught it.
+
+- **`stream=True` oblige à fermer sur le chemin d'erreur.** `raise_for_status()` qui lève avant
+  la lecture laisse la réponse ouverte : une connexion par 403, par 429, par non-200. `_verifier()`
+  ferme avant de relayer, `_lire_borne_ferme()` ferme après lecture, plafond dépassé compris.
+- **Lire le corps avant de fermer.** `r.text` après `close()` vaut `''` : un warning qui lit le
+  corps après fermeture perd son motif (constat laissé pour 1.8.26).
+- **`--moteur` appelle `main()` directement.** Le bloc `if __name__ == "__main__"` du moteur ne
+  s'exécute pas : sans `_preview_state()` explicite, un aperçu en développement écrit le vrai
+  `stats.db` en annonçant « state untouched ».
 
 ## Traps from earlier sessions, still true
 
