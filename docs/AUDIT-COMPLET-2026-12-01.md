@@ -518,7 +518,7 @@ Non mort malgré les apparences (vérifié) : `_country_links_text`, `_format_ep
 | « 124 feeds » / « 124 sources » (`README.md:9,26`) | **126** sources dans le moteur épinglé (119 flux + 7 collecteurs) ; 129 après le re-pin annoncé. |
 | Diagnostic : « ten checks … plus an eleventh on Linux » (`build/README.txt:99-101`) | **11 sur Windows, 12 sur Linux** ; « Cles d'API » manque à la liste. |
 | « Two workflows » (`README.md:161`) | **Trois** : `tests`, `release`, `codeql`. |
-| « CI pins `LANG=C.UTF-8` » (`docs/RELEASE.md:132`, `HANDOVER.md:214`) | Aucun workflow ne pose `LANG` ni `LC_ALL`. |
+| « CI pins `LANG=C.UTF-8` » (`docs/RELEASE.md:132`) | Aucun workflow ne pose `LANG` ni `LC_ALL` ; le handover a été réécrit depuis 1.8.28, la référence de ligne ne s'applique plus. |
 | Les notes de version viennent de `CHANGELOG.md` (`README.md:137-139`) | `gh release create --generate-notes` (`release.yml:190`) : notes générées par GitHub. |
 | « No em dash in prose » (`README.md:187`) | Le sujet du mail de test en contient un (`mail.py:12`), et les docs en comptent une dizaine. |
 | `tools/audit_sortie.py` dans le README | Un **TAB** remplace le `t` (`README.md:192`) : `ools/audit_sortie.py`. |
