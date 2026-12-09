@@ -1,69 +1,81 @@
-# Handover, 8 December 2026 (after 1.8.21)
+# Handover, 9 December 2026 (after 1.8.23)
 
-State of the two repositories after 1.8.21 was published on 8 December: the 1.8.0 lot merged as
+State of the two repositories after 1.8.23 was published on 9 December: the 1.8.0 lot merged as
 thirteen pull requests on 2 December, the corrections of the released-tree audit (1.8.1), the
-duplicate source of the morning reports (1.8.2), then the migration defect that an update
-installed in a new folder exposed (1.8.21). Read this with `docs/RELEASE.md`, which opens with
-the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are
-`.tmp\audit_181.py` and `.tmp\verifier_release_180.py` (session scripts, not versioned; the
+duplicate source of the morning reports (1.8.2), the migration defect that an update installed in
+a new folder exposed (1.8.21), then the removal of Horizon3 and the `dernier_article` fix (1.8.22),
+and two vendor research feeds, IBM Security and ASEC (1.8.23). Read this with `docs/RELEASE.md`,
+which opens with the review gate, and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are
+`.tmp\audit_1823.py` and `.tmp\verifier_release_180.py` (session scripts, not versioned; the
 audit's line-count assertion follows the tree it audits).
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.21 | merged by PR #74, tagged `v1.8.21` on `c1e6a7a`, four archives and `SHA256SUMS` verified |
-| engine `Sec_Daily_report-` | commit `6f80865` | vendored and pinned: `sha256 4c5eb6d9…`, 270 831 octets, 130 sources (121 feeds + 9 API collectors) |
+| `SecDailyBrief` | 1.8.23 | merged by PR #77, tagged `v1.8.23` on `069cf23`, four archives and `SHA256SUMS` verified |
+| engine `Sec_Daily_report-` | commit `40dde56` | vendored and pinned: `sha256 e70fc2a4…`, 271 305 octets, 131 sources (122 feeds + 9 API collectors) |
 
-1.8.21 fixes the startup migration: it compared the executable name and the arguments, not the
-folder, so installing 1.8.2 in its versioned folder left both tasks on 1.8.1. 1.8.2 had removed
-a feed declared twice; 1.8.1 the two defects of the released-tree audit; 1.8.0, tagged on
+1.8.23 adds IBM Security (the Threat Intelligence stream of `security.com`, X-Force research) and
+ASEC/AhnLab. 1.8.22 removed Horizon3.ai — its feed sits behind a Cloudflare challenge and its blog
+is two thirds product content — and fixed `record_source_results`, which wrote `dernier_article`
+on insert but omitted it from the `ON CONFLICT DO UPDATE`. 1.8.21 fixed the startup migration; 1.8.2
+removed a feed declared twice; 1.8.1 the two defects of the released-tree audit; 1.8.0, tagged on
 `95ec83e` with engine `2775d04`, is unchanged. The tags are annotated by `tools/etiqueter.py`;
-`v1.8.21` carries `arbre: a632616f`, `relu_sur: 23f2795` and a review recorded as two readers on
-the tree and two on the delta. 1.8.21 is also the second numbering exception on record
-(`docs/RELEASE.md`), on the owner's instruction. After publication:
+`v1.8.23` carries `arbre: b999a8d9`, `relu_sur: b87db3d` and a review recorded as two readers on
+the delta 1.8.22 → 1.8.23. 1.8.21 was the second numbering exception on record (`docs/RELEASE.md`),
+on the owner's instruction. After publication:
 
 - the four hashes match `SHA256SUMS`, recomputed on the downloaded files; every archive carries
-  its README at 1.8.21, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
+  its README at 1.8.23, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe` plus
   `uninstall.ps1` (which removes both tasks) or the binary plus `uninstall.sh`;
 - the Windows portable archive answers `--doctor` with 11 checks and 0 failures; the Linux
   portable one with 12 checks, whose two failures are the missing configuration of a fresh
-  archive; both report the engine `6f80865` as verified;
+  archive; both report the engine `40dde56` as verified;
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`; the
   release is published, not a draft;
-- CI on `c1e6a7a`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
-  `6f80865`, `Vérifier` and `CodeQL` green; the repository description says 130 sources.
+- CI on `069cf23`: `tests` (Windows and Linux), `CodeQL`, `release` green; on the engine
+  `40dde56`, `Vérifier` and `CodeQL` green; the repository description says 131 sources.
 
 The real runs: on 3 December the Actions Veille collected 317 articles (Red Hat 32, GCP 0),
 enriched 9 articles / 26 CVE in SSVC and 92/92 CVE in EPSS, and sent. The desktop task was off
 from 3 to 8 December; its first 1.8.2 run, on 8 December, logged
 `EPSS: 86/134 CVE filled (CSV)` then `66/66 (CSV)`, sent a 123.4 KB report and wrote
-`meta.derniere_veille = 2026-12-08`.
+`meta.derniere_veille = 2026-12-08`. On 9 December the Actions Veille updated the `data` branch
+to `944d036`. **Neither 1.8.22 nor 1.8.23 has run in production yet**: the desktop tasks still
+point at `SecDailyBrief-1.8.21-win64`, and the 07:00 run of 9 December used it.
 
-## The four defects found after the release
+## The defects found after the release
 
 The audit replayed the suites, the release verifier and the real run; the morning reports added
-the duplicate source, and the first update in a new folder the migration defect. All four are
-fixed and published: 1.8.1 for the first two, 1.8.2 for the third, 1.8.21 for the fourth.
+the duplicate source, the first update in a new folder the migration defect, the source review
+the Horizon3 feed and the frozen `dernier_article` column. All are fixed and published: 1.8.1 for
+the first two, 1.8.2 for the third, 1.8.21 for the fourth, 1.8.22 for the fifth and sixth, and
+1.8.23 added the two sources the review found missing.
 
 | PR | What it fixes |
 |---|---|
 | engine #26, app #66-#70 | the daily EPSS file was rejected by the M-5 ceiling (8 MB applied to 12 696 351 decompressed bytes); `schtasks` output decoded in its OEM code page |
 | engine #27, app #72 | the same feed declared twice: one request more per run, one failure shown twice, 131 sources counted for 130 |
 | app #74 | the startup migration compared the executable name and the arguments, not the folder: an update in a new versioned folder left both tasks on the previous build |
+| engine #28, app #76 | Horizon3.ai left the list (Cloudflare 403 to every client, 68 % product content, 72 of its 73 CVE posts already announced elsewhere); `record_source_results` now updates `dernier_article` on conflict — the panel had shown 54 sources quiet for fifteen days |
+| engine #29, app #77 | IBM Security and ASEC/AhnLab added: the two publishers the Feedspot list showed as missing, 131 = 122 + 9 |
 
 The lesson is the same on all sides: **a guard has a unit, and a suite proves only what it looks
 at.** The EPSS bound was tested on a synthetic bomb; the `schtasks` decoding through a mock that
 returned text; the duplicate source was invisible to the count because articles are deduplicated
-by link; and the migration compared names while the update changed folders.
+by link; and the migration compared names while the update changed folders. Two more, from the
+source review: **a challenge is not an agent problem** (Horizon3 answered 403 to every user
+agent, while its WordPress API answered 200), and **an UPDATE that omits a column freezes it
+silently** (`dernier_article` stayed at the first insertion for weeks).
 
 ## Repository state
 
 ```
-SecDailyBrief      main at c1e6a7a, clean, tag v1.8.21 on c1e6a7a; 365 tests green and 17 skipped
+SecDailyBrief      main at 069cf23, clean, tag v1.8.23 on 069cf23; 365 tests green and 17 skipped
                    on Windows, 375 and 7 on Linux (WSL); no PR open
-Sec_Daily_report-  main at 6f80865, clean; 147 tests and _check_veille.py OK; data branch at
-                   ab2517c; open: PR #20 (Heise Alerts, draft) — the measurement that refused
+Sec_Daily_report-  main at 40dde56, clean; 148 tests and _check_veille.py OK; data branch at
+                   944d036; open: PR #20 (Heise Alerts, draft) — the measurement that refused
                    the feed and the decision comment of 2 December, kept as the record
 ```
 
@@ -150,20 +162,33 @@ arrived an hour late, a CodeQL run was cancelled by a delayed sibling, and a man
 `workflow_dispatch` of `tests.yml` was the only way to get a CI result on a branch. The tag run
 started normally once the queue moved.
 
+## The source review, 9 December
+
+The owner asked whether Horizon3.ai was worth keeping. It was not: its feed sits behind a
+Cloudflare challenge (403 to every user agent, `curl` and WSL included), its WordPress API
+answers but its blog is 68 % product content, and 72 of its 73 CVE posts in 2026 are explainers
+of vulnerabilities already announced by vendors, KEV, Sploitus or the press. One original
+discovery in 73 does not justify a dedicated collector or a permanent "blocked source" line. It
+left in 1.8.22, which also fixed `dernier_article`.
+
+A Feedspot directory of 36 "threat research" feeds was then audited the same way: 21 already in
+the list, 10 dead or unreachable, 3 marketing, and two genuine gaps — IBM Security (X-Force, the
+`/221` Threat Intelligence sub-feed of `security.com`) and ASEC/AhnLab. They joined in 1.8.23,
+131 = 122 + 9.
+
 ## What remains, in order
 
-1. **Cut 1.8.22** when a change justifies it: `tools/bump_version.py patch`, review the tree,
-   `tools/etiqueter.py`, then `.tmp\audit_181.py` and the release verifier adapted to the new
-   tag. `Unreleased` is empty; 1.8.21 shipped one *Fixed* and is recorded as the second numbering
-   exception in `docs/RELEASE.md`.
-2. **The next Actions run confirms the EPSS fix in the cloud.** The desktop run of 8 December
-   logged `EPSS: 86/134 CVE filled (CSV)` then `66/66 (CSV)`, so the file is read; the `data`
-   branch run must show the same line and no `EPSS (CSV) unavailable`.
-3. **A stale test comment in the engine**: `tests/test_veille.py` still says "122 flux + 9
-   collecteurs" where the source set is now 121 + 9. Comment only, no behaviour; fix it with the
-   next engine PR.
+1. **Deploy 1.8.23 on the desktop.** Extract the win64 archive, close 1.8.21, launch 1.8.23 once:
+   the startup migration moves both tasks to the new folder (proved for 1.8.21 on 8 December), then
+   delete `SecDailyBrief-1.8.2-win64` and `SecDailyBrief-1.8.21-win64`. Until then the 07:00 run
+   still uses 1.8.21.
+2. **Cut 1.8.24** when a change justifies it: `tools/bump_version.py patch`, review the tree,
+   `tools/etiqueter.py`, then a copy of `.tmp\audit_1823.py` with the new tag and version, and the
+   release verifier. `Unreleased` is empty.
+3. **The EPSS fix in the cloud.** The 9 December Actions run updated `data` to `944d036`; read its
+   log for `EPSS: n/n CVE filled (CSV)` and the absence of `EPSS (CSV) unavailable`.
 4. **`app.py` is at 822 lines.** The published 1.8.0 note keeps "864" — it is a dated fact — but
-   any script or sentence that measures the file must follow. `.tmp\audit_181.py` checks 822.
+   any script or sentence that measures the file must follow. `.tmp\audit_1823.py` checks 822.
 5. **The audit items still open**: M-9's child lock (the engine would have to take the lock
    itself), B-22 (refused, reasons below), dead code, the duplicated doctor; tag signing and
    archive attestations.
@@ -174,8 +199,9 @@ started normally once the queue moved.
    `tools/etiqueter.py` has no harness, the stack page's **rename** still pops the old key, two
    paragraphs of `docs/RELEASE.md` are in French in an English page, and `mail.tester_envoi`'s
    comment still justifies the newline check with the `From` header.
-8. **The sources lot**: one or two vendor advisories, Ransomwatch, one English CERT per version —
-   GCP and `type=malware` are done in #23. Each enters through the 1.7.13 selection.
+8. **The sources lot**: IBM Security and ASEC are done (#29). Still open: Ransomwatch, one English
+   CERT per version, one or two enterprise vendor advisories (Adobe, Atlassian, Veeam, Citrix,
+   VMware). Each enters through the 1.7.13 selection.
 9. **`tools/audit_sortie.py` still exits 1** on one point: the traces of "Could not find a
    suitable TLS CA certificate bundle", last seen 28 November. History, not a defect — but the
    tool cannot tell the difference, and that is why the point is read at each release.
@@ -248,16 +274,17 @@ succeeds. No POSIX mark on the first.
 | Ransomware (Ransomwatch, ransom-DB) | **accepted** | Useful redundancy: those sites go down, and the publication date is the information. |
 | Regulatory (NIS2/CRA, ENISA news, APD) | **refused** | The product watches vulnerabilities, not compliance: no category, no score, no section. That would be another product. |
 
-**Recorded gap, 2 December — distributions.** The engine reads 121 RSS feeds — one distribution,
-Ubuntu (USN) — plus 9 API collectors on `6f80865`: **130 sources since 1.8.2**, the ninth being
+**Recorded gap, 2 December — distributions.** The engine reads 122 RSS feeds — one distribution,
+Ubuntu (USN) — plus 9 API collectors on `40dde56`: **131 sources since 1.8.23**, the ninth being
 the GCP bulletins collector of #23. There is no Debian
 and no Alpine source. Debian's tracker was checked and left out because its bulk JSON is 90 MB per
 fetch (`SOURCES.md`); Alpine's `secdb` has not been measured. Evaluate both native trackers — OSV
 is one route, not an accepted shortcut — and add the **cost of the delta** to the 1.7.13
 selection: for an export, how much must be downloaded to know what changed since the last pass,
-and how often the file moves. A README count always carries its structure: 130 = 121 + 9 since
-1.8.2, and 131 = 122 + 9 in 1.8.0 and 1.8.1, before the `SANS ISC` duplicate was removed; the
-README, `docs/launch.md`, `SOURCES.md` and the GitHub description say 130.
+and how often the file moves. A README count always carries its structure: 130 = 121 + 9 from
+1.8.2 to 1.8.21 (after the `SANS ISC` duplicate was removed), 129 = 120 + 9 in 1.8.22 (Horizon3
+removed), 131 = 122 + 9 since 1.8.23 (IBM Security and ASEC added); the README, `docs/launch.md`,
+`SOURCES.md` and the GitHub description say 131.
 
 **GCP, measured 2 December and collected since #23.** `https://docs.cloud.google.com/feeds/google-cloud-security-bulletins.xml`
 answers 200 with 98 KB and 30 entries (2026-09-11 to 2026-11-25); 17 fall in the last 30 days,
@@ -427,6 +454,18 @@ number is never reused.
 - **The tag command in a pull request is part of the release.** `etiqueter.py` compares the tree
   by string equality: a truncated `024d871e…` fails, and `--relu-sur` must be the reviewed head,
   not the merge commit that carries it.
+
+- **A Cloudflare "Just a moment…" is a challenge, not an agent problem.** Horizon3 answered 403
+  to the browser agent, the feed-reader agent, no agent, `curl` and WSL; its WordPress API
+  answered 200 on the same host. When every agent fails, stop tuning headers and look for
+  another door — or drop the source.
+- **A source is judged on what it adds, not on what it publishes.** Horizon3 posted 228 items in
+  2026, 73 titled `CVE-…`, and exactly one claimed its own discovery; the rest repeated
+  advisories already in the corpus. Count discoveries, not posts, before granting a source a
+  place.
+- **An `UPDATE` that omits a column freezes it silently.** `record_source_results` wrote
+  `dernier_article` on insert and never on conflict: the panel showed 54 sources quiet for
+  fifteen days, and only a test that updates a row twice caught it.
 
 ## Traps from earlier sessions, still true
 
