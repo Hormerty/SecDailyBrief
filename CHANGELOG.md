@@ -4,6 +4,26 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.25, 9 December 2026
+
+### Changed
+
+- **The diagnostic is described as it is.** The README says eleven checks on Windows and twelve
+  on Linux; `launch.md` no longer says the checksum is verified "before every run" without
+  adding that it is not a signature; `SECURITY.md` says where the secret really lives, portable
+  mode included.
+- **The output audit tells "unknown" from "nothing".** `audit_sortie` raises when the statistics
+  base is missing or unreadable, counts every repeated error and every dead source instead of
+  the first ten or twelve, and refuses to compare `SOURCES.md` with a neighbouring engine
+  checkout whose HEAD is not the pinned commit.
+- **The workflows stop persisting checkout credentials**, and `build.ps1` carries a UTF-8 BOM so
+  Windows PowerShell 5.1 reads its accented comments correctly.
+
+### Fixed
+
+- **`fetch_cvss` closes its response on a non-200.** A 403, a 429 or any other code returned
+  without closing the streamed response — one connection per refused CVE.
+
 ## 1.8.24, 9 December 2026
 
 ### Changed

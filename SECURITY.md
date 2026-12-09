@@ -17,9 +17,13 @@ version is never rebuilt or republished.
 ## What the program does with your data
 
 The application reads public feeds and sends an e-mail. It has no account, no server and no
-telemetry. Settings and the secret stay in the data folder
-(`%APPDATA%\SecDailyBrief`, `~/.local/share/SecDailyBrief`, or the folder named by
-`SECDailyBrief_DATA`). Windows encrypts the secret with DPAPI; Linux keeps it in the desktop
-keyring when the session has one, and otherwise writes base64 of the clear text in a file only
-your account can read (0600) — `--doctor` says which of the two you have, and
+telemetry. Settings stay in the data folder (`%APPDATA%\SecDailyBrief`,
+`~/.local/share/SecDailyBrief`, or the folder named by `SECDailyBrief_DATA`). The secret lives
+there too, in one of three forms: encrypted with DPAPI on Windows; a marker, with the secret in
+the desktop keyring, on Linux when the session has one; or, without a keyring, base64 of the
+clear text in a file only your account can read (0600). `--doctor` says which one you have, and
 `docs/PROTECTION.md` states the threat model and its limits.
+
+In portable mode the data folder travels with the executable, but DPAPI and the keyring stay
+bound to the account: the password, webhooks and API keys may have to be entered again on the
+machine that opens the stick.

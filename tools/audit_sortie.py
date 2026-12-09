@@ -12,9 +12,11 @@ Trois questions qu'aucun test ne pose, et qui ont chacune coûte une version :
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
@@ -83,6 +85,18 @@ def contradictions() -> list[str]:
     noms_sources = {s["name"] for s in veille.RSS_SOURCES}
     collecteurs = {n for n in dir(veille) if n.startswith("collect_")}
     soucis = []
+    # Le moteur voisin peut avoir avancé depuis l'épinglage : comparer sa prose au code d'un
+    # autre commit produirait des contradictions qui n'existent pas.
+    verrou = Path(__file__).resolve().parent.parent / "vendor" / "engine.json"
+    if verrou.is_file():
+        try:
+            epingle = json.loads(verrou.read_text(encoding="utf-8")).get("commit", "")
+            tete = subprocess.run(["git", "-C", str(MOTEUR), "rev-parse", "HEAD"],
+                                  capture_output=True, text=True, check=False).stdout.strip()
+        except (OSError, ValueError):
+            epingle = tete = ""
+        if epingle and tete and tete != epingle:
+            soucis.append(f"moteur voisin a {tete[:9]}, l'epingle dit {epingle[:9]}")
 
     # Le statut est declare dans la page par un marqueur, pas devine dans la prose : une
     # explication contient forcement le mot « refuse », et une heuristique s'y trompait.
@@ -97,16 +111,20 @@ def contradictions() -> list[str]:
 
 
 def rendement(jours: int = 30) -> list[tuple[str, int]]:
-    """Sources connues de la base mais sans nouvel article depuis longtemps."""
+    """Sources connues de la base mais sans nouvel article depuis longtemps.
+
+    Une base absente ou illisible lève : la confondre avec « aucune source morte » faisait
+    dire « aucune » à un outil qui n'avait rien lu.
+    """
     base = paths.chemin_etat("stats.db")
     if not base.is_file():
-        return []
+        raise FileNotFoundError(f"statistiques indisponibles : {base}")
     try:
         conn = sqlite3.connect(f"file:{base}?mode=ro", uri=True)
         lignes = list(conn.execute(
             "SELECT nom, dernier_article FROM sources WHERE dernier_article IS NOT NULL"))
-    except sqlite3.Error:
-        return []
+    except sqlite3.Error as exc:
+        raise RuntimeError("statistiques illisibles") from exc
     limite = (datetime.now() - timedelta(days=jours)).date()
     mortes = []
     for nom, dernier in lignes:
@@ -134,10 +152,9 @@ def main() -> int:
     for message, nombre, derniere, est_erreur in repetees[:10]:
         etiquette = "ERREUR" if est_erreur else "avert."
         print(f"  {nombre:3}x {etiquette:6} (derniere {derniere}) {message}")
-        if est_erreur:
-            # Un avertissement reseau ne bloque pas ; une erreur repetee, si. La date de la
-            # derniere occurrence dit s'il s'agit d'un defaut vivant ou d'un vestige.
-            blocages += 1
+    # Le comptage porte sur toutes les erreurs repetees, pas seulement sur les dix affichees :
+    # l'affichage peut tronquer, le verdict non.
+    blocages += sum(1 for _, _, _, est_erreur in repetees if est_erreur)
 
     print()
     print("== documentation contre code ==")
@@ -150,13 +167,18 @@ def main() -> int:
 
     print()
     print("== sources sans nouvel article (30 jours) ==")
-    mortes = rendement()
-    if not mortes:
-        print("  aucune")
-    for nom, age in mortes[:12]:
-        print(f"  {nom:34} {age:4} jours")
-        if age >= SEUIL_MORT:
-            blocages += 1
+    try:
+        mortes = rendement()
+    except (FileNotFoundError, RuntimeError) as exc:
+        print(f"  inconnu : {exc}")
+        blocages += 1
+    else:
+        if not mortes:
+            print("  aucune")
+        for nom, age in mortes[:12]:
+            print(f"  {nom:34} {age:4} jours")
+        # Comme pour les erreurs : le comptage porte sur toutes les sources mortes.
+        blocages += sum(1 for _, age in mortes if age >= SEUIL_MORT)
 
     if arguments.reseau:
         print()

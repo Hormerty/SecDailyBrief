@@ -151,3 +151,14 @@ def test_check_signale_un_ecart_sans_rien_ecrire(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sys, "argv", ["bump_version.py", "--check"])
     assert module.main() == 1
+
+def test_audit_sortie_distingue_base_absente_et_aucune_source(tmp_path, monkeypatch):
+    """« aucune source morte » et « statistiques illisibles » ne doivent pas se confondre."""
+    chemin = RACINE / "tools" / "audit_sortie.py"
+    specification = importlib.util.spec_from_file_location("audit_sortie", chemin)
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    monkeypatch.setattr(module.paths, "chemin_etat", lambda nom: tmp_path / nom)
+
+    with pytest.raises(FileNotFoundError):
+        module.rendement()
