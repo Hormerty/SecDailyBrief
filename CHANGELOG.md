@@ -8,12 +8,13 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Changed
 
-- **Three points of the 1.8.28 review are now covered, by four tests.** The `--windowed`
-  fallback has its committed test: `sys.stdin = None` reads the descriptor 0, and a terminal
-  descriptor is not read; the payload that carries the five secrets is proven below the cap,
-  and one above it is dropped whole rather than half applied. The webhook refusal test names
-  the dialog it answers and compares `perimetre.json` as well as `config.json` and the secret
-  store. The built `--windowed` binary on the pipe remains the review's open point.
+- **Three points of the 1.8.28 review are now covered**, by four new tests and one
+  strengthened. The `--windowed` fallback has its committed tests: `sys.stdin = None` reads the
+  descriptor 0, and a terminal descriptor is not read; the payload that carries the five secrets
+  is proven below the cap, and one above it is dropped whole rather than half applied. The
+  webhook refusal test names the dialog it answers and compares `perimetre.json` as well as
+  `config.json` and the secret store. The built `--windowed` binary on the pipe remains the
+  review's open point.
 - **The engine is re-pinned** to `8e3ab36` (276 027 bytes, `sha256 30f6d5f6…22cc`), and a
   compatibility test reads the vendored copy, so the fix is proven in the bytes the archives
   embed, not only in the engine repository.
