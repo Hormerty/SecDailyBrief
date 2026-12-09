@@ -13,10 +13,13 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the environment whitelist no longer carries `EMAIL_PASSWORD`, `WEBHOOKS`, `NVD_API_KEY`,
   `RANSOMWARE_API_KEY` or `GITHUB_TOKEN`. `/proc/<pid>/environ` and an inherited environment
   therefore no longer expose them; the log masking stays in place.
-- **`discover_feed` catches `OSError` on candidates too** (engine `484bb61`, 275 750 bytes):
-  the home page already did, the candidate loop kept its older tuple.
 - **The webhook refusal is tested end to end**: refusing the http confirmation leaves the
   secret store untouched, not merely delayed.
+
+### Fixed
+
+- **`discover_feed` catches `OSError` on candidates too** (engine `484bb61`, 275 750 bytes):
+  the home page already did, the candidate loop kept its older tuple.
 
 ## 1.8.27, 9 December 2026
 
