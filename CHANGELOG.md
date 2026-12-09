@@ -4,6 +4,26 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.22, 9 December 2026
+
+### Changed
+
+- **Horizon3.ai leaves the sources.** Its feed sits behind a Cloudflare JavaScript challenge
+  and answers 403 to every non-browser client (browser user agent, feed-reader user agent, no
+  agent, `curl`, WSL). Its WordPress API answers, but the blog is 68 % product content, and 72
+  of its 73 CVE posts in 2026 are explainers of vulnerabilities already announced by vendors,
+  CISA KEV, Sploitus or the press; one original discovery in 73 does not justify a dedicated
+  collector or a permanent "blocked source" line. The count reads **129 = 120 + 9**, and the
+  completeness test's stale "122 feeds" comment is fixed.
+
+### Fixed
+
+- **A source's last article date advances again.** `record_source_results` wrote
+  `dernier_article` on insert but omitted it from the `ON CONFLICT DO UPDATE`, so the date
+  stayed at the first insertion: `--check-feeds` reported 54 sources as quiet for fifteen days
+  while their feeds published daily. The column now follows the feed's latest entry on every
+  successful run, and a test covers the update.
+
 ## 1.8.21, 8 December 2026
 
 ### Fixed
