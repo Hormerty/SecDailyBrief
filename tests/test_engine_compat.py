@@ -44,6 +44,18 @@ def test_chaque_source_du_moteur_a_un_poids():
     assert not manquants, f"sources sans poids : {manquants}"
 
 
+def test_le_moteur_epingle_suit_le_flux_safeonweb_vivant():
+    """L'ancienne adresse /fr/rss.xml repond 200 mais ne publie plus depuis aout 2025.
+
+    Le moteur corrige l'URL ; l'application verifie la copie **vendorisee**, parce que ce sont
+    ses octets qui partent dans les archives. Rouge sur l'ancienne epingle, vert sur la
+    nouvelle, comme le veut `docs/RELEASE.md` : sinon le correctif ne serait prouve que dans
+    le depot du moteur, pas dans le binaire livre.
+    """
+    source = next(s for s in veille.RSS_SOURCES if s["name"] == "Safeonweb (Belgique)")
+    assert source["url"] == "https://safeonweb.be/fr/rss"
+
+
 def test_degrade_et_apercu_disponibles():
     assert callable(veille.degradation_reason)
     assert callable(veille._preview_state)
