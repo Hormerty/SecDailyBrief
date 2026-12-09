@@ -148,6 +148,46 @@ def test_la_commande_du_moteur_passe_par_le_point_d_entree(monkeypatch):
     assert not any(argument.endswith("veille.py") for argument in commande)
 
 
+def test_le_mode_moteur_apercu_applique_l_etat_jetable(monkeypatch):
+    """`--moteur` appelle main() directement : l'aperçu doit copier l'état, pas l'écrire."""
+    import contextlib
+
+    from secdailybrief import __main__ as point_entree
+    from secdailybrief import engine
+
+    etapes = []
+
+    class FauxModule:
+        @contextlib.contextmanager
+        def _preview_state(self):
+            etapes.append("preview")
+            yield
+
+        def main(self):
+            etapes.append("main")
+            return 0
+
+    monkeypatch.setattr(engine, "module", lambda *a, **k: FauxModule())
+
+    assert point_entree.executer_moteur("preview") == 0
+    assert etapes == ["preview", "main"]
+
+
+def test_moteur_apercu_transmet_le_mode(monkeypatch):
+    from secdailybrief import __main__ as point_entree
+
+    appels = []
+
+    def faux(mode="rapport"):
+        appels.append(mode)
+        return 0
+
+    monkeypatch.setattr(point_entree, "executer_moteur", faux)
+
+    assert point_entree.main(["--moteur", "--preview"]) == 0
+    assert appels == ["preview"]
+
+
 def test_mode_apercu_transmet_l_option():
     assert "--preview" in runner.commande_moteur("preview")
 

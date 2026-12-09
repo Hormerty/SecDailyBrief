@@ -31,6 +31,9 @@ Changes accumulate here between two versions. When one is cut, this section beco
   a failure after the store left the keyring changed.
 - **`--doctor` no longer imports an engine whose checksum failed**, and a plaintext Linux secret
   is reported as a warning even in 0600.
+- **The preview child keeps its disposable state.** `--moteur --preview` called `main()`
+  directly, so a development preview wrote the real `stats.db`; it now runs inside
+  `_preview_state()`, the same guard as the frozen path.
 
 ## 1.8.23, 9 December 2026
 
