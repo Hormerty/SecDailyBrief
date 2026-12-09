@@ -341,6 +341,37 @@ def test_terminer_enregistre_le_mot_de_passe_et_rafraichit_le_diagnostic(applica
     assert application.jetons["smtp_password"] == "abcd efgh ijkl mnop"
 
 
+def test_un_webhook_http_refuse_n_ecrit_rien(application, monkeypatch):
+    """Refuser l'avertissement http doit annuler l'écriture, pas seulement la retarder."""
+    monkeypatch.setattr(application, "_programmer", lambda: None)
+    appels = []
+    monkeypatch.setattr("secdailybrief.assistant.messagebox.askyesno",
+                        lambda *a, **k: appels.append(a) or False)
+    avant = secrets.charger_jetons(paths.chemin_secret())
+    chemin_config = application.dossier / "config.json"
+    avant_config = chemin_config.read_bytes() if chemin_config.exists() else None
+
+    application.page_courriel()
+    application.var_expediteur.set("bot@example.com")
+    application.var_destinataire.set("bot@example.com")
+    application.var_mot_de_passe.set("abcd efgh ijkl mnop")
+    application._courriel_suivant()
+    application.page_planification()
+    application.var_heure.set("06:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+    application.var_slack.set("http://mattermost.interne/hooks/x")
+    application.var_slack_on.set(True)
+    application.brouillon["consentement"] = True
+
+    application._terminer()
+
+    assert appels, "la confirmation http doit avoir ete posee"
+    assert secrets.charger_jetons(paths.chemin_secret()) == avant
+    apres_config = chemin_config.read_bytes() if chemin_config.exists() else None
+    assert apres_config == avant_config
+
+
 def test_le_panneau_refuse_une_configuration_invalide_avant_de_lancer(application, monkeypatch):
     """Le panneau executait sans valider : un `config.json` edite a la main donnait une TypeError."""
     application.afficher_panneau()

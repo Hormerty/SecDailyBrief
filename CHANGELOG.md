@@ -4,6 +4,20 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.28, 9 December 2026
+
+### Changed
+
+- **Secrets no longer travel in the child's environment.** The parent writes them as JSON on
+  the child's standard input; the entry point reads that pipe before importing the engine, and
+  the environment whitelist no longer carries `EMAIL_PASSWORD`, `WEBHOOKS`, `NVD_API_KEY`,
+  `RANSOMWARE_API_KEY` or `GITHUB_TOKEN`. `/proc/<pid>/environ` and an inherited environment
+  therefore no longer expose them; the log masking stays in place.
+- **`discover_feed` catches `OSError` on candidates too** (engine `484bb61`, 275 750 bytes):
+  the home page already did, the candidate loop kept its older tuple.
+- **The webhook refusal is tested end to end**: refusing the http confirmation leaves the
+  secret store untouched, not merely delayed.
+
 ## 1.8.27, 9 December 2026
 
 ### Changed

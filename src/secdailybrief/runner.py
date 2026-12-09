@@ -127,9 +127,9 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
     """Environnement du processus enfant, construit par liste blanche.
 
     Seules les variables de service (PATH, TEMP, profil, langue) sont reprises de l'hote ;
-    tout ce qui touche au courriel, aux secrets ou au mode du moteur est pose explicitement.
-    Une variable EMAIL_*, SMTP_*, FORCE_VEILLE ou SSL_CERT_FILE heritee ne peut donc plus
-    changer le run ni l'ancre TLS.
+    tout ce qui touche au courriel ou au mode du moteur est pose explicitement. Une variable
+    EMAIL_*, SMTP_*, FORCE_VEILLE ou SSL_CERT_FILE heritee ne peut donc plus changer le run ni
+    l'ancre TLS. **Les secrets n'y figurent pas** : ils partent par le tube, `secrets_enfant`.
     """
     # Sans ce repli, `journal.warning` levait un NameError dans le chemin de secours des
     # certificats : le message d'aide devenait une panne. Le defaut est le journal du module,
@@ -170,34 +170,14 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         "CONFIG_FILE": str(dossier / "perimetre.json"),
         "EMAIL_USER": config["email_user"],
         "RECIPIENT_EMAIL": config.get("recipient_email") or config["email_user"],
-        "EMAIL_PASSWORD": mot_de_passe,
         "SMTP_HOST": config.get("smtp_host") or "smtp.gmail.com",
         "SMTP_SECURITY": config.get("smtp_security") or "ssl",
         "ALERT_MAIL": "1" if config.get("alerte_mail", True) else "0",
     })
-    cibles = canaux_alerte(config, jetons)
-    if cibles:
-        env["WEBHOOKS"] = json.dumps(cibles, ensure_ascii=False)
     if config.get("smtp_port"):
         env["SMTP_PORT"] = str(config["smtp_port"])
     if config.get("window_hours"):
         env["WINDOW_HOURS"] = str(config["window_hours"])
-    for cle_config, cle_env in (("nvd_api_key", "NVD_API_KEY"),
-                                ("ransomware_api_key", "RANSOMWARE_API_KEY"),
-                                ("github_token", "GITHUB_TOKEN")):
-        # Une cle d'API est un secret : elle vit dans le magasin chiffre. La lire dans
-        # config.json la laissait en clair sur le disque, alors que le mot de passe SMTP et les
-        # webhooks sont ranges ailleurs. L'ancien emplacement reste lu, en le signalant.
-        valeur = (jetons or {}).get(cle_config)
-        if not valeur and config.get(cle_config):
-            journal.warning(
-                "%s trouvee dans config.json : deplacez-la dans le magasin chiffre.", cle_config)
-            valeur = config[cle_config]
-        # `Popen` n'accepte que des chaines : une valeur non textuelle (`"nvd_api_key": 123`,
-        # editee a la main) faisait echouer chaque execution au demarrage du moteur. Elle est
-        # ignoree ici, le docteur la signale, et l'assistant permet de la ressaisir.
-        if isinstance(valeur, str) and valeur:
-            env[cle_env] = valeur
     if mode == "preview":
         # L'apercu doit produire un fichier meme si le rapport du jour est deja parti : le
         # garde « un seul rapport par jour » du moteur ne connait pas le mode apercu.
@@ -210,6 +190,60 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
     env = {cle: (valeur if isinstance(valeur, str) else str(valeur))
            for cle, valeur in env.items() if valeur is not None}
     return env
+
+
+def secrets_enfant(config: dict, mot_de_passe: str, jetons: dict[str, str] | None,
+                   journal: logging.Logger | None = None) -> dict[str, str]:
+    """Les secrets remis à l'enfant par le tube, jamais par son environnement.
+
+    L'environnement d'un processus est lisible par un autre processus du même compte qui en a
+    les droits (`/proc/<pid>/environ` sous Linux) et se retrouve dans un vidage mémoire ;
+    l'entrée standard ne laisse rien dans le bloc d'environnement hérité à l'exécution.
+    """
+    journal = journal or logging.getLogger(__name__)
+    secrets: dict[str, str] = {}
+    if mot_de_passe:
+        secrets["EMAIL_PASSWORD"] = mot_de_passe
+    cibles = canaux_alerte(config, jetons)
+    if cibles:
+        secrets["WEBHOOKS"] = json.dumps(cibles, ensure_ascii=False)
+    for cle_config, cle_env in (("nvd_api_key", "NVD_API_KEY"),
+                                ("ransomware_api_key", "RANSOMWARE_API_KEY"),
+                                ("github_token", "GITHUB_TOKEN")):
+        # Une clé d'API est un secret : elle vit dans le magasin chiffré. La lire dans
+        # config.json la laissait en clair sur le disque, alors que le mot de passe SMTP et les
+        # webhooks sont rangés ailleurs. L'ancien emplacement reste lu, en le signalant.
+        valeur = (jetons or {}).get(cle_config)
+        if not valeur and config.get(cle_config):
+            journal.warning(
+                "%s trouvee dans config.json : deplacez-la dans le magasin chiffre.", cle_config)
+            valeur = config[cle_config]
+        # `Popen` n'accepte que des chaines : une valeur non textuelle (`"nvd_api_key": 123`,
+        # editee a la main) faisait echouer chaque execution au demarrage du moteur.
+        if isinstance(valeur, str) and valeur:
+            secrets[cle_env] = valeur
+    return secrets
+
+
+def _remettre_secrets(processus, secrets: dict[str, str]) -> None:
+    """Écrit les secrets sur l'entrée standard de l'enfant, puis ferme le tube.
+
+    Un enfant qui meurt avant de lire fait échouer l'écriture : ce n'est pas une erreur du
+    lanceur, le drainer rapportera sa sortie.
+    """
+    flux = processus.stdin
+    if flux is None:
+        return
+    try:
+        if secrets:
+            flux.write(json.dumps(secrets, ensure_ascii=False).encode("utf-8"))
+    except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - l'enfant peut etre mort
+        pass
+    finally:
+        try:
+            flux.close()
+        except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - tube deja ferme
+            pass
 
 
 MODES = {
@@ -378,19 +412,22 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                 return Resultat("moteur")
 
             env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode)
-            secrets = _secrets_a_masquer(config, mot_de_passe, jetons)
+            secrets = secrets_enfant(config, mot_de_passe, jetons, journal)
+            masques = _secrets_a_masquer(config, mot_de_passe, jetons)
             debut = time.monotonic()
             processus = subprocess.Popen(
                 commande_moteur(mode), cwd=str(dossier), env=env,
+                stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            _remettre_secrets(processus, secrets)
 
             lignes: deque[str] = deque(maxlen=LIGNES_MAX)
             assert processus.stdout is not None
             # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
             # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
             lecteur = threading.Thread(target=_drainer,
-                                       args=(processus.stdout, lignes, journal, secrets),
+                                       args=(processus.stdout, lignes, journal, masques),
                                        daemon=True)
             lecteur.start()
             try:

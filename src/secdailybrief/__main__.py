@@ -7,10 +7,58 @@ l'exécutable figé, qui n'a pas d'interpréteur Python séparé à relancer.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import os
 import sys
 from . import config as configuration
 from . import engine, logging_setup, paths, runner, secrets
+
+
+_CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
+                  "RANSOMWARE_API_KEY", "GITHUB_TOKEN")
+
+
+def _recevoir_secrets() -> None:
+    """Lit les secrets JSON sur l'entrée standard ; ignore un terminal ou un tube muet.
+
+    Le parent les écrit sur le tube plutôt que dans l'environnement : celui-ci est lisible par
+    un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
+    Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
+    réécrire `CONFIG_FILE` ou l'ancre TLS.
+    """
+    entree = sys.stdin
+    if entree is not None:
+        try:
+            if entree.isatty():
+                return
+        except (AttributeError, OSError, ValueError):
+            return
+    flux = getattr(entree, "buffer", None)
+    if flux is None:
+        # Binaire fenêtré : `sys.stdin` peut être None alors que le descripteur 0 est le tube.
+        # Un descripteur 0 resté terminal ne doit pas être lu : on y bloquerait.
+        try:
+            if os.isatty(0):
+                return
+            flux = os.fdopen(0, "rb", closefd=False)
+        except (OSError, ValueError):
+            return
+    try:
+        brut = flux.read(64 * 1024)       # les cinq secrets tiennent largement dedans
+    except (OSError, ValueError):
+        return
+    if not brut:
+        return
+    try:
+        donnees = json.loads(brut)
+    except ValueError:
+        return
+    if not isinstance(donnees, dict):
+        return
+    for cle, valeur in donnees.items():
+        if cle in _CLES_SECRETES and isinstance(valeur, str):
+            os.environ[cle] = valeur
 
 
 def executer_moteur(mode: str = "rapport") -> int:
@@ -143,6 +191,7 @@ def _main(argv: list[str] | None = None) -> int:
         parseur.error("--json s'utilise avec --doctor")
 
     if arguments.moteur:
+        _recevoir_secrets()
         if arguments.check_feeds:
             return executer_moteur("sources")
         if arguments.check_links:

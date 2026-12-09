@@ -1,0 +1,122 @@
+"""Les secrets passent par le tube, pas par l'environnement de l'enfant."""
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import sys
+
+from secdailybrief import __main__ as point_entree
+from secdailybrief import logging_setup, runner
+
+CONFIG = {
+    "email_user": "bot@example.com",
+    "recipient_email": "dest@example.com",
+    "timezone": "Europe/Brussels",
+    "window_hours": 27,
+    "alerte_slack": True,
+}
+
+
+@contextlib.contextmanager
+def _libre(nom=None):
+    yield True
+
+
+def test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement(tmp_path, monkeypatch):
+    faux = tmp_path / "moteur_tube.py"
+    faux.write_text(
+        "import json, os, sys\n"
+        "donnees = json.loads(sys.stdin.buffer.read().decode('utf-8'))\n"
+        "assert donnees['EMAIL_PASSWORD'] == 'SENTINELLE-MOTDEPASSE'\n"
+        "assert 'WEBHOOKS' in donnees\n"
+        "assert 'EMAIL_PASSWORD' not in os.environ\n"
+        "print('INFO tube ok')\n",
+        encoding="utf-8")
+    monkeypatch.setattr(runner, "commande_moteur",
+                        lambda mode="run": [sys.executable, str(faux)])
+    monkeypatch.setattr(runner, "reseau_disponible", lambda *a, **k: True)
+    monkeypatch.setattr(runner.lock, "instance_unique", _libre)
+    journal = logging_setup.journaliser(tmp_path / "journal.log")
+
+    resultat = runner.executer(
+        CONFIG, "SENTINELLE-MOTDEPASSE", journal, dossier=tmp_path,
+        jetons={"slack_webhook": "https://hooks.slack.com/services/SENTINELLE-JETON"})
+
+    assert resultat.statut == "ok"
+    contenu = (tmp_path / "journal.log").read_text(encoding="utf-8")
+    assert "tube ok" in contenu
+    assert "SENTINELLE-MOTDEPASSE" not in contenu
+    assert "SENTINELLE-JETON" not in contenu
+
+
+def test_le_point_d_entree_lit_le_stdin(monkeypatch):
+    class Faux:
+        def __init__(self, donnees):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    monkeypatch.setattr(sys, "stdin", Faux(b'{"NVD_API_KEY":"cle-tube"}'))
+    monkeypatch.delenv("NVD_API_KEY", raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert os.environ["NVD_API_KEY"] == "cle-tube"
+    os.environ.pop("NVD_API_KEY", None)
+
+
+def test_le_point_d_entree_ignore_un_terminal(monkeypatch):
+    class Terminal:
+        buffer = io.BytesIO(b'{"NVD_API_KEY":"cle-tube"}')
+
+        def isatty(self):
+            return True
+
+    monkeypatch.setattr(sys, "stdin", Terminal())
+    monkeypatch.delenv("NVD_API_KEY", raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert "NVD_API_KEY" not in os.environ
+
+
+def test_le_point_d_entree_n_accepte_que_les_cinq_cles(monkeypatch):
+    """Un tube non fiable ne doit pas pouvoir deplacer CONFIG_FILE ni l'ancre TLS."""
+
+    class Faux:
+        def __init__(self, donnees):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    monkeypatch.setattr(sys, "stdin", Faux(
+        b'{"CONFIG_FILE":"/tmp/evil.json","SSL_CERT_FILE":"/tmp/evil.pem",'
+        b'"NVD_API_KEY":"cle-tube"}'))
+    for nom in ("CONFIG_FILE", "SSL_CERT_FILE", "NVD_API_KEY"):
+        monkeypatch.delenv(nom, raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert os.environ["NVD_API_KEY"] == "cle-tube"
+    assert "CONFIG_FILE" not in os.environ
+    assert "SSL_CERT_FILE" not in os.environ
+    os.environ.pop("NVD_API_KEY", None)
+
+
+def test_le_point_d_entree_ignore_un_json_invalide(monkeypatch):
+    class Faux:
+        def __init__(self, donnees):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    monkeypatch.setattr(sys, "stdin", Faux(b"pas du json"))
+    monkeypatch.delenv("NVD_API_KEY", raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert "NVD_API_KEY" not in os.environ
