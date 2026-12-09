@@ -62,6 +62,11 @@ def module(dossier_donnees: Path | None = None):
     global _module
     if _module is not None:
         return _module
+    # Dans un binaire fige, le PYZ embarque une copie compilee du moteur : un `import veille`
+    # prealable executerait des octets que l'empreinte ne couvre pas. Ce chemin ne doit pas
+    # exister ; s'il apparait, mieux vaut refuser que verifier pour rien.
+    if getattr(sys, "frozen", False) and sys.modules.get("veille") is not None:
+        raise RuntimeError("module veille deja importe hors du chargeur verifie")
     fichier = dossier() / "veille.py"
     if not fichier.is_file():
         raise RuntimeError("veille.py introuvable")
@@ -76,11 +81,17 @@ def module(dossier_donnees: Path | None = None):
         os.environ["CONFIG_FILE"] = str(configuration.chemin_perimetre(dossier_donnees))
     moteur = types.ModuleType("veille")
     moteur.__file__ = str(fichier)
+    precedent = sys.modules.get("veille")
     sys.modules["veille"] = moteur
     try:
         exec(compile(source, str(fichier), "exec"), moteur.__dict__)
     except BaseException:
-        sys.modules.pop("veille", None)
+        # Restaurer ce qui etait la, pas retirer a l'aveugle : le module precedent peut
+        # appartenir a un test ou a un autre chargeur.
+        if precedent is None:
+            sys.modules.pop("veille", None)
+        else:
+            sys.modules["veille"] = precedent
         raise
     _module = moteur
     return _module

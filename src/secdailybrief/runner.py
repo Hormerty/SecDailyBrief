@@ -277,10 +277,32 @@ def commande_tache(mode: str = "run") -> list[str]:
 _TRACEBACK = "Traceback (most recent call last):"
 
 
-def _drainer(flux, lignes: deque[str], journal: logging.Logger) -> None:
+def _secrets_a_masquer(config: dict, mot_de_passe: str,
+                       jetons: dict[str, str] | None) -> tuple[str, ...]:
+    """Les valeurs qui ne doivent jamais réapparaître dans une ligne journalisée."""
+    valeurs = [mot_de_passe, *list((jetons or {}).values())]
+    valeurs.extend(config.get(cle) for cle in ("nvd_api_key", "ransomware_api_key", "github_token"))
+    return tuple(sorted({v for v in valeurs if isinstance(v, str) and len(v) >= 8}))
+
+
+def _masquer(ligne: str, secrets: tuple[str, ...]) -> str:
+    """Retire les secrets connus d'une ligne du moteur avant de la journaliser.
+
+    Le parent connait le mot de passe et les jetons qu'il a passes a l'enfant ; une erreur
+    du moteur peut les contenir (une URL de webhook apparait dans un message de requests).
+    Les valeurs courtes sont laissees telles quelles : masquer `abc` mutilerait le texte.
+    """
+    for secret in secrets:
+        if len(secret) >= 8:
+            ligne = ligne.replace(secret, "***")
+    return ligne
+
+
+def _drainer(flux, lignes: deque[str], journal: logging.Logger,
+             secrets: tuple[str, ...] = ()) -> None:
     """Lit la sortie du moteur ligne à ligne, la journalise et garde la fin pour le résultat."""
     for brut in flux:
-        ligne = _decoder(brut).rstrip("\r\n")
+        ligne = _masquer(_decoder(brut).rstrip("\r\n"), secrets)
         if not ligne:
             continue
         lignes.append(ligne)
@@ -356,6 +378,7 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                 return Resultat("moteur")
 
             env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode)
+            secrets = _secrets_a_masquer(config, mot_de_passe, jetons)
             debut = time.monotonic()
             processus = subprocess.Popen(
                 commande_moteur(mode), cwd=str(dossier), env=env,
@@ -367,7 +390,8 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
             # La lecture et l'attente sont séparées : lire la sortie dans le fil courant rendrait
             # tout délai maximal inopérant, un moteur muet bloquant la lecture pour toujours.
             lecteur = threading.Thread(target=_drainer,
-                                       args=(processus.stdout, lignes, journal), daemon=True)
+                                       args=(processus.stdout, lignes, journal, secrets),
+                                       daemon=True)
             lecteur.start()
             try:
                 code = processus.wait(timeout=DELAI_MAX)

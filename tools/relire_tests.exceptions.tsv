@@ -24,3 +24,4 @@ test_schedule.py	<StartWhenAvailable>false</StartWhenAvailable>	contrat du XML :
 test_schedule.py	<StartWhenAvailable>true</StartWhenAvailable>	contrat du XML : le rattrapage manqué compte
 test_schedule.py	OnBootSec=5min	contrat de l'unité systemd : le délai de démarrage compte
 test_updates.py	v1.2.0	valeur d'entrée du test de numérotation, pas une sortie du code
+test_engine_loader.py	sha256	cle du verrou engine.json, contrat de format

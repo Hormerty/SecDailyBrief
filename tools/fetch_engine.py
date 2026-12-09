@@ -64,26 +64,42 @@ def verifier() -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parseur = argparse.ArgumentParser(description=__doc__)
     groupe = parseur.add_mutually_exclusive_group(required=True)
-    groupe.add_argument("--sha", help="commit du depot a epingler")
+    groupe.add_argument("--sha", help="commit complet (40 caracteres) du depot a epingler")
     groupe.add_argument("--verify", action="store_true", help="verifier le fichier present")
-    arguments = parseur.parse_args()
+    parseur.add_argument("--expect",
+                         help="empreinte sha256 attendue, issue de la revue independante")
+    arguments = parseur.parse_args(argv)
 
     if arguments.verify:
+        if arguments.expect:
+            parseur.error("--expect s'utilise avec --sha, pas avec --verify")
         return verifier()
 
-    # `--sha main` epinglait du code mouvant : le verrou enregistrait « main » et l'empreinte
-    # de ce qui venait d'etre telecharge, donc ne verrouillait rien de reproductible.
-    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", arguments.sha or ""):
-        print(f"Commit attendu (7 a 40 caracteres hexadecimaux), recu : {arguments.sha!r}",
-              file=sys.stderr)
+    # Un SHA abrege est ambigu a la resolution, et le verrou enregistrait « main » ou sept
+    # caracteres : le commit epingle doit etre complet pour etre reproductible.
+    sha = (arguments.sha or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        print(f"SHA de commit complet attendu (40 caracteres hexadecimaux), recu : "
+              f"{arguments.sha!r}", file=sys.stderr)
         return 2
 
-    donnees = telecharger(arguments.sha)
-    enregistrer(arguments.sha, donnees)
-    print(f"OK: {len(donnees)} octets recuperes au commit {arguments.sha} "
+    donnees = telecharger(sha)
+    if arguments.expect is not None:
+        attendu = arguments.expect.strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", attendu):
+            print("--expect attend une empreinte sha256 de 64 caracteres hexadecimaux "
+                  "(la chaine vide ne vaut pas absence de controle)", file=sys.stderr)
+            return 2
+        reelle = empreinte(donnees)
+        if reelle != attendu:
+            print(f"Empreinte inattendue pour {sha} :\n  revue : {attendu}\n  recue : {reelle}",
+                  file=sys.stderr)
+            return 1
+    enregistrer(sha, donnees)
+    print(f"OK: {len(donnees)} octets recuperes au commit {sha} "
           f"-> {FICHIER.relative_to(RACINE)}")
     return 0
 
