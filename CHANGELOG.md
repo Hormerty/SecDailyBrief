@@ -4,6 +4,38 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.26, 9 December 2026
+
+### Changed
+
+- **The engine never sends an API key to a redirect target.** NVD's `apiKey` (two call sites)
+  and Ransomware.live's `X-Api-Key` set `allow_redirects=False` whenever a key is present;
+  `requests` strips `Authorization` on a host change, but not custom headers. A 3xx is closed,
+  logged, then handled: anonymous fallback for Ransomware.live, source error for the NVD
+  vendors, give-up for `fetch_cvss`. The 403 body is now read **before** `close()`.
+- **Two more collection reads are bounded**: `discover_feed`'s home page and
+  `fetch_mirage_stats`'s CSV go through the streamed, capped reader. The `fetch_cvss` 403 body
+  is still read whole before being truncated; it is capped in 1.8.27, with the other engine
+  leftovers.
+- **The loader refuses a pre-imported `veille` in the frozen binary.** The PYZ embeds a compiled
+  copy that the pin does not cover; if it is already in `sys.modules`, `module()` raises instead
+  of verifying a file it will not execute. A failed load restores the previous module.
+- **`fetch_engine.py` requires a full 40-character SHA** and accepts `--expect <sha256>`: the
+  lock is written against a hash from the review, not against whatever the download returned.
+- **Release provenance.** The four archives and `SHA256SUMS` are attested with
+  `actions/attest-build-provenance`; every checkout uses `${{ github.sha }}`, and the review and
+  publish jobs assert that the tag, `HEAD` and `GITHUB_SHA` name the same commit.
+- **Secrets are masked in the parent's log.** The runner replaces the known password, webhook
+  URLs and API keys with `***` before journalising a line of the engine.
+- `pip` is pinned in the workflows and `pyinstaller==6.22.3` in the dev extra.
+- The 1.8.25 note said `audit_sortie` "refuses to compare"; it flags the unpinned neighbouring
+  checkout and keeps going.
+
+### Fixed
+
+- **XXE and redirects have regression tests**: an external entity is not resolved and opens no
+  connection; a 302 carrying a key produces no second request.
+
 ## 1.8.25, 9 December 2026
 
 ### Changed
@@ -14,8 +46,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   mode included.
 - **The output audit tells "unknown" from "nothing".** `audit_sortie` raises when the statistics
   base is missing or unreadable, counts every repeated error and every dead source instead of
-  the first ten or twelve, and refuses to compare `SOURCES.md` with a neighbouring engine
-  checkout whose HEAD is not the pinned commit.
+  the first ten or twelve, and flags a neighbouring engine checkout whose HEAD is not the
+  pinned commit.
 - **The workflows stop persisting checkout credentials**, and `build.ps1` carries a UTF-8 BOM so
   Windows PowerShell 5.1 reads its accented comments correctly.
 

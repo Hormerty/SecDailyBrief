@@ -168,8 +168,9 @@ Three workflows live in `.github/workflows/`:
 - **`tests.yml`** runs the suite on every push and pull request, on Windows and Linux, after
   checking the engine checksum.
 - **`release.yml`** runs on a `v*` tag: it rebuilds the four archives on two runners (Windows and
-  Ubuntu 22.04), refuses to continue when the tag and the package version disagree, and attaches
-  them to the release with a `SHA256SUMS` file.
+  Ubuntu 22.04), refuses to continue when the tag and the package version disagree, attaches
+  them to the release with a `SHA256SUMS` file, and attests their build provenance (Sigstore).
+  Every job checks out the exact `GITHUB_SHA`, and a tag that moved is refused.
 - **`codeql.yml`** runs GitHub's static analysis on every push to `main`, every pull request,
   and once a week; its `analyser` check is required before a merge.
 

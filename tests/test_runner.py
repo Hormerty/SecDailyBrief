@@ -657,3 +657,26 @@ def test_un_run_refuse_est_inscrit_dans_l_historique(monkeypatch):
 
     assert resultat.statut == "deja_en_cours"
     assert historique.charger()[-1]["statut"] == "deja_en_cours"
+
+
+def test_les_secrets_ne_sont_pas_journalises(tmp_path, monkeypatch):
+    """Une ligne du moteur qui porte le mot de passe ou un webhook ne doit pas finir au journal."""
+    faux = tmp_path / "faux_moteur.py"
+    faux.write_text(
+        "print('ERROR webhook https://hooks.slack.com/services/SENTINELLE-JETON')\n"
+        "print('WARNING mot de passe SENTINELLE-MOTDEPASSE')\n",
+        encoding="utf-8")
+    monkeypatch.setattr(runner, "commande_moteur",
+                        lambda mode="run": [sys.executable, str(faux)])
+    monkeypatch.setattr(runner, "reseau_disponible", lambda *a, **k: True)
+    journal = logging_setup.journaliser(tmp_path / "journal.log")
+
+    resultat = runner.executer(
+        CONFIG, "SENTINELLE-MOTDEPASSE", journal, dossier=tmp_path,
+        jetons={"slack_webhook": "https://hooks.slack.com/services/SENTINELLE-JETON"})
+
+    contenu = (tmp_path / "journal.log").read_text(encoding="utf-8")
+    assert "SENTINELLE-MOTDEPASSE" not in contenu
+    assert "SENTINELLE-JETON" not in contenu
+    assert "***" in contenu
+    assert all("SENTINELLE" not in ligne for ligne in resultat.lignes)

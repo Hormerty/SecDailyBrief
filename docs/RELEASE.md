@@ -329,7 +329,10 @@ git push origin vX.Y.Z
 ```
 
 Then watch the run — `revue`, `windows`, `linux`, `publier` — and verify the four archives as
-usual. A version is published once. If a tag is moved after publication, the release turns into a
+usual. Verify the build provenance of each asset as well:
+`gh attestation verify SecDailyBrief-<version>-win64.zip --repo Hormerty/SecDailyBrief`
+(and the other three, plus `SHA256SUMS`). `SHA256SUMS` catches corruption; the attestation
+binds the bytes to this workflow and this commit. A version is published once. If a tag is moved after publication, the release turns into a
 draft; do not republish that number: bump with `tools/bump_version.py patch`, tag the next
 number, and delete the stale draft (bouton *Delete release* dans l'interface GitHub, ou `DELETE /repos/Hormerty/SecDailyBrief/releases/<id>` avec le jeton). The release job refuses
 a version that is already published; it only completes a draft.
