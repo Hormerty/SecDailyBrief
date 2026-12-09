@@ -4,6 +4,27 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.29, 9 December 2026
+
+### Changed
+
+- **Three tests close the 1.8.28 review.** The `--windowed` fallback is now committed: with
+  `sys.stdin = None`, the entry point reads the descriptor 0, and a terminal descriptor is not
+  read. A payload above the 64 KiB cap is proven to be dropped whole rather than half applied.
+  The webhook refusal test now identifies the dialog it answers and compares `perimetre.json`
+  as well as `config.json` and the secret store.
+- **The engine is re-pinned** to `8e3ab36` (276 027 bytes, `sha256 30f6d5f6…22cc`), and a
+  compatibility test reads the vendored copy, so the fix is proven in the bytes the archives
+  embed, not only in the engine repository.
+
+### Fixed
+
+- **Safeonweb publishes again.** `/fr/rss.xml` still answers 200 but has been frozen since
+  26 August 2025, six dead entries in two languages; `/fr/rss` carries the live articles, ten
+  at the last check, the most recent dated 8 December 2026. `audit_sortie` reported the source
+  at 470 days without a new article. The source follows the live path, `SOURCES.md` follows,
+  and a test pins both.
+
 ## 1.8.28, 9 December 2026
 
 ### Changed
