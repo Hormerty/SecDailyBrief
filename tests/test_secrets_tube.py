@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import sys
 
@@ -130,8 +131,12 @@ def test_le_binaire_fenetre_lit_le_descripteur_zero_quand_stdin_est_none(monkeyp
     """
     monkeypatch.setattr(sys, "stdin", None)
     monkeypatch.setattr(os, "isatty", lambda fd: False)
-    monkeypatch.setattr(os, "fdopen", lambda fd, mode="rb", closefd=True: io.BytesIO(
-        b'{"NVD_API_KEY":"cle-fd0"}'))
+
+    def ouvrir(fd, mode="rb", closefd=True):
+        assert (fd, mode, closefd) == (0, "rb", False), "le tube est le descripteur 0, non ferme"
+        return io.BytesIO(b'{"NVD_API_KEY":"cle-fd0"}')
+
+    monkeypatch.setattr(os, "fdopen", ouvrir)
     monkeypatch.delenv("NVD_API_KEY", raising=False)
 
     point_entree._recevoir_secrets()
@@ -176,3 +181,32 @@ def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
     point_entree._recevoir_secrets()
 
     assert "EMAIL_PASSWORD" not in os.environ
+
+
+def test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond(monkeypatch):
+    """Le parent envoie cinq cles, quelques centaines d'octets : le cas courant, pas la bombe.
+
+    Les noms viennent de la liste du point d'entree : les recopier figerait aussi leur ordre,
+    et le cliquet de `relire_tests.py` compte les valeurs recopiees.
+    """
+    noms = point_entree._CLES_SECRETES
+    charge = json.dumps({nom: f"valeur-{rang}" for rang, nom in enumerate(noms)}).encode("utf-8")
+    assert len(noms) == 5 and len(charge) < 4096
+
+    class Faux:
+        def __init__(self, donnees):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    monkeypatch.setattr(sys, "stdin", Faux(charge))
+    for nom in noms:
+        monkeypatch.delenv(nom, raising=False)
+
+    point_entree._recevoir_secrets()
+
+    for rang, nom in enumerate(noms):
+        assert os.environ[nom] == f"valeur-{rang}"
+    for nom in noms:
+        os.environ.pop(nom, None)
