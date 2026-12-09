@@ -1,4 +1,4 @@
-SecDailyBrief 1.8.22
+SecDailyBrief 1.8.23
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your

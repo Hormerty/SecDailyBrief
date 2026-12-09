@@ -4,6 +4,17 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.23, 9 December 2026
+
+### Added
+
+- **Two vendor research feeds.** IBM Security (the Threat Intelligence stream of
+  `security.com`, X-Force research) and ASEC (AhnLab, Korean malware and ransomware analysis)
+  join the list: two publishers whose original research was missing while Unit 42, Talos,
+  Securelist, Mandiant, Group-IB and Recorded Future were already there. The count reads
+  **131 = 122 + 9**. The IBM entry is the `/221` sub-feed declared by the Threat Intelligence
+  page, not the whole blog.
+
 ## 1.8.22, 9 December 2026
 
 ### Changed
