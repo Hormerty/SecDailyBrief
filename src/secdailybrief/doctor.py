@@ -34,30 +34,23 @@ class Verification:
 
 def verifier_moteur() -> Verification:
     """Le fichier épinglé est-il celui que le verrou décrit ?"""
-    dossier = engine.dossier()
-    fichier = dossier / "veille.py"
-    verrou = dossier / "engine.json"
-    if not fichier.exists() or not verrou.exists():
-        return Verification("Moteur", ECHEC, "veille.py ou engine.json absent")
     try:
-        attendu = json.loads(verrou.read_text(encoding="utf-8"))
+        attendu = engine.verrou()
+    except RuntimeError as exc:
+        return Verification("Moteur", ECHEC, str(exc))
+    fichier = engine.dossier() / "veille.py"
+    if not fichier.is_file():
+        return Verification("Moteur", ECHEC, "veille.py absent")
+    try:
         reel = hashlib.sha256(fichier.read_bytes()).hexdigest()
-    except (OSError, json.JSONDecodeError) as exc:
-        return Verification("Moteur", ECHEC, f"verrou illisible : {exc}")
-    # Un engine.json en liste (ou un objet sans les trois cles) levait AttributeError ou
-    # KeyError hors du try : le diagnostic entier disparaissait pour un fichier abime.
-    if not isinstance(attendu, dict):
-        return Verification("Moteur", ECHEC,
-                            f"verrou engine.json : objet attendu, {type(attendu).__name__} trouve")
-    manquants = [cle for cle in ("sha256", "commit", "octets") if cle not in attendu]
-    if manquants:
-        return Verification("Moteur", ECHEC,
-                            f"verrou engine.json : {', '.join(manquants)} manquant(s)")
+    except OSError as exc:
+        return Verification("Moteur", ECHEC, f"veille.py illisible : {exc}")
     if reel != attendu["sha256"]:
         return Verification("Moteur", ECHEC,
                             f"empreinte differente du verrou ({attendu.get('commit', '?')})")
     return Verification("Moteur", OK,
-                        f"commit {attendu['commit']}, {attendu['octets']} octets, empreinte verifiee")
+                        f"commit {attendu['commit']}, {attendu['octets']} octets, "
+                        "empreinte verifiee")
 
 
 def verifier_import_moteur() -> Verification:
@@ -215,7 +208,9 @@ def verifier_secret(jetons: dict, systeme: str | None = None,
     # avertissement : la protection par les droits n'est alors pas démontrée.
     if mode is None or mode & 0o077:
         return Verification("Mot de passe", AVERTISSEMENT, detail)
-    return Verification("Mot de passe", OK, detail)
+    # Un fichier en clair, même en 0600, n'est pas chiffré : le diagnostic le dit et le
+    # classe en avertissement, pas en succès.
+    return Verification("Mot de passe", AVERTISSEMENT, detail)
 
 
 def verifier_fuseau(reglages: dict) -> Verification:
@@ -315,9 +310,14 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
             secret_erreur = exc
             jetons = {}
     mot_de_passe = jetons.get("smtp_password", "")
+    moteur = verifier_moteur()
+    # Ne jamais importer un moteur dont l'empreinte a échoué : l'import exécute du code.
+    import_moteur = (verifier_import_moteur() if moteur.statut == OK
+                     else Verification("Moteur importable", ECHEC,
+                                       "import refusé : intégrité non vérifiée"))
     return [
-        verifier_moteur(),
-        verifier_import_moteur(),
+        moteur,
+        import_moteur,
         verifier_certificats(),
         verifier_dossier(dossier),
         verifier_configuration(reglages),

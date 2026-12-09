@@ -120,3 +120,34 @@ def test_les_anciens_crans_sont_refuses(cran, tmp_path, monkeypatch):
 
     assert "dernier chiffre" in str(sortie.value)
     assert module.version_actuelle() == "1.7.8"      # rien n'a ete ecrit
+
+
+def test_un_motif_en_double_refuse_la_montee(tmp_path):
+    """Deux versions dans un fichier : en remplacer une seule laisserait l'autre."""
+    module = _charger_bump_version()
+    init = _arbre_temporaire(module, tmp_path)
+    module.PYPROJECT.write_text(
+        'version = "1.7.8"\nversion = "7.7.7"\n', encoding="utf-8")
+
+    with pytest.raises(SystemExit) as sortie:
+        module.appliquer("1.7.9")
+
+    assert "correspondance" in str(sortie.value)
+    assert "1.7.8" in init.read_text(encoding="utf-8")
+
+
+def test_check_signale_un_ecart_sans_rien_ecrire(tmp_path, monkeypatch):
+    module = _charger_bump_version()
+    _arbre_temporaire(module, tmp_path)
+    avant = module.PYPROJECT.read_text(encoding="utf-8")
+
+    assert module.verifier() == []
+    module.README_LINUX.write_text("SecDailyBrief 1.7.7\n===================\n",
+                                   encoding="utf-8")
+    soucis = module.verifier()
+
+    assert soucis and "README-linux.txt" in soucis[0]
+    assert module.PYPROJECT.read_text(encoding="utf-8") == avant
+
+    monkeypatch.setattr(sys, "argv", ["bump_version.py", "--check"])
+    assert module.main() == 1

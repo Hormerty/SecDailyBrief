@@ -53,8 +53,12 @@ def _remplacer(chemin: Path, motif: str, remplacement: str, texte: str) -> str:
     # re.MULTILINE : sans lui, un motif ancré par ^ ne trouve que le début du fichier, et
     # « ^version = … » manquait la ligne au milieu de pyproject.toml.
     nouveau, compte = re.subn(motif, remplacement, texte, flags=re.MULTILINE)
-    if compte == 0:
-        raise SystemExit(f"motif introuvable dans {chemin.relative_to(RACINE)} : {motif}")
+    if compte != 1:
+        # Deux correspondances signifient deux versions dans un fichier : en remplacer une
+        # seule laisserait l'autre en place, et le build partirait avec deux vérités.
+        raise SystemExit(
+            f"{chemin.relative_to(RACINE)} : une correspondance attendue pour {motif!r}, "
+            f"{compte} trouvée(s)")
     return nouveau
 
 
@@ -103,12 +107,59 @@ def appliquer(nouvelle: str, essai: bool = False) -> list[str]:
     return modifs
 
 
+def verifier() -> list[str]:
+    """Écarts entre les cinq emplacements de version, sans rien écrire.
+
+    Les deux builds ne comparaient qu'une partie des emplacements — Linux le paquet et
+    pyproject, Windows trois champs — et un README pouvait annoncer une autre version que
+    le paquet. Ce contrôle lit les cinq et ne pardonne aucun écart.
+    """
+    attendue = version_actuelle()
+    soucis: list[str] = []
+    trouve = re.findall(r'^version = "([^"]+)"',
+                        PYPROJECT.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    if trouve != [attendue]:
+        soucis.append(f"pyproject.toml : {trouve} au lieu de ['{attendue}']")
+    ressources = VERSION_TXT.read_text(encoding="utf-8")
+    tuple_attendue = ", ".join(attendue.split(".")) + ", 0"
+    for etiquette, motif, attendu in (
+            ("filevers", r"filevers=\(([^)]+)\)", tuple_attendue),
+            ("prodvers", r"prodvers=\(([^)]+)\)", tuple_attendue),
+            ("FileVersion", r"StringStruct\('FileVersion', '([^']+)'\)", attendue + ".0"),
+            ("ProductVersion", r"StringStruct\('ProductVersion', '([^']+)'\)", attendue + ".0")):
+        trouve = re.findall(motif, ressources)
+        if len(trouve) != 1:
+            soucis.append(f"build/version.txt : {etiquette} trouvé {len(trouve)} fois")
+        elif trouve[0].replace(" ", "") != attendu.replace(" ", ""):
+            soucis.append(
+                f"build/version.txt : {etiquette} = {trouve[0]!r} au lieu de {attendu!r}")
+    titre = f"SecDailyBrief {attendue}"
+    for modele in (README_TXT, README_LINUX):
+        lignes = modele.read_text(encoding="utf-8").splitlines()
+        if len(lignes) < 2 or lignes[0] != titre or lignes[1] != "=" * len(titre):
+            soucis.append(
+                f"{modele.relative_to(RACINE)} : titre {lignes[0] if lignes else '?'!r}")
+    return soucis
+
+
 def main() -> int:
     analyseur = argparse.ArgumentParser(description="Monte la version du projet.")
-    analyseur.add_argument("cran", choices=("patch", "minor", "major"),
+    analyseur.add_argument("cran", nargs="?", choices=("patch", "minor", "major"),
                            help="seul « patch » est accepte : le dernier chiffre seul monte")
     analyseur.add_argument("--dry-run", action="store_true", help="afficher sans écrire")
+    analyseur.add_argument("--check", action="store_true",
+                           help="verifier les cinq emplacements, sans ecrire")
     arguments = analyseur.parse_args()
+
+    if arguments.check:
+        soucis = verifier()
+        for souci in soucis:
+            print(f"  - {souci}")
+        if soucis:
+            print(f"{len(soucis)} ecart(s) de version")
+            return 1
+        print(f"versions coherentes : {version_actuelle()} aux cinq emplacements")
+        return 0
 
     # Refus explicite plutot qu'une erreur d'argparse : un appel a « minor » doit apprendre la
     # regle, pas seulement echouer. C'est celle du proprietaire du depot, fixee le

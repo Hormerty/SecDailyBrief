@@ -138,6 +138,16 @@ def test_la_commande_du_moteur_ne_contient_aucun_secret():
     assert commande[-1] != "--preview"
 
 
+def test_la_commande_du_moteur_passe_par_le_point_d_entree(monkeypatch):
+    """En développement, l'enfant exécutait vendor/veille.py tel quel, sans contrôle."""
+    monkeypatch.setattr(runner.sys, "frozen", False, raising=False)
+
+    commande = runner.commande_moteur("run")
+
+    assert commande[1:4] == ["-m", "secdailybrief", "--moteur"]
+    assert not any(argument.endswith("veille.py") for argument in commande)
+
+
 def test_mode_apercu_transmet_l_option():
     assert "--preview" in runner.commande_moteur("preview")
 

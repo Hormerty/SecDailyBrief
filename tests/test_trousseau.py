@@ -152,3 +152,32 @@ def test_un_clear_qui_ne_repond_pas_est_signale(monkeypatch):
     with pytest.raises(OSError) as leve:
         linux.oublier_secret()
     assert "injoignable" in str(leve.value)
+
+def test_le_secret_est_chiffre_dans_le_verrou(tmp_path, monkeypatch):
+    """`proteger` peut écrire dans le trousseau : il doit être dans le verrou fichier.
+
+    Avant, deux écrivains pouvaient entrelacer le trousseau et le marqueur, et un échec
+    après `store` laissait le trousseau changé alors que le fichier ne l'était pas.
+    """
+    import contextlib
+
+    from secdailybrief import secrets
+
+    ordre = []
+
+    @contextlib.contextmanager
+    def verrou(chemin):
+        ordre.append("verrou")
+        yield
+        ordre.append("fin")
+
+    def chiffrer(texte):
+        ordre.append("proteger")
+        return b"secret-service"
+
+    monkeypatch.setattr(secrets.plateforme, "verrou_fichier", verrou)
+    monkeypatch.setattr(secrets.plateforme, "chiffrer", chiffrer)
+
+    secrets.enregistrer(tmp_path / "secret.dpapi", "motdepasse")
+
+    assert ordre == ["verrou", "proteger", "fin"]

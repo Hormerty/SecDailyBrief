@@ -34,9 +34,12 @@ def enregistrer(chemin: Path, mot_de_passe: str) -> None:
     `stockage.ecrire_atomique` ; le verrou reste ici parce qu'il couvre aussi les lectures.
     """
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    donnees = base64.b64encode(proteger(mot_de_passe))
     verrou = chemin.with_name(chemin.name + ".lock")
     with plateforme.verrou_fichier(verrou):
+        # `proteger` peut écrire dans le trousseau : il doit être dans le verrou, sinon deux
+        # écrivains entrelacent le trousseau et le marqueur, et un échec après `store` laisse
+        # le trousseau changé alors que le fichier ne l'est pas.
+        donnees = base64.b64encode(proteger(mot_de_passe))
         stockage.ecrire_atomique(chemin, donnees)
 
 
