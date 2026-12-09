@@ -120,3 +120,59 @@ def test_le_point_d_entree_ignore_un_json_invalide(monkeypatch):
     point_entree._recevoir_secrets()
 
     assert "NVD_API_KEY" not in os.environ
+
+
+def test_le_binaire_fenetre_lit_le_descripteur_zero_quand_stdin_est_none(monkeypatch):
+    """`--windowed` : `sys.stdin` vaut None alors que le descripteur 0 porte le tube.
+
+    La branche existait sans test : la revue de 1.8.28 ne l'avait vue qu'a la main. Un binaire
+    fenetre n'a pas de `sys.stdin`, mais le parent a bien ecrit le JSON sur le tube.
+    """
+    monkeypatch.setattr(sys, "stdin", None)
+    monkeypatch.setattr(os, "isatty", lambda fd: False)
+    monkeypatch.setattr(os, "fdopen", lambda fd, mode="rb", closefd=True: io.BytesIO(
+        b'{"NVD_API_KEY":"cle-fd0"}'))
+    monkeypatch.delenv("NVD_API_KEY", raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert os.environ["NVD_API_KEY"] == "cle-fd0"
+    os.environ.pop("NVD_API_KEY", None)
+
+
+def test_un_descripteur_zero_terminal_n_est_pas_lu(monkeypatch):
+    """Sans tube, lire le descripteur 0 bloquerait : c'est `isatty(0)` qui ferme la porte."""
+    monkeypatch.setattr(sys, "stdin", None)
+    monkeypatch.setattr(os, "isatty", lambda fd: True)
+
+    def jamais(*arguments, **options):
+        raise AssertionError("un descripteur terminal ne doit pas etre ouvert")
+
+    monkeypatch.setattr(os, "fdopen", jamais)
+
+    point_entree._recevoir_secrets()
+
+
+def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
+    """Le plafond coupe le JSON au-dela de 64 Kio : tronque, il est invalide, rien n'est pose.
+
+    Les cinq secrets tiennent largement dessous ; le tube n'est pas un canal general. Perdre le
+    lot est voulu : appliquer la moitie laisserait `EMAIL_PASSWORD` absent avec un `WEBHOOKS`
+    pose, sans que rien ne le signale.
+    """
+    charge = (b'{"EMAIL_PASSWORD":"mot-de-passe","WEBHOOKS":"'
+              + b"x" * (64 * 1024) + b'"}')
+
+    class Faux:
+        def __init__(self, donnees):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    monkeypatch.setattr(sys, "stdin", Faux(charge))
+    monkeypatch.delenv("EMAIL_PASSWORD", raising=False)
+
+    point_entree._recevoir_secrets()
+
+    assert "EMAIL_PASSWORD" not in os.environ

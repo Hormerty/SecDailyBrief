@@ -350,6 +350,8 @@ def test_un_webhook_http_refuse_n_ecrit_rien(application, monkeypatch):
     avant = secrets.charger_jetons(paths.chemin_secret())
     chemin_config = application.dossier / "config.json"
     avant_config = chemin_config.read_bytes() if chemin_config.exists() else None
+    chemin_perimetre = config.chemin_perimetre(application.dossier)
+    avant_perimetre = chemin_perimetre.read_bytes() if chemin_perimetre.exists() else None
 
     application.page_courriel()
     application.var_expediteur.set("bot@example.com")
@@ -367,9 +369,13 @@ def test_un_webhook_http_refuse_n_ecrit_rien(application, monkeypatch):
     application._terminer()
 
     assert appels, "la confirmation http doit avoir ete posee"
+    assert any(appel[1] == application._texte("canaux.http") for appel in appels), \
+        "c'est l'avertissement http qui a ete pose, pas une autre question"
     assert secrets.charger_jetons(paths.chemin_secret()) == avant
     apres_config = chemin_config.read_bytes() if chemin_config.exists() else None
     assert apres_config == avant_config
+    apres_perimetre = chemin_perimetre.read_bytes() if chemin_perimetre.exists() else None
+    assert apres_perimetre == avant_perimetre
 
 
 def test_le_panneau_refuse_une_configuration_invalide_avant_de_lancer(application, monkeypatch):
