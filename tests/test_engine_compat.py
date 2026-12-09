@@ -124,7 +124,8 @@ def test_un_moteur_modifie_est_refuse(tmp_path, monkeypatch):
 
     (tmp_path / "veille.py").write_text("# moteur trafique\n", encoding="utf-8")
     (tmp_path / "engine.json").write_text(
-        json.dumps({"commit": "abc1234", "sha256": hashlib.sha256(b"autre chose").hexdigest()}),
+        json.dumps({"commit": "abc1234", "octets": 17,
+                    "sha256": hashlib.sha256(b"autre chose").hexdigest()}),
         encoding="utf-8")
 
     monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
@@ -139,7 +140,60 @@ def test_un_moteur_sans_verrou_est_refuse(tmp_path, monkeypatch):
     (tmp_path / "veille.py").write_text("# moteur\n", encoding="utf-8")
     monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
 
-    assert engine.verifier() == "veille.py ou engine.json introuvable"
+    assert engine.verifier() == "engine.json introuvable"
+
+
+def test_le_module_est_execute_depuis_les_octets_verifies(tmp_path, monkeypatch):
+    """Une seule lecture sert au hash et à l'exécution : pas de fenêtre entre les deux."""
+    import hashlib
+    import sys
+
+    from secdailybrief import engine
+
+    source = b"VALEUR = 42\n"
+    (tmp_path / "veille.py").write_bytes(source)
+    (tmp_path / "engine.json").write_text(json.dumps({
+        "commit": "abc1234", "octets": len(source),
+        "sha256": hashlib.sha256(source).hexdigest()}), encoding="utf-8")
+    monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+    monkeypatch.setattr(engine, "_module", None)
+    ancien = sys.modules.get("veille")
+    try:
+        moteur = engine.module()
+        assert moteur.VALEUR == 42
+        assert moteur.__file__ == str(tmp_path / "veille.py")
+    finally:
+        if ancien is not None:
+            sys.modules["veille"] = ancien
+        else:
+            sys.modules.pop("veille", None)
+
+
+def test_un_moteur_trafique_n_est_pas_execute(tmp_path, monkeypatch):
+    """Le contrôle et l'exécution portent sur les mêmes octets : un fichier changé est refusé."""
+    import hashlib
+    import sys
+
+    import pytest
+
+    from secdailybrief import engine
+
+    (tmp_path / "veille.py").write_bytes(b"LEVER = True\n")
+    (tmp_path / "engine.json").write_text(json.dumps({
+        "commit": "abc1234", "octets": 13,
+        "sha256": hashlib.sha256(b"autre chose").hexdigest()}), encoding="utf-8")
+    monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+    monkeypatch.setattr(engine, "_module", None)
+    ancien = sys.modules.get("veille")
+    try:
+        with pytest.raises(RuntimeError, match="empreinte"):
+            engine.module()
+        assert "LEVER" not in sys.modules
+    finally:
+        if ancien is not None:
+            sys.modules["veille"] = ancien
+        else:
+            sys.modules.pop("veille", None)
 
 
 def test_une_execution_refuse_un_moteur_non_conforme(tmp_path, monkeypatch):

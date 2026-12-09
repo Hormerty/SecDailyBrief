@@ -4,6 +4,34 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.24, 9 December 2026
+
+### Changed
+
+- **Feeds and JSON responses are bounded before parsing.** `fetch_feed` streams the body and
+  reads it under `TAILLE_MAX_REPONSE`; the six JSON endpoints and the GCP bulletin feed go
+  through the same bound. Before, `response.content` (or `.json()`) held the whole body in
+  memory before `feedparser` saw it — the gap M-5 left when it covered only JSON exports.
+- **A 429 or a 5xx no longer triggers the agent fallback.** Switching user agent multiplied
+  the requests and worsened the quota; those codes now surface as they are, and only a 403
+  keeps its reader-agent fallback.
+- **The five version places are checked before either build**, `_remplacer` refuses a pattern
+  that matches more than once, and the Linux glibc check is recursive and runs before the
+  archive is created — a refused build leaves no non-compliant archive behind.
+
+### Fixed
+
+- **The engine runs from the bytes that were checked.** The launcher verified the checksum and
+  then executed `vendor/veille.py`; `--doctor`, `--moteur` and the stack defaults imported the
+  module directly. Every path now reads the file once, compares its SHA-256 with the lock, and
+  executes exactly those bytes; in development the child goes through `-m secdailybrief
+  --moteur`, which does the same.
+- **The keyring write happens under the file lock.** `proteger()` could store the secret in the
+  keyring before the lock was taken, so two writers interleaved the keyring and the marker, and
+  a failure after the store left the keyring changed.
+- **`--doctor` no longer imports an engine whose checksum failed**, and a plaintext Linux secret
+  is reported as a warning even in 0600.
+
 ## 1.8.23, 9 December 2026
 
 ### Added

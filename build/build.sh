@@ -21,6 +21,10 @@ if [ "$version" != "$version_pyproject" ]; then
     exit 1
 fi
 
+# Les deux builds ne comparaient qu'une partie des cinq emplacements : paquet et pyproject
+# ici, trois champs sous Windows. Ce controle lit les cinq, README d'archive compris.
+"$python" tools/bump_version.py --check
+
 # Un build local depuis main produit une archive au numero deja publie avec du code non publie.
 # On le signale toujours ; la CI, elle, construit sur le tag et passe ce controle.
 tag_exact="$(git describe --tags --exact-match 2>/dev/null || true)"
@@ -84,6 +88,31 @@ if [ ! -f "$sortie/SecDailyBrief/_internal/certifi/cacert.pem" ]; then
     exit 1
 fi
 
+# La version de glibc exigee par le binaire suit celle du systeme qui le construit. Construit
+# sur Ubuntu 26.04 (glibc 2.42), il refusait de demarrer sur Debian 13 (2.41) — rapporte le
+# 26 novembre 2026. Le controle est recursif (les .so vivent aussi dans des sous-dossiers),
+# il echoue si aucune version n'est detectee, et il passe AVANT la creation des archives :
+# un build refuse ne doit pas laisser d'archives non conformes dans build/dist.
+mapfile -d '' elf_files < <(
+  find "$sortie/SecDailyBrief" -type f \
+    \( -name '*.so' -o -name '*.so.*' -o -name 'SecDailyBrief' \) -print0
+)
+glibc_exigee="$(
+  objdump -T "${elf_files[@]}" 2>/dev/null \
+    | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -V -u | tail -1
+)"
+if [ -z "$glibc_exigee" ]; then
+  echo "Impossible de determiner la glibc requise" >&2
+  exit 1
+fi
+if [ -n "$GLIBC_MAX_ACCEPTEE" ] && \
+   [ "$(printf '%s\n%s\n' "$GLIBC_MAX_ACCEPTEE" "${glibc_exigee#GLIBC_}" | sort -V | tail -1)" != "$GLIBC_MAX_ACCEPTEE" ]; then
+  echo "ECHEC : le binaire exige $glibc_exigee, au-dela de $GLIBC_MAX_ACCEPTEE" >&2
+  echo "        Construisez sur une base plus ancienne (ubuntu-22.04)." >&2
+  exit 1
+fi
+echo "compatibilite : conforme (glibc exigee $glibc_exigee, maximum $GLIBC_MAX_ACCEPTEE)"
+
 # La version annoncee dans le README livre doit etre celle du paquet. On l ecrit dans la copie
 # livree, jamais dans build/README-linux.txt : sed -i sur un fichier versionne salissait
 # l arbre de travail apres chaque build, et le commit suivant embarquait la version de la
@@ -122,16 +151,3 @@ tar -C "$sortie" -czf "$archivePortable" SecDailyBrief-portable
 echo "Archive : $archive"
 echo "Archive : $archivePortable"
 echo "Construit : $exe"
-
-# Contrôle de compatibilité : quelle version de glibc le binaire réclame-t-il ?
-glibc_exigee="$(objdump -T "$sortie/SecDailyBrief/_internal/"*.so* "$exe" 2>/dev/null \
-  | grep -o 'GLIBC_[0-9.]*' | sort -V -u | tail -1)"
-echo "glibc exigee : ${glibc_exigee:-inconnue}"
-if [ -n "$GLIBC_MAX_ACCEPTEE" ] && [ -n "$glibc_exigee" ]; then
-  if [ "$(printf '%s\n%s\n' "$GLIBC_MAX_ACCEPTEE" "${glibc_exigee#GLIBC_}" | sort -V | tail -1)" != "$GLIBC_MAX_ACCEPTEE" ]; then
-    echo "ECHEC : le binaire exige $glibc_exigee, au-dela de $GLIBC_MAX_ACCEPTEE" >&2
-    echo "        Construisez sur une base plus ancienne (ubuntu-22.04)." >&2
-    exit 1
-  fi
-  echo "compatibilite : conforme (maximum autorise $GLIBC_MAX_ACCEPTEE)"
-fi

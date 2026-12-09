@@ -236,7 +236,10 @@ def commande_moteur(mode: str = "run") -> list[str]:
         # PyInstaller : pas d'interpréteur séparé, c'est l'exécutable qui se relance.
         base = [sys.executable, "--moteur"]
     else:
-        base = [sys.executable, str(paths.dossier_executable() / "vendor" / "veille.py")]
+        # Passer par le point d'entrée, pas par le fichier : `--moteur` charge les octets
+        # vérifiés (engine.module) au lieu d'exécuter vendor/veille.py tel quel. Un fichier
+        # modifié entre le contrôle du lanceur et l'exécution était lancé sans contrôle.
+        base = [sys.executable, "-m", "secdailybrief", "--moteur"]
     return base + MODES.get(mode, [])
 
 

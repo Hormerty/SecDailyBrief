@@ -160,8 +160,12 @@ def test_un_dossier_qui_reste_ouvert_apres_la_correction_est_dit(tmp_path, monke
     assert "toujours trop ouvert" in verification.detail
 
 
-def test_un_fichier_en_0600_n_est_pas_un_avertissement(tmp_path, monkeypatch):
-    """L'autre moitié du chemin : un fichier correct reste « ok », sans conseil de chmod."""
+def test_un_fichier_en_0600_reste_un_avertissement(tmp_path, monkeypatch):
+    """Un fichier en clair, même en 0600, n'est pas chiffré : le diagnostic le dit.
+
+    L'ancien test attendait « ok » : un fichier aux bons droits passait pour protégé alors
+    que le secret y était lisible. Le statut est maintenant un avertissement explicite.
+    """
     chemin = tmp_path / "secret.dpapi"
     monkeypatch.setattr(doctor.secrets, "proteger", lambda texte: texte.encode("utf-8"))
     doctor.secrets.enregistrer_jetons(chemin, {"smtp_password": "x"})
@@ -170,9 +174,31 @@ def test_un_fichier_en_0600_n_est_pas_un_avertissement(tmp_path, monkeypatch):
 
     verification = doctor.verifier_secret({"smtp_password": "x"}, systeme="linux")
 
-    assert verification.statut == doctor.OK
+    assert verification.statut == doctor.AVERTISSEMENT
     assert "0600" in verification.detail
-    assert "chmod" not in verification.detail
+    assert "non chiffré" in verification.detail
+
+
+def test_le_doctor_n_importe_pas_un_moteur_refuse(monkeypatch):
+    """L'import exécute du code : après un échec d'intégrité, il ne doit pas avoir lieu."""
+    from secdailybrief import doctor
+
+    monkeypatch.setattr(doctor, "verifier_moteur",
+                        lambda: doctor.Verification("Moteur", doctor.ECHEC, "empreinte"))
+    monkeypatch.setattr(doctor, "verifier_import_moteur",
+                        lambda: (_ for _ in ()).throw(AssertionError("import interdit")))
+    for nom in ("verifier_certificats", "verifier_dossier", "verifier_configuration",
+                "verifier_cles_en_clair", "verifier_secret", "verifier_fuseau",
+                "verifier_reseau", "verifier_smtp", "verifier_planificateur",
+                "verifier_session_linux"):
+        monkeypatch.setattr(doctor, nom,
+                            lambda *a, **k: doctor.Verification("x", doctor.OK, ""))
+
+    verifications = doctor.collecter(reglages={}, jetons={})
+
+    importable = next(v for v in verifications if v.nom == "Moteur importable")
+    assert importable.statut == doctor.ECHEC
+    assert "intégrité" in importable.detail
 
 
 def test_collecter_survit_a_un_fichier_secret_abime(tmp_path, monkeypatch):

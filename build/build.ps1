@@ -42,6 +42,11 @@ if (-not $env:SDB_PYTHON -and -not (Test-Path $python)) {
     throw "Environnement absent : creer .venv et installer requirements.txt + requirements-dev.txt"
 }
 
+# Les comparaisons ci-dessus ne couvrent que trois champs ; ce controle lit les cinq
+# emplacements, README d'archive compris.
+& $python tools\bump_version.py --check
+if ($LASTEXITCODE -ne 0) { throw "Versions incoherentes entre les cinq emplacements." }
+
 # Le moteur doit etre present et intact avant d'empaqueter : un binaire qui embarque un
 # moteur altere est indetectable une fois livre.
 & $python tools\fetch_engine.py --verify
