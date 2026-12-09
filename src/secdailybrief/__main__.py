@@ -41,6 +41,11 @@ def executer_moteur(mode: str = "rapport") -> int:
             return module.check_links()
         if mode == "alerte":
             return module.main_alert()
+        if mode == "preview":
+            # `--moteur` appelle main() directement : sans ce contexte, l'aperçu écrirait
+            # dans le vrai stats.db au lieu de la copie jetable.
+            with module._preview_state():
+                return module.main()
         return module.main()
     except Exception as exc:      # noqa: BLE001 - on rapporte, on ne laisse pas mourir
         logging.getLogger(__name__).exception("Echec du moteur : %s", exc)
@@ -142,6 +147,8 @@ def _main(argv: list[str] | None = None) -> int:
             return executer_moteur("sources")
         if arguments.check_links:
             return executer_moteur("liens")
+        if arguments.preview:
+            return executer_moteur("preview")
         return executer_moteur("alerte" if arguments.alerte else "rapport")
     if arguments.doctor:
         from . import doctor

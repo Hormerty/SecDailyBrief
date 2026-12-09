@@ -99,7 +99,7 @@ mapfile -d '' elf_files < <(
 )
 glibc_exigee="$(
   objdump -T "${elf_files[@]}" 2>/dev/null \
-    | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -V -u | tail -1
+    | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -V -u | tail -1 || true
 )"
 if [ -z "$glibc_exigee" ]; then
   echo "Impossible de determiner la glibc requise" >&2
