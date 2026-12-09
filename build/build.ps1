@@ -1,4 +1,4 @@
-# Empaquette SecDailyBrief en dossier (pas en fichier unique : moins de faux positifs
+﻿# Empaquette SecDailyBrief en dossier (pas en fichier unique : moins de faux positifs
 # antivirus, et un démarrage sans décompression).
 #
 # Usage :  powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1

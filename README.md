@@ -104,7 +104,7 @@ python -m venv .venv
 
 .venv\Scripts\python.exe -m pytest -q
 
-.venv\Scripts\python.exe -m secdailybrief --doctor          # eleven checks, exit 1 on a failure
+.venv\Scripts\python.exe -m secdailybrief --doctor          # 11 checks on Windows, 12 on Linux; exit 1 on a failure
 .venv\Scripts\python.exe -m secdailybrief --doctor --json   # the same checks, for a script or CI
 ```
 
