@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parseur.parse_args(argv)
 
     if arguments.verify:
-        if arguments.expect:
+        if arguments.expect is not None:
             parseur.error("--expect s'utilise avec --sha, pas avec --verify")
         return verifier()
 

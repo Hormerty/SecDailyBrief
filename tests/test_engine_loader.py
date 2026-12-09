@@ -61,6 +61,7 @@ def test_le_chargeur_ne_lit_les_octets_qu_une_fois(tmp_path, monkeypatch):
     _vendor(tmp_path, b"valeur = 1\n")
     monkeypatch.setattr(engine, "_module", None)
     monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+    monkeypatch.setitem(sys.modules, "veille", None)
     lectures = []
     original = Path.read_bytes
 
@@ -98,7 +99,7 @@ def test_le_chemin_fige_legitime_charge_le_moteur(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "_module", None)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
-    monkeypatch.delitem(sys.modules, "veille", raising=False)
+    monkeypatch.setitem(sys.modules, "veille", None)
 
     module = engine.module()
 

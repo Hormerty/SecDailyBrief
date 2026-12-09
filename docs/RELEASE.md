@@ -313,6 +313,21 @@ a defect.
 - **The four archives**, after publication: `SHA256SUMS` matches, and both Linux archives answer
   `--doctor` with the new engine commit.
 
+## Dependencies
+
+`requirements-ci.lock` is the only requirements file CI installs, with `--require-hashes`: the
+tests and the four archives are therefore built from exactly the reviewed artifacts.
+`requirements-ci.in` is the entry (runtime, dev, setuptools and wheel). When a dependency moves,
+regenerate the lock from the pinned Python:
+
+```bash
+uv pip compile requirements-ci.in --python-version 3.12 --generate-hashes --universal \
+    --output-file requirements-ci.lock
+```
+
+and review the diff: a lock change is code. `pyinstaller` stays pinned in both
+`requirements-dev.txt` and the `dev` extra.
+
 ## After the tag
 
 The version comes from `tools/bump_version.py patch`: only the last digit moves, whatever the

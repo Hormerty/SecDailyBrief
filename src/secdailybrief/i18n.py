@@ -52,6 +52,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "ce jeton ne ressemble pas a un jeton de bot",
     "canaux.chat": "l'identifiant de conversation doit etre un nombre, un nombre negatif ou @nom",
     "canaux.cle": "cette clé ne ressemble pas à une clé de ce service",
+    "canaux.http": "Cette adresse est en http : l'URL du webhook et le contenu des alertes circuleront en clair sur le réseau. Continuer ?",
         "courriel.outlook": "Outlook exige une authentification moderne, prévue pour la "
                             "version 2. Utilisez pour l'instant un autre fournisseur.",
         "stack.titre": "Votre stack",
@@ -184,6 +185,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "this token does not look like a bot token",
     "canaux.chat": "the chat id must be a number, a negative number or @name",
     "canaux.cle": "this key does not look like a key for this service",
+    "canaux.http": "This address uses http: the webhook URL and the alert content will travel unencrypted on the network. Continue?",
         "courriel.outlook": "Outlook requires modern authentication, planned for version 2. "
                             "Use another provider for now.",
         "stack.titre": "Your stack",
@@ -315,6 +317,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "dit token lijkt niet op een bot-token",
     "canaux.chat": "de chat-id moet een getal, een negatief getal of @naam zijn",
     "canaux.cle": "deze sleutel lijkt niet op een sleutel voor deze dienst",
+    "canaux.http": "Dit adres gebruikt http: de webhook-URL en de inhoud van de meldingen gaan onversleuteld over het netwerk. Doorgaan?",
         "courriel.outlook": "Outlook vereist moderne authenticatie, gepland voor versie 2. "
                             "Gebruik voorlopig een andere provider.",
         "stack.titre": "Je stack",
@@ -448,6 +451,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "dieses Token sieht nicht wie ein Bot-Token aus",
     "canaux.chat": "die Chat-ID muss eine Zahl, eine negative Zahl oder @name sein",
     "canaux.cle": "dieser Schlüssel sieht nicht wie ein Schlüssel für diesen Dienst aus",
+    "canaux.http": "Diese Adresse verwendet http: Webhook-URL und Alarminhalt werden unverschlüsselt übertragen. Fortfahren?",
         "courriel.outlook": "Outlook verlangt moderne Authentifizierung, vorgesehen für "
                             "Version 2. Nutzen Sie bis dahin einen anderen Anbieter.",
         "stack.titre": "Ihr Stack",
@@ -581,6 +585,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "este token no parece un token de bot",
     "canaux.chat": "el id de conversacion debe ser un numero, un numero negativo o @nombre",
     "canaux.cle": "esta clave no parece una clave de este servicio",
+    "canaux.http": "Esta dirección usa http: la URL del webhook y el contenido de las alertas viajarán sin cifrar por la red. ¿Continuar?",
         "courriel.outlook": "Outlook exige autenticación moderna, prevista para la versión 2. "
                             "Mientras tanto, utilice otro proveedor.",
         "stack.titre": "Su stack",
@@ -714,6 +719,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "questo token non sembra un token di bot",
     "canaux.chat": "l'id della chat deve essere un numero, un numero negativo o @nome",
     "canaux.cle": "questa chiave non sembra una chiave di questo servizio",
+    "canaux.http": "Questo indirizzo usa http: l'URL del webhook e il contenuto degli avvisi viaggeranno in chiaro sulla rete. Continuare?",
         "courriel.outlook": "Outlook richiede l'autenticazione moderna, prevista per la "
                             "versione 2. Nel frattempo usa un altro provider.",
         "stack.titre": "Il tuo stack",
@@ -848,6 +854,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "este token nao parece um token de bot",
     "canaux.chat": "o id da conversa deve ser um numero, um numero negativo ou @nome",
     "canaux.cle": "esta chave não parece uma chave deste serviço",
+    "canaux.http": "Este endereço usa http: o URL do webhook e o conteúdo dos alertas viajarão sem cifra pela rede. Continuar?",
         "courriel.outlook": "O Outlook exige autenticação moderna, prevista para a versão 2. "
                             "Até lá, utilize outro fornecedor.",
         "stack.titre": "O seu stack",
@@ -981,6 +988,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "यह टोकन बॉट टोकन जैसा नहीं लगता",
     "canaux.chat": "चैट आईडी संख्या, ऋणात्मक संख्या या @नाम होनी चाहिए",
     "canaux.cle": "यह कुंजी इस सेवा की कुंजी जैसी नहीं लगती",
+    "canaux.http": "यह पता http का उपयोग करता है: वेबहुक URL और अलर्ट की सामग्री नेटवर्क पर बिना एन्क्रिप्शन के जाएगी। जारी रखें?",
         "courriel.outlook": "Outlook के लिए आधुनिक प्रमाणीकरण चाहिए, जो संस्करण 2 में आएगा। "
                             "तब तक दूसरा प्रदाता इस्तेमाल करें।",
         "stack.titre": "आपका स्टैक",
@@ -1108,6 +1116,7 @@ TEXTES: dict[str, dict[str, str]] = {
     "canaux.jeton": "该令牌不像机器人令牌",
     "canaux.chat": "会话 ID 必须是数字、负数或 @名称",
     "canaux.cle": "此密钥不像该服务的密钥",
+    "canaux.http": "此地址使用 http：webhook 地址和警报内容将在网络上明文传输。是否继续？",
         "courriel.outlook": "Outlook 需要新式身份验证，计划在版本 2 中支持。目前请使用其他"
                             "服务商。",
         "stack.titre": "您的技术栈",
