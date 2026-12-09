@@ -60,19 +60,21 @@ def test_reseau_indisponible_quand_tout_echoue(monkeypatch):
     assert runner.reseau_disponible() is False
 
 
-def test_environnement_porte_les_secrets_et_ecarte_le_shell(tmp_path, monkeypatch):
+def test_environnement_ne_porte_pas_les_secrets_et_ecarte_le_shell(tmp_path, monkeypatch):
     monkeypatch.setenv("EMAIL_PASSWORD", "vieux-secret-du-shell")
     monkeypatch.setenv("SMTP_HOST", "smtp.autre-fournisseur.fr")
 
     env = runner.environnement(CONFIG, "mot-de-passe-dpapi", tmp_path)
+    secrets = runner.secrets_enfant(CONFIG, "mot-de-passe-dpapi", None)
 
-    assert env["EMAIL_PASSWORD"] == "mot-de-passe-dpapi", "l'environnement hérité ne doit pas gagner"
+    assert "EMAIL_PASSWORD" not in env, "le secret ne doit pas etre dans l'environnement"
+    assert secrets["EMAIL_PASSWORD"] == "mot-de-passe-dpapi", "l'environnement hérité ne doit pas gagner"
     assert env["SMTP_HOST"] == "smtp.gmail.com", "la valeur du shell doit être écartée"
     assert env["EMAIL_USER"] == "bot@example.com"
     assert env["RECIPIENT_EMAIL"] == "dest@example.com"
     assert env["CONFIG_FILE"] == str(tmp_path / "perimetre.json"), \
         "le moteur reçoit le périmètre, pas les réglages de l'interface"
-    assert env["NVD_API_KEY"] == "nvd-123"
+    assert secrets["NVD_API_KEY"] == "nvd-123"
     assert env["PYTHONUTF8"] == "1"
 
 
@@ -368,17 +370,19 @@ def test_une_case_cochee_sans_secret_ne_cree_pas_de_canal():
     assert runner.canaux_alerte(config, {}) == []
 
 
-def test_l_environnement_porte_les_webhooks_et_le_choix_du_courriel(tmp_path):
+def test_les_webhooks_et_le_courriel_passent_par_le_tube(tmp_path):
     config = dict(CONFIG)
     config.update({"alerte_mail": False, "alerte_slack": True})
     jetons = {"slack_webhook": "https://hooks.slack.com/x"}
 
     env = runner.environnement(config, "motdepasse", tmp_path, jetons)
+    secrets = runner.secrets_enfant(config, "motdepasse", jetons)
 
     assert env["ALERT_MAIL"] == "0"
-    assert json.loads(env["WEBHOOKS"])[0]["url"] == "https://hooks.slack.com/x"
+    assert "WEBHOOKS" not in env and "EMAIL_PASSWORD" not in env
+    assert json.loads(secrets["WEBHOOKS"])[0]["url"] == "https://hooks.slack.com/x"
     # Aucun secret ne doit fuir dans une variable héritée du shell.
-    assert "EMAIL_PASSWORD" in env and env["EMAIL_PASSWORD"] == "motdepasse"
+    assert secrets["EMAIL_PASSWORD"] == "motdepasse"
 
 # --- Boutons « Sources » et « Liens » du panneau -------------------------------------------
 
@@ -456,7 +460,9 @@ def test_environnement_fonctionne_sans_journal(tmp_path):
     from secdailybrief import runner
 
     env = runner.environnement(_config(), "motdepasse", Path("."), {})
-    assert env["EMAIL_PASSWORD"] == "motdepasse"
+    secrets = runner.secrets_enfant(_config(), "motdepasse", {})
+    assert "EMAIL_PASSWORD" not in env
+    assert secrets["EMAIL_PASSWORD"] == "motdepasse"
 
 
 def test_sans_cacert_l_environnement_ne_leve_pas(tmp_path, monkeypatch):
@@ -470,18 +476,14 @@ def test_sans_cacert_l_environnement_ne_leve_pas(tmp_path, monkeypatch):
 
 
 def test_une_cle_api_vient_du_magasin_chiffre(tmp_path, monkeypatch):
-    from pathlib import Path
-
     from secdailybrief import runner
 
-    env = runner.environnement(_config(nvd_api_key="depuis-config"), "x", Path("."),
-                               {"nvd_api_key": "depuis-coffre"})
-    assert env["NVD_API_KEY"] == "depuis-coffre"
+    secrets = runner.secrets_enfant(_config(nvd_api_key="depuis-config"), "x",
+                                    {"nvd_api_key": "depuis-coffre"})
+    assert secrets["NVD_API_KEY"] == "depuis-coffre"
 
 
 def test_une_cle_api_restee_dans_config_est_signalee(tmp_path):
-    from pathlib import Path
-
     import logging
 
     from secdailybrief import runner
@@ -490,9 +492,9 @@ def test_une_cle_api_restee_dans_config_est_signalee(tmp_path):
     enregistre = []
     journal.warning = lambda *a, **k: enregistre.append(a[0] % a[1:] if len(a) > 1 else a[0])
 
-    env = runner.environnement(_config(github_token="en-clair"), "x", Path("."), {}, journal)
+    secrets = runner.secrets_enfant(_config(github_token="en-clair"), "x", {}, journal)
 
-    assert env["GITHUB_TOKEN"] == "en-clair"          # compatibilite : la cle passe encore
+    assert secrets["GITHUB_TOKEN"] == "en-clair"          # compatibilite : la cle passe encore
     assert any("config.json" in message for message in enregistre)   # mais on le dit
 
 
