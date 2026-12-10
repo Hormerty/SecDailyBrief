@@ -34,6 +34,7 @@ def test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement(tmp_path, monk
         "assert donnees['EMAIL_PASSWORD'] == 'SENTINELLE-MOTDEPASSE'\n"
         "assert 'WEBHOOKS' in donnees\n"
         "assert 'EMAIL_PASSWORD' not in os.environ\n"
+        "assert 'WEBHOOKS' not in os.environ\n"
         "print('INFO tube ok')\n",
         encoding="utf-8")
     monkeypatch.setattr(runner, "commande_moteur",
@@ -347,10 +348,11 @@ def test_une_valeur_incodable_perd_le_lot_entier(environnement_vide, monkeypatch
         assert nom not in os.environ
 
 
-def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch):
+def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch, capsys):
     """Le binaire fenetre n'a pas d'autre observateur : le code de sortie dit si le tube a ete lu.
 
     C'est ce que la CI de publication interroge sur l'executable fige, ou `sys.stdin` vaut None.
+    Aucune valeur ne sort : la sortie standard et la sortie d'erreur restent vides.
     """
     complete = json.dumps({nom: "v" for nom in environnement_vide}).encode("utf-8")
     partiel = json.dumps({nom: "v" for nom in environnement_vide[1:]}).encode("utf-8")
@@ -362,6 +364,9 @@ def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypat
         os.environ.pop(nom, None)
     monkeypatch.setattr(sys, "stdin", _tube(partiel))
     assert point_entree._main(["--verifier-tube"]) == 3
+
+    sortie = capsys.readouterr()
+    assert (sortie.out, sortie.err) == ("", "")
 
 
 def test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond(monkeypatch):

@@ -4,6 +4,30 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.31, 10 December 2026
+
+### Changed
+
+- **All four archives are exercised before publication.** The release workflow used to start only
+  the Windows zip; it now unpacks both Windows archives and both Linux archives, runs each
+  binary, requires `--verifier-tube` to answer 0 on the full five-key payload and 3 on a partial
+  one, then runs the archive's own `--doctor --json` on an empty data directory. The report is
+  checked by `tools/verifier_archive.py`: the embedded engine must both verify and **import** —
+  an archive whose engine verifies but cannot import is the defect 1.8.30 shipped — and an archive
+  named portable must report a portable data directory. A missing archive, a binary that lost its
+  pipe reading, or a portable archive that does not start in portable mode now fails the build
+  rather than the download.
+- **The adversarial cases are written down** in `docs/TESTS.md`: the situations the project treats
+  as adversarial, each with the test that fixes it; the deliberate exceptions, the engine API keys
+  in `config.json` first of all; and the four situations that are not covered — two of them with an
+  issue, two assumed in the code.
+
+### Fixed
+
+- **The portable Windows archive was never opened.** The smoke step selected the non-portable zip
+  and stopped there, so a portable archive that failed to start would have been published. It is
+  now one of the two archives the step walks through.
+
 ## 1.8.30, 10 December 2026
 
 ### Changed

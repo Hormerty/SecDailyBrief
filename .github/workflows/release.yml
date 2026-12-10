@@ -122,13 +122,14 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
 
       # Ce que la suite ne peut pas prouver : un binaire fenetre n'a pas de `sys.stdin`, et le
-      # seul observateur depuis l'exterieur est un code de sortie. La charge complete doit etre
-      # lue, une charge incomplete refusee. Aucune valeur ne sort du processus.
+      # seul observateur depuis l'exterieur est un code de sortie. Les **deux** archives sont
+      # ouvertes et interrogees : une archive portable qui ne demarre pas ne se voit nulle part
+      # ailleurs avant la publication.
       #
       # Pas de pipeline PowerShell : un binaire d'application graphique place en fin de pipeline
       # y est lance en arriere-plan, et `$LASTEXITCODE` n'est alors pas renseigne. `.NET` attend
       # la sortie et lit `ExitCode`, quel que soit le sous-systeme du binaire.
-      - name: Le binaire figé lit-il le tube
+      - name: Les deux archives Windows lisent-elles le tube
         shell: pwsh
         run: |
           function Invoke-Tube([string]$exe, [string]$charge) {
@@ -148,22 +149,43 @@ jobs:
             return $p.ExitCode
           }
 
-          $zip = Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip" |
-            Where-Object { $_.Name -notlike '*-portable.zip' } | Select-Object -First 1
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "${{ runner.temp }}\fige"
-          $exe = Get-ChildItem "${{ runner.temp }}\fige" -Recurse -Filter SecDailyBrief.exe |
-            Select-Object -First 1
-
           $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
-          $code = Invoke-Tube $exe.FullName $complet
-          if ($code -ne 0) {
-            throw "le binaire fige n'a pas lu le tube (code $code)"
+          $zips = @(Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip")
+          if ($zips.Count -ne 2) {
+            throw "2 archives Windows attendues, $($zips.Count) trouvee(s)"
           }
-          $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
-          if ($code -ne 3) {
-            throw "un tube incomplet n'a pas rendu 3 (code $code)"
+          foreach ($zip in $zips) {
+            $dossier = Join-Path "${{ runner.temp }}" ("fige-" + $zip.BaseName)
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath $dossier
+            $exe = Get-ChildItem $dossier -Recurse -Filter SecDailyBrief.exe |
+              Select-Object -First 1
+            if (-not $exe) { throw "$($zip.Name) : aucun SecDailyBrief.exe" }
+            $code = Invoke-Tube $exe.FullName $complet
+            if ($code -ne 0) { throw "$($zip.Name) : tube complet refuse (code $code)" }
+            $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
+            if ($code -ne 3) { throw "$($zip.Name) : tube incomplet rendu $code, 3 attendu" }
+
+            # Le docteur en JSON, sur un dossier de donnees vide : sans configuration il sort en 1,
+            # ce qui ne renseigne sur rien — on lit les deux verifications du moteur, et le mode
+            # portable de l'archive portable. Une dependance manquante fait tomber la seconde :
+            # c'est le defaut livre en 1.8.30, et c'est ce que cette porte doit voir.
+            $donnees = Join-Path "${{ runner.temp }}" ("donnees-" + $zip.BaseName)
+            New-Item -ItemType Directory -Force -Path $donnees | Out-Null
+            $env:SECDailyBrief_DATA = $donnees
+            $chemin = $exe.FullName
+            $rapport = Join-Path $donnees "rapport.json"
+            # `2>$null` : une seule ligne sur la sortie d'erreur (un avertissement urllib3) et le
+            # JSON serait corrompu, donc le controle echouerait pour une raison qui n'est pas
+            # l'archive. Linux fait de meme avec `2>/dev/null`.
+            $sortie = & $chemin --doctor --json 2>$null | Out-String
+            Set-Content -LiteralPath $rapport -Value $sortie -Encoding utf8
+            $mode = if ($zip.Name -like '*-portable.zip') { 'portable' } else { 'fixe' }
+            & python tools\verifier_archive.py "$rapport" "$mode"
+            if ($LASTEXITCODE -ne 0) {
+              throw "$($zip.Name) : diagnostic non conforme (code $LASTEXITCODE)"
+            }
+            echo "$($zip.Name) : le binaire demarre, lit le tube et verifie son moteur."
           }
-          echo "Le binaire fige lit le tube et refuse une charge incomplete."
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -208,6 +230,56 @@ jobs:
           PYTHON: python
           SDB_GLIBC_MAX: "2.35"
         run: bash build/build.sh
+
+      # Meme sonde que sous Windows, sur les deux archives Linux : le binaire demarre et lit son
+      # entree standard. `--windowed` sous Linux ne detache rien, le processus est synchrone, donc
+      # le code de sortie est celui du programme.
+      - name: Les deux archives Linux lisent-elles le tube
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          complet='{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          archives=(build/dist/*.tar.gz)
+          if [ "${#archives[@]}" -ne 2 ]; then
+            echo "2 archives Linux attendues, ${#archives[@]} trouvee(s)" >&2
+            exit 1
+          fi
+          for archive in "${archives[@]}"; do
+            dossier="$(mktemp -d)"
+            tar -xzf "$archive" -C "$dossier"
+            binaire="$(find "$dossier" -name SecDailyBrief -type f -perm -u+x | head -n 1)"
+            if [ -z "$binaire" ]; then
+              echo "$archive : aucun binaire executable" >&2
+              exit 1
+            fi
+            printf '%s' "$complet" | "$binaire" --verifier-tube
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              echo "$archive : tube complet refuse (code $code)" >&2
+              exit 1
+            fi
+            printf '%s' '{"EMAIL_PASSWORD":"x"}' | "$binaire" --verifier-tube
+            code=$?
+            if [ "$code" -ne 3 ]; then
+              echo "$archive : tube incomplet rendu $code, 3 attendu" >&2
+              exit 1
+            fi
+
+            # Meme lecture que sous Windows : les deux verifications du moteur en JSON, et le mode
+            # portable quand l'archive l'annonce. Le code de sortie du docteur n'est pas lu : sans
+            # configuration il vaut 1, et il vaudrait aussi 1 pour une panne reseau.
+            donnees="$(mktemp -d)"
+            mode="fixe"
+            case "$archive" in *-portable.tar.gz) mode="portable" ;; esac
+            SECDailyBrief_DATA="$donnees" "$binaire" --doctor --json \
+              > "$donnees/rapport.json" 2>/dev/null || true
+            if ! python3 tools/verifier_archive.py "$donnees/rapport.json" "$mode"; then
+              echo "$archive : diagnostic non conforme" >&2
+              exit 1
+            fi
+            echo "$(basename "$archive") : le binaire demarre, lit le tube et verifie son moteur."
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

@@ -310,8 +310,12 @@ a defect.
   not by asserting.
 - **The changelog.** Read the `Unreleased` section as a user would: does each line say what
   changed for them, not what file was touched?
-- **The four archives**, after publication: `SHA256SUMS` matches, and both Linux archives answer
-  `--doctor` with the new engine commit.
+- **The four archives**, after publication: `SHA256SUMS` matches. Since 1.8.31 the release
+  workflow starts **each** archive's binary on the pipe and plays its `--doctor` on an **empty data
+  directory** — where the engine check must pass even though the configuration one fails — before
+  publishing (see `docs/TESTS.md`, section « The published archives »), so an archive that cannot
+  start fails the build instead of the download. What stays manual is `--doctor` on a real
+  desktop, with a real configuration.
 
 ## Dependencies
 
