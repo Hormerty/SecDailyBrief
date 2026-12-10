@@ -4,6 +4,29 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.30, 10 December 2026
+
+### Changed
+
+- **The pipe's 64 KiB cap is now pinned at both ends.** 65 536 bytes are accepted whole and
+  65 537 are dropped whole; before, the only test carried 64 KiB plus forty bytes, so any cap
+  between roughly 134 and 65 584 bytes kept the suite green. The two boundary payloads keep
+  every value below the value bound, so the cap cannot be proven by the wrong refusal.
+- **The built `--windowed` binary is proven on the pipe.** `--verifier-tube` exits 0 when the
+  five keys arrived and 3 otherwise; the release workflow unpacks the Windows archive, feeds
+  the real executable and requires both answers. It is not a mode for users: it reads no
+  configuration, touches no network, and no value leaves the process — the exit code is the
+  only output.
+
+### Fixed
+
+- **A secret value longer than Windows allows no longer leaves the batch half applied.**
+  `os.environ[...]` raises `ValueError` beyond 32 767 characters, and the loop had already set
+  `EMAIL_PASSWORD` when it raised: the engine then started with a password and without its
+  webhooks, silently. Values are now bounded at 32 000 characters — 767 below the Windows
+  limit, which leaves more room than the longest key name needs — and one oversized value drops
+  the whole batch, exactly as an oversized pipe does.
+
 ## 1.8.29, 9 December 2026
 
 ### Changed
