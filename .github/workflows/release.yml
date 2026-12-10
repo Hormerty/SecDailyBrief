@@ -160,7 +160,18 @@ jobs:
             if ($code -ne 0) { throw "$($zip.Name) : tube complet refuse (code $code)" }
             $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
             if ($code -ne 3) { throw "$($zip.Name) : tube incomplet rendu $code, 3 attendu" }
-            echo "$($zip.Name) : le binaire demarre et lit le tube."
+
+            # Le moteur embarque se verifie lui-meme sur un dossier de donnees vide : sans
+            # configuration, `--doctor` sort en 1 mais la ligne du moteur doit etre `[ok]`.
+            $donnees = Join-Path "${{ runner.temp }}" ("donnees-" + $zip.BaseName)
+            New-Item -ItemType Directory -Force -Path $donnees | Out-Null
+            $env:SECDailyBrief_DATA = $donnees
+            $chemin = $exe.FullName
+            $diagnostic = & $chemin --doctor 2>&1 | Out-String
+            if ($diagnostic -notmatch 'empreinte verifiee') {
+              throw "$($zip.Name) : le moteur embarque ne se verifie pas"
+            }
+            echo "$($zip.Name) : le binaire demarre, lit le tube et verifie son moteur."
           }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -235,7 +246,15 @@ jobs:
               echo "$archive : tube incomplet rendu $code, 3 attendu" >&2
               exit 1
             fi
-            echo "$(basename "$archive") : le binaire demarre et lit le tube."
+
+            # Meme sonde que sous Windows : le moteur embarque se verifie sur un dossier vide.
+            donnees="$(mktemp -d)"
+            diagnostic="$(SECDailyBrief_DATA="$donnees" "$binaire" --doctor 2>&1 || true)"
+            case "$diagnostic" in
+              *"empreinte verifiee"*) ;;
+              *) echo "$archive : le moteur embarque ne se verifie pas" >&2; exit 1 ;;
+            esac
+            echo "$(basename "$archive") : le binaire demarre, lit le tube et verifie son moteur."
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

@@ -12,9 +12,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the Windows zip; it now unpacks both Windows archives and both Linux archives, runs each
   binary, and requires `--verifier-tube` to answer 0 on the full five-key payload and 3 on a
   partial one. A portable archive that cannot start now fails the build rather than the download.
-- **The adversarial cases are written down** in `docs/TESTS.md`: every case the suite defends
-  against, the test that fixes it, and the four situations that are deliberately not covered,
-  each with its issue number.
+- **The adversarial cases are written down** in `docs/TESTS.md`: the situations the project treats
+  as adversarial, each with the test that fixes it; the deliberate exceptions, the engine API keys
+  in `config.json` first of all; and the four situations that are not covered — two of them with an
+  issue, two assumed in the code.
 
 ### Fixed
 
