@@ -399,9 +399,19 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                     journal.warning("Historique non enregistre : %s", exc)
                 return Resultat("deja_en_cours")
 
-            if preflight and not reseau_disponible():
-                journal.warning("Reseau injoignable : execution reportee, la journee reste ouverte.")
-                return Resultat("reseau")
+            # Le pre-vol est une sonde neutre : deux temoins independants, pas les sources. Il est
+            # journalise avec sa duree, parce qu'une journee « sans rapport » doit pouvoir se
+            # distinguer d'un reseau absent sans rouvrir le journal du moteur (issue #93).
+            if preflight:
+                debut_prevol = time.monotonic()
+                disponible = reseau_disponible()
+                duree_prevol = time.monotonic() - debut_prevol
+                journal.info("Prevol reseau : %s en %.1f s",
+                             "joignable" if disponible else "injoignable", duree_prevol)
+                if not disponible:
+                    journal.warning(
+                        "Reseau injoignable : execution reportee, la journee reste ouverte.")
+                    return Resultat("reseau")
 
             # L'empreinte du moteur, avant de l'executer. Le diagnostic la controlait deja, mais
             # aucun chemin d'execution ne le faisait : un fichier modifie sur disque partait sans

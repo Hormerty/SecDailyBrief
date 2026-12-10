@@ -242,7 +242,26 @@ def test_execution_reportee_sans_reseau(tmp_path, monkeypatch):
     resultat = runner.executer(CONFIG, "motdepasse", journal, dossier=tmp_path)
 
     assert resultat.statut == "reseau"
-    assert "Reseau injoignable" in (tmp_path / "journal.log").read_text(encoding="utf-8")
+    contenu = (tmp_path / "journal.log").read_text(encoding="utf-8")
+    assert "Reseau injoignable" in contenu
+    # La sonde et sa duree restent au journal : une journee sans rapport doit pouvoir se
+    # distinguer d'un reseau absent sans relire le journal du moteur (issue #93).
+    assert "Prevol reseau : injoignable en" in contenu
+
+
+def test_le_prevol_journalise_son_verdict_et_sa_duree(tmp_path, monkeypatch):
+    """Un pre-vol qui passe laisse une ligne datée : joignable, et en combien de temps."""
+    faux = tmp_path / "moteur_ok.py"
+    faux.write_text("print('INFO moteur ok')\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "commande_moteur",
+                        lambda mode="run": [sys.executable, str(faux)])
+    monkeypatch.setattr(runner, "reseau_disponible", lambda *a, **k: True)
+    journal = logging_setup.journaliser(tmp_path / "journal.log")
+
+    resultat = runner.executer(CONFIG, "motdepasse", journal, dossier=tmp_path)
+
+    assert resultat.statut == "ok"
+    assert "Prevol reseau : joignable en" in (tmp_path / "journal.log").read_text(encoding="utf-8")
 
 
 def test_une_trace_python_du_moteur_est_journalisee_en_erreur(tmp_path, monkeypatch):
