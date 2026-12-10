@@ -253,14 +253,16 @@ jobs:
               echo "$archive : aucun binaire executable" >&2
               exit 1
             fi
-            printf '%s' "$complet" | "$binaire" --verifier-tube
-            code=$?
+            # `|| code=$?` : le runner lance bash avec `-e`, et la charge partielle doit rendre 3.
+            # Sans le `||`, le shell sortait sur ce 3, avant le test — vu en publication de 1.8.31.
+            code=0
+            printf '%s' "$complet" | "$binaire" --verifier-tube || code=$?
             if [ "$code" -ne 0 ]; then
               echo "$archive : tube complet refuse (code $code)" >&2
               exit 1
             fi
-            printf '%s' '{"EMAIL_PASSWORD":"x"}' | "$binaire" --verifier-tube
-            code=$?
+            code=0
+            printf '%s' '{"EMAIL_PASSWORD":"x"}' | "$binaire" --verifier-tube || code=$?
             if [ "$code" -ne 3 ]; then
               echo "$archive : tube incomplet rendu $code, 3 attendu" >&2
               exit 1
