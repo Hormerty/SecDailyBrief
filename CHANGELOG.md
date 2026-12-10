@@ -2,7 +2,31 @@
 
 ## Unreleased
 
-Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
+### Changed
+
+- **The engine is re-pinned to `dff4a03`**, 276 980 bytes, `sha256 cc3472b4…7f12`. It carries the
+  three corrections below, tested in the engine repository (168 tests) and replayed here on the
+  vendored bytes.
+
+### Fixed
+
+- **An alert was remembered even when nothing had delivered it.** `main_alert()` ignored the
+  return of `poster_alertes()`: with the e-mail unchecked and every webhook failing, the state
+  was written anyway and the alert never came back. The count is read now; the run exits 1 and
+  the state stays untouched, so the next pass retries it.
+- **Corroboration added up the sources of different CVEs.** An article covering CVE A (reported
+  by two sources) and CVE B (two others) displayed "3 sources" and took the bonus, although no
+  single CVE had three. The number kept is the best-covered CVE's.
+- **A merged article annotated only one of the articles it duplicated.** When an article covered
+  the CVEs of two kept articles, only the first received the "Also covered by" source and the
+  active-campaign marker; the second was silently left without. Every kept article concerned is
+  annotated now.
+- **"Check the links" called a function the engine does not have.** `executer_moteur` called
+  `module.check_links()` while the engine exposes `check_country_links()` — the engine's own
+  `--check-links` maps to it. The button failed with an `AttributeError` on both the script and
+  the frozen path. The test that was supposed to cover it used a fake module carrying the wrong
+  name; the real contract is pinned in `tests/test_engine_compat.py` and the unit test now uses
+  it.
 
 ## 1.8.32, 10 December 2026
 

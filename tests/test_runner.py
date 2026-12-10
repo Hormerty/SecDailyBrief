@@ -443,7 +443,7 @@ def test_executer_moteur_appelle_les_bonnes_fonctions(monkeypatch):
             appels.append("feeds")
             return 0
 
-        def check_links(self):
+        def check_country_links(self):
             appels.append("liens")
             return 0
 
@@ -463,6 +463,22 @@ def test_executer_moteur_appelle_les_bonnes_fonctions(monkeypatch):
     point_entree.executer_moteur("rapport")
 
     assert appels == ["feeds", "liens", "rapport"]
+
+
+def test_le_mode_liens_appelle_le_contrat_reel_du_moteur(monkeypatch):
+    """Le moteur expose `check_country_links`, pas `check_links`.
+
+    Le faux module du test precedent portait `check_links` : il certifiait un contrat qui
+    n'existe pas, et le bouton « Verifier les liens » levait un AttributeError en vrai.
+    """
+    from types import SimpleNamespace
+
+    from secdailybrief import __main__ as point_entree
+
+    moteur = SimpleNamespace(check_country_links=lambda: 17)
+    monkeypatch.setattr(point_entree.engine, "module", lambda: moteur)
+
+    assert point_entree.executer_moteur("liens") == 17
 
 # --- Remarques sur runner.py --------------------------------------------------------------
 
