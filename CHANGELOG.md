@@ -4,7 +4,33 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
-## 1.8.34, 10 December 2026
+## 1.8.35, 10 December 2026
+
+### Changed
+
+- **The engine is re-pinned to `ee819e1`** (the merge commit of engine PR #38), 277 973 bytes,
+  `sha256 3897d869…ae39`. It requires a host in a webhook URL (`urlsplit`, not a prefix test) and
+  a non-blank Telegram token and chat; it no longer calls the webhook "a duplicate, never a
+  replacement"; it narrows the e-mail exception to `(OSError, SMTPException)` so a programming
+  bug is not masked by a webhook that delivers; and it fixes the `no licence` line in its
+  `SOURCES.md`.
+- **The README links `SOURCES.md` at the pinned commit**, not on `main`: the document describes
+  the engine the archives embed, not whatever `main` says today.
+
+### Fixed
+
+- **The network check names what it tested.** "aucune source joignable" became "aucune sonde
+  temoin ne repond": the preflight asks two fixed URLs, not the sources, and the old sentence
+  could be read as a general outage.
+- **The doctor validates `perimetre.json`.** It reported the settings and never called
+  `valider_perimetre`; a file edited by hand only surfaced in the next run's journal. The
+  `Configuration` check now carries the perimeter's verdict — a warning when the file is absent,
+  a failure naming the faulty section when it is malformed.
+- **`docs/ALERTES.md` no longer says a webhook URL "never leaves your machine".** It is sent to
+  the service it addresses on every alert, in clear when the address is `http://`.
+- **The `config.py` docstring describes the three storage cases**, not DPAPI alone.
+
+
 
 ### Changed
 

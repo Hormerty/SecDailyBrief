@@ -124,12 +124,36 @@ def verifier_dossier(dossier: Path) -> Verification:
     return Verification("Dossier de donnees", OK, f"{dossier} ({mode})")
 
 
-def verifier_configuration(reglages: dict) -> Verification:
+def verifier_configuration(reglages: dict, dossier: Path | None = None) -> Verification:
+    """Réglages et périmètre : deux fichiers, un seul verdict.
+
+    Le périmètre n'était contrôlé qu'à l'enregistrement, par l'interface : un fichier abîmé à
+    la main ne se voyait qu'au run suivant, dans le journal du moteur.
+    """
     problemes = configuration.valider(reglages)
+    detail = f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}"
+    absent = False
+    if dossier is not None:
+        chemin = configuration.chemin_perimetre(dossier)
+        if not chemin.is_file():
+            absent = True
+            detail += " ; perimetre absent"
+        else:
+            try:
+                perimetre = json.loads(chemin.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                problemes.append(f"perimetre illisible : {exc}")
+            else:
+                problemes.extend(configuration.valider_perimetre(perimetre))
+                if not problemes:
+                    detail += " ; perimetre valide"
     if problemes:
         return Verification("Configuration", ECHEC, ", ".join(problemes))
-    return Verification("Configuration", OK,
-                        f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}")
+    if absent:
+        # Sans fichier, le moteur retombe sur ses valeurs par defaut : ce n'est pas une panne,
+        # mais le diagnostic le dit plutot que de laisser croire que le perimetre est lu.
+        return Verification("Configuration", AVERTISSEMENT, detail)
+    return Verification("Configuration", OK, detail)
 
 
 def verifier_cles_en_clair(reglages: dict) -> Verification:
@@ -226,10 +250,15 @@ def verifier_fuseau(reglages: dict) -> Verification:
 
 
 def verifier_reseau(tester=None) -> Verification:
+    """Le reseau existe-t-il ? La question porte sur les deux sondes fixes, pas sur les sources.
+
+    Dire « aucune source joignable » alors qu'on n'a teste que deux temoins faisait croire a
+    une panne de toutes les sources, et a un rapport qui ne pourrait pas partir.
+    """
     tester = tester or runner.reseau_disponible
-    return (Verification("Reseau", OK, "au moins une source repond")
+    return (Verification("Reseau", OK, "au moins une sonde temoin repond")
             if tester() else
-            Verification("Reseau", ECHEC, "aucune source joignable"))
+            Verification("Reseau", ECHEC, "aucune sonde temoin ne repond"))
 
 
 def verifier_smtp(reglages: dict, mot_de_passe: str, tester=None) -> Verification:
@@ -320,7 +349,7 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
         import_moteur,
         verifier_certificats(),
         verifier_dossier(dossier),
-        verifier_configuration(reglages),
+        verifier_configuration(reglages, dossier),
         verifier_cles_en_clair(reglages),
         verifier_secret(jetons, erreur=secret_erreur),
         verifier_fuseau(reglages),

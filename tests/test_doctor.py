@@ -444,3 +444,29 @@ def test_json_sans_doctor_est_refuse():
         entree.main(["--json"])
 
     assert sortie.value.code == 2
+
+
+def test_le_perimetre_est_controle_par_le_diagnostic(tmp_path):
+    """Le fichier de perimetre etait valide par l'interface, jamais par le diagnostic."""
+    chemin = tmp_path / "perimetre.json"
+
+    verification = doctor.verifier_configuration(CONFIG, tmp_path)
+    assert verification.statut == AVERTISSEMENT
+    assert "perimetre absent" in verification.detail
+
+    chemin.write_text(json.dumps({"countries": {}, "stack": {},
+                                  "targets": ["acme.example"]}), encoding="utf-8")
+    verification = doctor.verifier_configuration(CONFIG, tmp_path)
+    assert verification.statut == OK
+    assert "perimetre valide" in verification.detail
+
+    chemin.write_text(json.dumps({"section_inconnue": 1}), encoding="utf-8")
+    verification = doctor.verifier_configuration(CONFIG, tmp_path)
+    assert verification.statut == doctor.ECHEC
+    assert "section inconnue" in verification.detail
+
+
+def test_le_diagnostic_reseau_nomme_les_sondes():
+    """« aucune source joignable » alors qu'on ne teste que deux temoins : le mot est faux."""
+    assert "sonde" in doctor.verifier_reseau(lambda: True).detail
+    assert "sonde" in doctor.verifier_reseau(lambda: False).detail

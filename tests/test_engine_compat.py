@@ -370,3 +370,14 @@ def test_un_webhook_vendorise_incomplet_ramene_au_courriel(monkeypatch):
     assert veille.main_alert() == 0
     assert courriels == [True]
     assert len(memorisees) == 1
+
+
+def test_un_canal_vendorise_malforme_n_est_pas_un_canal():
+    """`http://` sans hote, Telegram de blancs : pas des canaux (correctif 1.8.35).
+
+    Le repli courriel se decide sur cette reponse : la laisser dire « oui » a un canal qui ne
+    peut pas livrer sautait le courriel et ne livrait rien.
+    """
+    assert not veille._cible_utilisable({"type": "slack", "url": "http://"})
+    assert not veille._cible_utilisable({"type": "telegram", "token": " ", "chat": " "})
+    assert veille._cible_utilisable({"type": "slack", "url": "https://exemple.example/hook"})

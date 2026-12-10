@@ -13,7 +13,8 @@ Deux fichiers, et c'est volontaire :
 d'une version antérieure à 1.7.9 garde sa copie lisible tant que la migration n'a pas eu
 lieu, parce que l'effacer à la première sauvegarde la faisait disparaître sans un mot. Le
 diagnostic la signale, et le journal la nomme à chaque réécriture. Tout le reste — mot de
-passe SMTP, webhooks, jetons — vit dans le fichier chiffré par DPAPI.
+passe SMTP, webhooks, jetons — passe par `secrets` : DPAPI sous Windows, trousseau du bureau
+sous Linux, et à défaut un fichier 0600 en base64 non chiffré (voir docs/PROTECTION.md).
 """
 from __future__ import annotations
 
