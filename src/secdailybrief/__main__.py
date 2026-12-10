@@ -35,15 +35,30 @@ TAILLE_MAX_TUBE = 64 * 1024
 LONGUEUR_MAX_VALEUR = 32_000
 
 
-def _unites_utf16(valeur: str) -> int:
-    """La longueur que Windows mesure pour une variable d'environnement.
+def _unites_utf16(valeur: str) -> int | None:
+    """La longueur que Windows mesure pour une variable d'environnement, ou None si incodable.
 
     Ce sont des unites UTF-16, pas des points de code : un caractere hors BMP en occupe deux, et
-    compter les points de code laisserait passer une valeur au-dela de la borne. `surrogatepass`
-    rend la mesure totale : un surrogate isole, qu'un tube corrompu peut porter, s'encode au lieu
-    de lever, et la valeur est alors refusee comme les autres.
+    compter les points de code laisserait passer une valeur au-dela de la borne. Un surrogate
+    isole n'a pas d'encodage UTF-8 : Windows l'accepte, un environnement POSIX le refuse en
+    levant. Rendre None le fait ecarter comme les autres valeurs refusees, sur les deux systemes.
     """
-    return len(valeur.encode("utf-16-le", "surrogatepass")) // 2
+    try:
+        valeur.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return len(valeur.encode("utf-16-le")) // 2
+
+
+def _valeur_refusee(valeur: str) -> bool:
+    """Vrai quand `os.environ[...] = valeur` leverait, sur l'une ou l'autre plateforme.
+
+    Trois causes, toutes verifiees avant la moindre affectation : une valeur plus longue que la
+    borne, un octet NUL, ou un encodage impossible. Le lot entier est alors ecarte, sinon
+    l'environnement resterait a moitie rempli — c'est le defaut que la 1.8.30 ferme.
+    """
+    unites = _unites_utf16(valeur)
+    return "\x00" in valeur or unites is None or unites > LONGUEUR_MAX_VALEUR
 
 
 def _recevoir_secrets() -> int:
@@ -53,9 +68,10 @@ def _recevoir_secrets() -> int:
     un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
     Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
     réécrire `CONFIG_FILE` ou l'ancre TLS. Le lot est posé ensemble ou pas du tout : la charge
-    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur au-delà de `LONGUEUR_MAX_VALEUR` — comptée
-    en unités UTF-16, comme Windows — ou portant un octet NUL, que `os.environ` refuse aussi,
-    écarte la charge entière plutôt que de laisser l'environnement à moitié rempli.
+    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur refusée — plus longue que
+    `LONGUEUR_MAX_VALEUR`, comptée en unités UTF-16 comme Windows ; porteuse d'un octet NUL ;
+    ou impossible à encoder — écarte la charge entière plutôt que de laisser l'environnement à
+    moitié rempli.
 
     Renvoie le nombre de clés posées : zéro quand le tube n'a rien donné, et c'est ce compte
     qui distingue, pour `--verifier-tube`, un tube lu d'un environnement qui portait déjà les
@@ -92,12 +108,12 @@ def _recevoir_secrets() -> int:
         return 0
     retenues = {cle: valeur for cle, valeur in donnees.items()
                 if cle in _CLES_SECRETES and isinstance(valeur, str)}
-    # Deux valeurs que `os.environ[...]` refuse en levant : au-dela de la borne, et un octet NUL.
-    # Dans les deux cas le lot entier est ecarte, sinon l'environnement resterait a moitie rempli.
+    # Trois valeurs que `os.environ[...]` refuse en levant : au-dela de la borne, un octet NUL,
+    # et un encodage impossible (surrogate isole). Dans les trois cas le lot entier est ecarte,
+    # sinon l'environnement resterait a moitie rempli.
     # La longueur se mesure en unites UTF-16, comme Windows : un caractere hors BMP en occupe deux,
     # et la compter en points de code laisserait passer une valeur que le systeme refuse.
-    refusees = [cle for cle, valeur in retenues.items()
-                if _unites_utf16(valeur) > LONGUEUR_MAX_VALEUR or "\x00" in valeur]
+    refusees = [cle for cle, valeur in retenues.items() if _valeur_refusee(valeur)]
     if refusees:
         logging.getLogger(__name__).warning(
             "Tube : valeur refusee pour %s, lot ecarte", ", ".join(refusees))

@@ -29,8 +29,9 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `EMAIL_PASSWORD` when it raised — the engine then started with its password and without its
   webhooks, silently. A value carrying a NUL byte raised the same way. Values are now bounded at
   32 000 UTF-16 units — the measure Windows applies to a name and a value, and 748 below what it
-  accepts for the longest of the five names — and one refused value, too long or NUL-bearing,
-  drops the whole batch, exactly as an oversized pipe does.
+  accepts for the longest of the five names — and one refused value — too long, NUL-bearing, or
+  not encodable, a lone surrogate being refused on both systems so the batch never ends up half
+  applied — drops the whole batch, exactly as an oversized pipe does.
 
 ## 1.8.29, 9 December 2026
 

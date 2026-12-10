@@ -331,6 +331,22 @@ def test_une_valeur_a_la_borne_est_acceptee(environnement_vide, monkeypatch):
     assert os.environ[plus_long] == valeur
 
 
+def test_une_valeur_incodable_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """Un surrogate isole n'a pas d'encodage : Windows l'accepte, un environnement POSIX leve.
+
+    La valeur est refusee sur les deux systemes. Acceptee, elle poserait la cle precedente puis
+    ferait lever la suivante sous Linux : exactement le lot a moitie pose que la 1.8.30 ferme.
+    """
+    charge = json.dumps({nom: ("\ud800" if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
 def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch):
     """Le binaire fenetre n'a pas d'autre observateur : le code de sortie dit si le tube a ete lu.
 
