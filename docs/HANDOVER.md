@@ -1,9 +1,10 @@
-# Handover, 10 December 2026 (after 1.8.33)
+# Handover, 10 December 2026 (after 1.8.34)
 
-State of the two repositories after four versions went out and were deployed on 10 December:
+State of the two repositories after five versions went out and were deployed on 10 December:
 **1.8.30** pinned the pipe's two bounds and proved the built binary on the pipe, **1.8.31** opened
-all four archives before publication, **1.8.32** made the network preflight say what it did, and
-**1.8.33** carries the four fixes of the 9 December external audit, three of them in the engine.
+all four archives before publication, **1.8.32** made the network preflight say what it did,
+**1.8.33** carries the four fixes of the 9 December external audit, and **1.8.34** closes the two
+alert paths that audit's second reading had left open.
 Read this with `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin, the rulesets
 and the password storage do and do not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable
 checks are `.tmp\verifier_release_180.py` (any version), `.tmp\attestations_1830.py` (any version,
@@ -13,8 +14,15 @@ one argument) and `.tmp\suivre_release_1830.py` — session scripts, not version
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.33 | merged by PR #108, tagged `v1.8.33` on `d8ef7e5`, four archives, `SHA256SUMS`, **0 écart** |
-| engine `Sec_Daily_report-` | commit `ff14acf` | merge of engine PR #36: `sha256 cc3472b4…7f12`, 276 980 octets, 131 sources |
+| `SecDailyBrief` | 1.8.34 | merged by PR #111, tagged `v1.8.34` on `09f1952`, four archives, `SHA256SUMS`, one attestation per asset, **0 écart** |
+| engine `Sec_Daily_report-` | commit `5c76198` | merge of engine PR #37: `sha256 e13be416…8b30`, 278 085 octets, 131 sources |
+
+**1.8.34** makes the two alert channels independent where it matters: a failing e-mail no longer
+stops the webhook from delivering, and a configured but unusable webhook no longer cancels the
+e-mail fallback. Two compatibility tests read `vendor/veille.py` and are red on the previous pin.
+The fallback stays **structural**: it applies when no webhook can be *tried*, not when every tried
+webhook fails, and the `poster_alertes` docstring still calls the webhook "a duplicate, never a
+replacement", which the new code contradicts — a debt for the next engine change.
 
 **1.8.33** is the audit lot. The engine carries three corrections: an alert is no longer remembered
 when no channel delivered it (code 1, state untouched), corroboration takes the best-covered CVE's
@@ -48,6 +56,10 @@ two collection reads, and attested every published file.
 
 The tags are annotated by `tools/etiqueter.py`:
 
+- `v1.8.34` — `arbre: b08b60e9`, `relu_sur: 0bf614f`, `relu_le: 2026-12-10T18:40:00Z`,
+  `revue: aller`, two independent readers; the second added seven non-blocking remarks (docstring
+  of `poster_alertes`, fallback decided on shape rather than delivery, a test that does not count
+  the e-mail attempt, `http://` accepted without a host) recorded under "What remains";
 - `v1.8.33` — `arbre: 890680ce`, `relu_sur: 5b55fc6`, `relu_le: 2026-12-10T17:02:00Z`,
   `revue: aller`, two independent readers; the first reading was `BLOQUANT` (the note named
   `dff4a03`, the branch head, while the lock held `ff14acf`, and the "replayed on the vendored
@@ -71,10 +83,10 @@ After publication, for each version:
 - `verifier_release_180.py` reports **0 écart** and the API reports one build-provenance
   attestation per asset (five). 1.8.33 carries **two per asset**: the `publier` job ran a second
   time after GitHub answered `HTTP 500` at release creation, and each run attests; both sets bind
-  the same bytes to the same commit, and attestations cannot be deleted;
+  the same bytes to the same commit, and attestations cannot be deleted. 1.8.34 is back to one;
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`;
 - CI on the tagged commit: `tests` (Windows and Linux) and `CodeQL` green; on the engine
-  `ff14acf`, `contrôles` and `CodeQL` green.
+  `5c76198`, `contrôles` and `CodeQL` green.
 
 ## The 1.8.32 day
 
@@ -94,42 +106,49 @@ After publication, for each version:
 | engine #36 | an undelivered alert is not remembered, corroboration per CVE, multi-CVE merge annotates every target |
 | app #108 | 1.8.33: version, note, re-pin to the merge commit `ff14acf`, and the two review corrections |
 
-The audit document itself (PR #106, not merged) is **still open and not part of this release**: its
-revision — status header, the "owner's decision" section that contradicts issue #92, the S1 argument
-— is the owner's decision.
+## The 1.8.34 day
+
+| PR | What it delivered |
+|---|---|
+| engine #37 | a failing e-mail no longer stops the webhook; an unusable webhook no longer cancels the e-mail fallback; shared `_cible_utilisable` |
+| app #111 | 1.8.34: version, note, re-pin to `5c76198`, two compatibility tests red on the previous pin |
+
+The audit document (PR #106) was **closed, not merged**, and its branch deleted: everything it
+described that could be fixed is in 1.8.24–1.8.34, and what remains is the list under "What
+remains". The PR stays readable as the record of the audit and its triage.
 
 `docs/TESTS.md` gained the adversarial inventory (issue #94, closed with 1.8.31): each case the
 suite defends against, the test that fixes it, the deliberate exceptions — the engine API keys in
 clear in `config.json` — and what is not covered.
 
-Tests: **439 collected**; Windows **422 passed, 17 skipped**; Linux (WSL) **432 and 7**;
-`ruff --select F,E9,B` clean; the literal ratchet **24/24, 0 new**.
+Tests: **441 collected**; Windows **424 passed, 17 skipped**; Linux (WSL) **434 and 7**;
+`ruff --select F,E9,B` clean; the literal ratchet **24/24, 0 new**; the engine **171**.
 
 ## Repository state
 
 ```
-SecDailyBrief      main: the v1.8.33 tag on d8ef7e5, plus documentation merges after it (this
+SecDailyBrief      main: the v1.8.34 tag on 09f1952, plus documentation merges after it (this
                    handover is one); tags v1.8.29 (5c6fd82), v1.8.30 (087fa94), v1.8.31 (17d732b),
-                   v1.8.32 (178d778), v1.8.33 (d8ef7e5); 439 tests, 422 green and 17 skipped on
-                   Windows, 432 and 7 on Linux (WSL); no issue open, PR #106 (the audit document)
-                   open and awaiting a decision
-Sec_Daily_report-  main at ff14acf, clean; 168 tests and _check_veille.py OK; open: PR #20
+                   v1.8.32 (178d778), v1.8.33 (d8ef7e5), v1.8.34 (09f1952); 441 tests, 424 green
+                   and 17 skipped on Windows, 434 and 7 on Linux (WSL); no issue and no pull
+                   request open
+Sec_Daily_report-  main at 5c76198, clean; 171 tests and _check_veille.py OK; open: PR #20
                    (Heise Alerts, draft) — the measurement that refused the feed and the decision
                    comment of 2 December, kept as the record
 ```
 
 ## Desktop state
 
-**1.8.33 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.33-win64` (1 616
-files, `FileVersion 1.8.33.0`). It was extracted from the verified archive, launched once so the
+**1.8.34 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.34-win64` (1 616
+files, `FileVersion 1.8.34.0`). It was extracted from the verified archive, launched once so the
 startup migration rewrote both tasks, and closed; `--doctor` answers **11 checks, 0 failure** with
-the engine `ff14acf` verified. The two tasks point at it:
+the engine `5c76198` verified. The two tasks point at it:
 
 - `SecDailyBrief` — `--run --planifie`, next run **11 December 07:00**;
-- `SecDailyBrief-Alerte` — `--alerte --planifie`, next run **10 December 19:17**, every three hours.
+- `SecDailyBrief-Alerte` — `--alerte --planifie`, next run **10 December 20:17**, every three hours.
 
 `D:\SecDailyBrief-data` is shared, so a rollback loses no history. One older install remains:
-`SecDailyBrief-1.8.23-win64`, the owner's long-standing fallback. 1.8.29 to 1.8.32 were removed
+`SecDailyBrief-1.8.23-win64`, the owner's long-standing fallback. 1.8.29 to 1.8.33 were removed
 after each deployment.
 
 The day left one useful record. **1.8.29 was deployed at 07:23** and its first real run was the
@@ -147,29 +166,40 @@ The task `Veille cyber - declenchement quotidien` was deleted: its script
 
 ## What remains
 
-1. **The audit document (PR #106) is the only thing open in the application repository**, and the
-   only issue is that it is not one: the four review tickets of 10 December are closed with their
-   decisions written down: #92 (Linux plaintext fallback — documented, no consent dialog), #93
-   (preflight — fixed probe, measured false negative), #94 (archive smoke tests — in the release
-   workflow), #95 (tag signing — cosmetic, to be reopened only with a hardware or off-machine key).
-   The revision of PR #106 — status header, the "owner's decision" section that contradicts #92, the
-   S1 argument — is the owner's decision; the code fixes it described shipped in 1.8.33.
-2. **Watch the first runs on the 1.8.33 line**: the alert of 10 December 19:17 and the report of
+1. **Nothing is open in the application repository** — no issue, no pull request. The four review
+   tickets of 10 December are closed with their decisions written down: #92 (Linux plaintext
+   fallback — documented, no consent dialog), #93 (preflight — fixed probe, measured false
+   negative), #94 (archive smoke tests — in the release workflow), #95 (tag signing — cosmetic, to
+   be reopened only with a hardware or off-machine key). The audit document (PR #106) is closed
+   with its triage, and its branch deleted.
+2. **Watch the first runs on the 1.8.34 line**: the alert of 10 December 20:17 and the report of
    11 December 07:00. The journal must still carry `Prevol reseau : joignable|injoignable en N s`,
    and Safeonweb must keep a fresh date with no `EMAIL_PASSWORD` error. Compare the **date** in
    `stats.db`, not the count.
-3. **Two alert paths remain open, by arbitration** (the second reader's findings 2 and 3, both
-   predating 1.8.33): with the e-mail checked but SMTP failing, `send_email` raises before the
-   webhook is tried; with the e-mail unchecked and a webhook present but incomplete, no e-mail
-   fallback happens and the run returns 1 every three hours. The `poster_alertes` docstring makes
-   the webhook a duplicate, never a replacement, so changing this is a product decision. Reopen the
-   day the two become independent channels.
-4. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
-   changes only on a new measurement or a real translation.
-5. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
+3. **The alert fallback is structural, not delivery-based** (known limit, 1.8.34): a webhook that
+   can be tried but fails does not trigger the e-mail fallback; the alert stays unremembered and is
+   retried at the next three-hour slot. Changing that is a product decision.
+4. **Audit residue, recorded here so it does not disappear with the closed PR #106**: A5 (the
+   preflight message says "aucune source joignable" while it tests two fixed probes), T2 (the
+   doctor does not call `valider_perimetre`), D1 (three wordings still too broad: `docs/ALERTES.md`
+   says a webhook URL "never leaves your machine", the `config.py` docstring mentions DPAPI only,
+   and the README links `SOURCES.md` on `main` rather than the pinned commit), D2 (the licence
+   contradiction in the engine's `SOURCES.md`, to fix upstream). The second reader of 1.8.34 added
+   three engine debts: the `poster_alertes` docstring, the `except Exception` around `send_email`
+   (it masks non-SMTP bugs), and `_cible_utilisable` accepting `http://` without a host.
+5. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
+   changes only on a new measurement or a real translation. It is the only written record of the
+   Heise measurement, which is why it is not deleted with the audit PR.
+6. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
 
-## Traps the 1.8.31 to 1.8.33 lots added
+## Traps the 1.8.31 to 1.8.34 lots added
 
+- **A docstring can lag the behaviour.** `poster_alertes` still says the webhook is "a duplicate,
+  never a replacement"; `main_alert` now uses it as the fallback when the e-mail fails. The code is
+  right, the sentence is not, and it will be the next engine change.
+- **A fallback decided on shape is not decided on delivery.** `_cible_utilisable` answers "can this
+  channel be tried", not "will it deliver". The two questions give different code paths and
+  different limits; say which one the code uses.
 - **A compatibility test written after the re-pin proves nothing.** The suite was still green on the
   old pin: the changelog's "replayed on the vendored bytes" had no test behind it until three
   compatibility tests were added **and watched red on `8e3ab36`**. `docs/RELEASE.md` says to write
