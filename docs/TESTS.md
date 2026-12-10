@@ -1,9 +1,9 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial** — the ones where the obvious
-path fails — and, for each, the test that fixes it. It is not a map of the suite (428 tests are
-collected); it is the short list of cases someone decided were worth a test, plus what is
-deliberately not covered.
+path fails — and, for each, the test that fixes it. It is not a map of the suite (428 tests run on
+Windows: 411 passed and 17 skipped); it is the short list of cases someone decided were worth a
+test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
 issue #94 (the external review's item 16).
@@ -110,11 +110,15 @@ and the startup migration moves them to the secret store when it can. `test_conf
 ## The published archives
 
 Since 1.8.31 the release workflow opens **all four** archives before publishing
-(`.github/workflows/release.yml`, jobs `windows` and `linux`): it extracts each one, writes a known
-payload on the binary's standard input — `--verifier-tube` must answer 0 for the full payload and 3
-for a partial one — then runs the archive's own `--doctor` on an empty data directory and requires
-the embedded engine to verify itself. A portable archive that does not start, a binary that lost
-its pipe reading, or an archive built with the wrong engine therefore fails the build rather than
+(`.github/workflows/release.yml`, jobs `windows` and `linux`): it requires exactly two archives per
+platform, extracts each one, writes a known payload on the binary's standard input —
+`--verifier-tube` must answer 0 for the full payload and 3 for a partial one — then runs the
+archive's own `--doctor --json` on an empty data directory and hands the report to
+`tools/verifier_archive.py`. That tool requires `Moteur` **and** `Moteur importable` to be `ok` —
+an archive whose engine verifies but does not import passes the first line and fails the second,
+the defect 1.8.30 shipped — and requires an archive named portable to report a portable data
+directory. A missing archive, a binary that lost its pipe reading, an engine that does not import,
+or a portable archive that does not start in portable mode therefore fails the build rather than
 the download.
 
 ## Not covered, and why

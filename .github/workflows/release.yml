@@ -150,7 +150,11 @@ jobs:
           }
 
           $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
-          foreach ($zip in Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip") {
+          $zips = @(Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip")
+          if ($zips.Count -ne 2) {
+            throw "2 archives Windows attendues, $($zips.Count) trouvee(s)"
+          }
+          foreach ($zip in $zips) {
             $dossier = Join-Path "${{ runner.temp }}" ("fige-" + $zip.BaseName)
             Expand-Archive -LiteralPath $zip.FullName -DestinationPath $dossier
             $exe = Get-ChildItem $dossier -Recurse -Filter SecDailyBrief.exe |
@@ -161,15 +165,21 @@ jobs:
             $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
             if ($code -ne 3) { throw "$($zip.Name) : tube incomplet rendu $code, 3 attendu" }
 
-            # Le moteur embarque se verifie lui-meme sur un dossier de donnees vide : sans
-            # configuration, `--doctor` sort en 1 mais la ligne du moteur doit etre `[ok]`.
+            # Le docteur en JSON, sur un dossier de donnees vide : sans configuration il sort en 1,
+            # ce qui ne renseigne sur rien — on lit les deux verifications du moteur, et le mode
+            # portable de l'archive portable. Une dependance manquante fait tomber la seconde :
+            # c'est le defaut livre en 1.8.30, et c'est ce que cette porte doit voir.
             $donnees = Join-Path "${{ runner.temp }}" ("donnees-" + $zip.BaseName)
             New-Item -ItemType Directory -Force -Path $donnees | Out-Null
             $env:SECDailyBrief_DATA = $donnees
             $chemin = $exe.FullName
-            $diagnostic = & $chemin --doctor 2>&1 | Out-String
-            if ($diagnostic -notmatch 'empreinte verifiee') {
-              throw "$($zip.Name) : le moteur embarque ne se verifie pas"
+            $rapport = Join-Path $donnees "rapport.json"
+            $sortie = & $chemin --doctor --json 2>&1 | Out-String
+            Set-Content -LiteralPath $rapport -Value $sortie -Encoding utf8
+            $mode = if ($zip.Name -like '*-portable.zip') { 'portable' } else { 'fixe' }
+            & python tools\verifier_archive.py $rapport $mode
+            if ($LASTEXITCODE -ne 0) {
+              throw "$($zip.Name) : diagnostic non conforme (code $LASTEXITCODE)"
             }
             echo "$($zip.Name) : le binaire demarre, lit le tube et verifie son moteur."
           }
@@ -225,8 +235,14 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          shopt -s nullglob
           complet='{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
-          for archive in build/dist/*.tar.gz; do
+          archives=(build/dist/*.tar.gz)
+          if [ "${#archives[@]}" -ne 2 ]; then
+            echo "2 archives Linux attendues, ${#archives[@]} trouvee(s)" >&2
+            exit 1
+          fi
+          for archive in "${archives[@]}"; do
             dossier="$(mktemp -d)"
             tar -xzf "$archive" -C "$dossier"
             binaire="$(find "$dossier" -name SecDailyBrief -type f -perm -u+x | head -n 1)"
@@ -247,13 +263,18 @@ jobs:
               exit 1
             fi
 
-            # Meme sonde que sous Windows : le moteur embarque se verifie sur un dossier vide.
+            # Meme lecture que sous Windows : les deux verifications du moteur en JSON, et le mode
+            # portable quand l'archive l'annonce. Le code de sortie du docteur n'est pas lu : sans
+            # configuration il vaut 1, et il vaudrait aussi 1 pour une panne reseau.
             donnees="$(mktemp -d)"
-            diagnostic="$(SECDailyBrief_DATA="$donnees" "$binaire" --doctor 2>&1 || true)"
-            case "$diagnostic" in
-              *"empreinte verifiee"*) ;;
-              *) echo "$archive : le moteur embarque ne se verifie pas" >&2; exit 1 ;;
-            esac
+            mode="fixe"
+            case "$archive" in *-portable.tar.gz) mode="portable" ;; esac
+            SECDAILYBrief_DATA="$donnees" "$binaire" --doctor --json \
+              > "$donnees/rapport.json" 2>/dev/null || true
+            if ! python3 tools/verifier_archive.py "$donnees/rapport.json" "$mode"; then
+              echo "$archive : diagnostic non conforme" >&2
+              exit 1
+            fi
             echo "$(basename "$archive") : le binaire demarre, lit le tube et verifie son moteur."
           done
 
