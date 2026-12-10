@@ -18,6 +18,7 @@ sous Linux, et à défaut un fichier 0600 en base64 non chiffré (voir docs/PROT
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import re
@@ -29,6 +30,12 @@ from urllib.parse import urlsplit
 from . import plateforme, stockage
 
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
+#: Un hote est un nom DNS (labels alphanumeriques, tirets a l'interieur, point final tolere) ou un
+#: litteral IPv6. Meme expression que `veille.HOTE_DNS` : une adresse sans hote ne livre rien, et
+#: l'accepter ici faisait sauter le repli courriel cote moteur.
+HOTE_DNS = re.compile(
+    r"(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.)*"
+    r"[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.?")
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
 #: `fullmatch` et non `match` : sans ancrage, « a@b.co, other@c.de » passait pour une adresse,
 #: et le moteur la refusait quatre minutes plus tard, au run de 06:00. La virgule, le point-virgule
@@ -324,6 +331,22 @@ def enregistrer_perimetre(dossier: Path, perimetre: dict) -> None:
     _ecrire(chemin_perimetre(dossier), propre)
 
 
+def _hote_valide(hote: str) -> bool:
+    """Vrai pour un nom DNS ou un litteral IPv6, faux pour tout le reste.
+
+    Meme regle que `veille._hote_valide` : un espace, un label vide ou un `%` n'est pas un hote.
+    """
+    if not hote:
+        return False
+    if ":" in hote:                       # IPv6 : urlsplit a retire les crochets
+        try:
+            ipaddress.ip_address(hote)
+        except ValueError:
+            return False
+        return True
+    return HOTE_DNS.fullmatch(hote) is not None
+
+
 def _webhook_utilisable(url: str) -> bool:
     """Vrai si l'URL a un schéma http(s), un hôte et un port valide.
 
@@ -336,8 +359,10 @@ def _webhook_utilisable(url: str) -> bool:
         port = morceaux.port
     except ValueError:
         return False
+    if morceaux.netloc.endswith(":"):     # port vide : `http://host:`
+        return False
     return (morceaux.scheme in ("http", "https")
-            and any(caractere.isalnum() for caractere in (morceaux.hostname or ""))
+            and _hote_valide(morceaux.hostname or "")
             and (port is None or 0 < port < 65536))
 
 

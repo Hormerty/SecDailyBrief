@@ -8,12 +8,12 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Changed
 
-- **The engine is re-pinned to `b349f9f`** (the merge commits of engine PRs #38 and #39), 278 345
-  bytes, `sha256 b61ec403…ea6c`. It requires a real host in a webhook URL (`hostname`, not
-  `netloc`) and a valid port; it requires a non-blank Telegram token and chat; it no longer calls
-  the webhook "a duplicate, never a replacement"; it narrows the e-mail exception to
-  `(OSError, SMTPException)` so a programming bug is not masked by a webhook that delivers; and
-  it fixes the `no licence` line in its `SOURCES.md`.
+- **The engine is re-pinned to `48c2f97`** (the merge commits of engine PRs #38, #39 and #40),
+  279 222 bytes, `sha256 770b804f…c195`. It requires a real host in a webhook URL — DNS labels or
+  an IPv6 literal, no space, no empty label, no `%`, no empty port — and a valid port; it requires
+  a non-blank Telegram token and chat; it no longer calls the webhook "a duplicate, never a
+  replacement"; it narrows the e-mail exception to `(OSError, SMTPException)` so a programming bug
+  is not masked by a webhook that delivers; and it fixes the `no licence` line in its `SOURCES.md`.
 - **The README links `SOURCES.md` at the pinned commit**, not on `main`: the document describes
   the engine the archives embed, not whatever `main` says today.
 

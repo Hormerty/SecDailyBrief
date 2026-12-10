@@ -115,3 +115,15 @@ def test_une_adresse_sans_hote_est_refusee():
     assert config.canaux_invalides({"slack": True}, {"slack": "http://."}) == ("slack", "url")
     assert config.canaux_invalides({"slack": True},
                                    {"slack": "https://exemple.example/hook"}) is None
+
+
+def test_un_hote_invalide_est_refuse():
+    """Un hote n'est pas une chaine qui contient une lettre : espace, label vide, `%`."""
+    from secdailybrief import config
+
+    for adresse in ("http://ho st:8080", "http://-host:8080", "http://host..:8080",
+                    "http://host%20:8080", "http://host:"):
+        assert config.canaux_invalides({"slack": True}, {"slack": adresse}) == ("slack", "url"), \
+            adresse
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://[2001:db8::1]:8080/x"}) is None

@@ -380,6 +380,7 @@ def test_un_canal_vendorise_malforme_n_est_pas_un_canal():
     """
     assert not veille._cible_utilisable({"type": "slack", "url": "http://"})
     assert not veille._cible_utilisable({"type": "slack", "url": "http://:8080"})
+    assert not veille._cible_utilisable({"type": "slack", "url": "http://ho st:8080"})
     assert not veille._cible_utilisable({"type": "slack", "url": "http://host:bad"})
     assert not veille._cible_utilisable({"type": "telegram", "token": " ", "chat": " "})
     assert veille._cible_utilisable({"type": "slack", "url": "https://exemple.example/hook"})
