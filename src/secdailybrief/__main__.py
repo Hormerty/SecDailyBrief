@@ -39,9 +39,11 @@ def _unites_utf16(valeur: str) -> int:
     """La longueur que Windows mesure pour une variable d'environnement.
 
     Ce sont des unites UTF-16, pas des points de code : un caractere hors BMP en occupe deux, et
-    compter les points de code laisserait passer une valeur que `os.environ` refuse ensuite.
+    compter les points de code laisserait passer une valeur au-dela de la borne. `surrogatepass`
+    rend la mesure totale : un surrogate isole, qu'un tube corrompu peut porter, s'encode au lieu
+    de lever, et la valeur est alors refusee comme les autres.
     """
-    return len(valeur.encode("utf-16-le")) // 2
+    return len(valeur.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def _recevoir_secrets() -> int:

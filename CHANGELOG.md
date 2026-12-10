@@ -25,7 +25,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 ### Fixed
 
 - **A secret value that Windows refuses no longer leaves the batch half applied.**
-  `os.environ[...]` raises `ValueError` beyond 32 767 characters, and the loop had already set
+  `os.environ[...]` raises `ValueError` beyond 32 767 UTF-16 units, and the loop had already set
   `EMAIL_PASSWORD` when it raised — the engine then started with its password and without its
   webhooks, silently. A value carrying a NUL byte raised the same way. Values are now bounded at
   32 000 UTF-16 units — the measure Windows applies to a name and a value, and 748 below what it

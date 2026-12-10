@@ -282,8 +282,9 @@ def test_une_valeur_trop_longue_perd_le_lot_entier(environnement_vide, monkeypat
 def test_une_valeur_hors_bmp_compte_double(environnement_vide, monkeypatch):
     """Windows mesure des unites UTF-16 : 16 001 emoji font 32 002 unites, au-dela de la borne.
 
-    Comptee en points de code, la meme valeur passerait la borne puis ferait lever `os.environ`
-    sous Windows, au milieu de la boucle. La longueur se mesure donc comme le systeme la mesure.
+    Comptee en points de code, la meme valeur passerait la borne du code et serait posee ;
+    mesuree comme le systeme la mesure, elle est refusee. Le motif est la borne, pas une
+    exception du systeme : trente-deux mille unites plus le nom tiennent sous la limite Windows.
     """
     charge = json.dumps({nom: ("\U0001F600" * 16_001 if rang == 1 else "v")
                          for rang, nom in enumerate(environnement_vide)},
