@@ -122,13 +122,14 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
 
       # Ce que la suite ne peut pas prouver : un binaire fenetre n'a pas de `sys.stdin`, et le
-      # seul observateur depuis l'exterieur est un code de sortie. La charge complete doit etre
-      # lue, une charge incomplete refusee. Aucune valeur ne sort du processus.
+      # seul observateur depuis l'exterieur est un code de sortie. Les **deux** archives sont
+      # ouvertes et interrogees : une archive portable qui ne demarre pas ne se voit nulle part
+      # ailleurs avant la publication.
       #
       # Pas de pipeline PowerShell : un binaire d'application graphique place en fin de pipeline
       # y est lance en arriere-plan, et `$LASTEXITCODE` n'est alors pas renseigne. `.NET` attend
       # la sortie et lit `ExitCode`, quel que soit le sous-systeme du binaire.
-      - name: Le binaire figé lit-il le tube
+      - name: Les deux archives Windows lisent-elles le tube
         shell: pwsh
         run: |
           function Invoke-Tube([string]$exe, [string]$charge) {
@@ -148,22 +149,19 @@ jobs:
             return $p.ExitCode
           }
 
-          $zip = Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip" |
-            Where-Object { $_.Name -notlike '*-portable.zip' } | Select-Object -First 1
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "${{ runner.temp }}\fige"
-          $exe = Get-ChildItem "${{ runner.temp }}\fige" -Recurse -Filter SecDailyBrief.exe |
-            Select-Object -First 1
-
           $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
-          $code = Invoke-Tube $exe.FullName $complet
-          if ($code -ne 0) {
-            throw "le binaire fige n'a pas lu le tube (code $code)"
+          foreach ($zip in Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip") {
+            $dossier = Join-Path "${{ runner.temp }}" ("fige-" + $zip.BaseName)
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath $dossier
+            $exe = Get-ChildItem $dossier -Recurse -Filter SecDailyBrief.exe |
+              Select-Object -First 1
+            if (-not $exe) { throw "$($zip.Name) : aucun SecDailyBrief.exe" }
+            $code = Invoke-Tube $exe.FullName $complet
+            if ($code -ne 0) { throw "$($zip.Name) : tube complet refuse (code $code)" }
+            $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
+            if ($code -ne 3) { throw "$($zip.Name) : tube incomplet rendu $code, 3 attendu" }
+            echo "$($zip.Name) : le binaire demarre et lit le tube."
           }
-          $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
-          if ($code -ne 3) {
-            throw "un tube incomplet n'a pas rendu 3 (code $code)"
-          }
-          echo "Le binaire fige lit le tube et refuse une charge incomplete."
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -208,6 +206,37 @@ jobs:
           PYTHON: python
           SDB_GLIBC_MAX: "2.35"
         run: bash build/build.sh
+
+      # Meme sonde que sous Windows, sur les deux archives Linux : le binaire demarre et lit son
+      # entree standard. `--windowed` sous Linux ne detache rien, le processus est synchrone, donc
+      # le code de sortie est celui du programme.
+      - name: Les deux archives Linux lisent-elles le tube
+        shell: bash
+        run: |
+          set -uo pipefail
+          complet='{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          for archive in build/dist/*.tar.gz; do
+            dossier="$(mktemp -d)"
+            tar -xzf "$archive" -C "$dossier"
+            binaire="$(find "$dossier" -name SecDailyBrief -type f -perm -u+x | head -n 1)"
+            if [ -z "$binaire" ]; then
+              echo "$archive : aucun binaire executable" >&2
+              exit 1
+            fi
+            printf '%s' "$complet" | "$binaire" --verifier-tube
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              echo "$archive : tube complet refuse (code $code)" >&2
+              exit 1
+            fi
+            printf '%s' '{"EMAIL_PASSWORD":"x"}' | "$binaire" --verifier-tube
+            code=$?
+            if [ "$code" -ne 3 ]; then
+              echo "$archive : tube incomplet rendu $code, 3 attendu" >&2
+              exit 1
+            fi
+            echo "$(basename "$archive") : le binaire demarre et lit le tube."
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

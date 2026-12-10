@@ -4,6 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.31, 10 December 2026
+
+### Changed
+
+- **All four archives are exercised before publication.** The release workflow used to start only
+  the Windows zip; it now unpacks both Windows archives and both Linux archives, runs each
+  binary, and requires `--verifier-tube` to answer 0 on the full five-key payload and 3 on a
+  partial one. A portable archive that cannot start now fails the build rather than the download.
+- **The adversarial cases are written down** in `docs/TESTS.md`: every case the suite defends
+  against, the test that fixes it, and the four situations that are deliberately not covered,
+  each with its issue number.
+
+### Fixed
+
+- **The portable Windows archive was never opened.** The smoke step selected the non-portable zip
+  and stopped there, so a portable archive that failed to start would have been published. It is
+  now one of the two archives the step walks through.
+
 ## 1.8.30, 10 December 2026
 
 ### Changed
