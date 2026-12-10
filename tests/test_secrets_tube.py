@@ -209,7 +209,7 @@ def _tube(donnees):
 
 
 def _charge_de_taille(taille, noms):
-    """JSON valide de taille exacte, chaque valeur restant sous la borne des valeurs.
+    """JSON valide de taille exacte, chaque valeur a la borne des valeurs ou en dessous.
 
     Le remplissage tient dans les valeurs : sans cette contrainte, une charge de 64 Kio
     franchirait aussi la borne des valeurs, et les deux refus se masqueraient l'un l'autre.
@@ -245,9 +245,9 @@ def test_une_charge_de_exactement_64_kio_est_acceptee(environnement_vide, monkey
 def test_un_octet_de_plus_que_64_kio_perd_le_lot(environnement_vide, monkeypatch):
     """Un octet au-dela du plafond suffit : la charge tronquee est invalide, rien n'est pose.
 
-    La charge est valide entiere et ses valeurs restent sous la borne des valeurs : le refus ne
-    peut donc venir que du plafond du tube. Sans cette borne basse, un plafond plus grand
-    laissait la suite verte.
+    La charge est valide entiere et ses valeurs restent a la borne des valeurs ou en dessous :
+    le refus ne peut donc venir que du plafond du tube. Sans cette borne basse, un plafond plus
+    grand laissait la suite verte.
     """
     charge = _charge_de_taille(64 * 1024 + 1, environnement_vide)
     monkeypatch.setattr(sys, "stdin", _tube(charge))
