@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial** — the ones where the obvious
-path fails — and, for each, the test that fixes it. It is not a map of the suite (448 tests on
-Windows: 431 passed and 17 skipped); it is the short list of cases someone decided were worth a
+path fails — and, for each, the test that fixes it. It is not a map of the suite (449 tests on
+Windows: 432 passed and 17 skipped); it is the short list of cases someone decided were worth a
 test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -135,3 +135,7 @@ the download.
   the two-hour retry window as the mitigation.
 - **The graphical interface** is covered by smoke tests (`tests/test_app_smoke.py`) but not by a
   real window on a real desktop, nor by screenshots. No issue: assumed.
+- **An IDN webhook host in Unicode** (`http://hé.example`) is refused: the host rule accepts DNS
+  labels in ASCII. Its punycode form (`http://xn--…`) is accepted and is the documented
+  workaround. Frozen by `test_un_hote_unicode_est_refuse_le_punycode_passe` and by the
+  compatibility test, which reads the vendored engine. No issue: fail closed, with a workaround.

@@ -385,3 +385,7 @@ def test_un_canal_vendorise_malforme_n_est_pas_un_canal():
     assert not veille._cible_utilisable({"type": "slack", "url": "http://host:bad"})
     assert not veille._cible_utilisable({"type": "telegram", "token": " ", "chat": " "})
     assert veille._cible_utilisable({"type": "slack", "url": "https://exemple.example/hook"})
+    # IDN : Unicode refuse, punycode accepte (reserve ecrite dans docs/TESTS.md).
+    assert not veille._cible_utilisable({"type": "slack", "url": "http://hé.example:8080"})
+    assert veille._cible_utilisable({"type": "slack",
+                                     "url": "http://xn--xample-9ua.example:8080"})

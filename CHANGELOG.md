@@ -14,6 +14,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
   non-blank Telegram token and chat; it no longer calls the webhook "a duplicate, never a
   replacement"; it narrows the e-mail exception to `(OSError, SMTPException)` so a programming bug
   is not masked by a webhook that delivers; and it fixes the `no licence` line in its `SOURCES.md`.
+  An IDN host in Unicode is refused, its punycode form is accepted (recorded in `docs/TESTS.md`).
 - **The README links `SOURCES.md` at the pinned commit**, not on `main`: the document describes
   the engine the archives embed, not whatever `main` says today.
 

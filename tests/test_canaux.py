@@ -140,3 +140,13 @@ def test_un_hote_trop_long_est_refuse():
     a_la_limite = ".".join(["a" * 63] * 3 + ["a" * 61])
     assert config.canaux_invalides({"slack": True},
                                    {"slack": f"http://{a_la_limite}:8080"}) is None
+
+
+def test_un_hote_unicode_est_refuse_le_punycode_passe():
+    """Un hote IDN en Unicode est refuse ; le punycode est la forme acceptee (docs/TESTS.md)."""
+    from secdailybrief import config
+
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://hé.example:8080"}) == ("slack", "url")
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://xn--xample-9ua.example:8080"}) is None
