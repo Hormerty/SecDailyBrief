@@ -324,6 +324,23 @@ def enregistrer_perimetre(dossier: Path, perimetre: dict) -> None:
     _ecrire(chemin_perimetre(dossier), propre)
 
 
+def _webhook_utilisable(url: str) -> bool:
+    """Vrai si l'URL a un schéma http(s), un hôte et un port valide.
+
+    `startswith` acceptait `http://:8080` : le webhook ne peut rien livrer, l'utilisateur croit
+    le canal configuré, et le moteur le refuse désormais à l'envoi. La règle est la même que
+    `veille._cible_utilisable`.
+    """
+    try:
+        morceaux = urlsplit(url.strip())
+        port = morceaux.port
+    except ValueError:
+        return False
+    return (morceaux.scheme in ("http", "https")
+            and any(caractere.isalnum() for caractere in (morceaux.hostname or ""))
+            and (port is None or 0 < port < 65536))
+
+
 def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
                      ) -> tuple[str, str] | None:
     """Premier canal actif qui ne peut pas fonctionner : ``(canal, raison)``, sinon ``None``.
@@ -350,7 +367,7 @@ def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
         # (Mattermost, proxy interne) est legitimement en http, et le refuser casserait une
         # installation qui marche. La regle sert a attraper une faute de frappe, pas a imposer
         # une politique que le canal distant decide de toute facon.
-        if not valeur.startswith(("http://", "https://")):
+        if not _webhook_utilisable(valeur):
             return (nom, "url")
     if actifs.get("telegram"):
         jeton = (valeurs.get("telegram") or "").strip()

@@ -470,3 +470,14 @@ def test_le_diagnostic_reseau_nomme_les_sondes():
     """« aucune source joignable » alors qu'on ne teste que deux temoins : le mot est faux."""
     assert "sonde" in doctor.verifier_reseau(lambda: True).detail
     assert "sonde" in doctor.verifier_reseau(lambda: False).detail
+
+
+def test_un_perimetre_avec_bom_est_lu(tmp_path):
+    """Le Bloc-notes de Windows ecrit un BOM ; le moteur et `config._lire` lisent en utf-8-sig."""
+    contenu = json.dumps({"countries": {}, "stack": {}, "targets": ["acme.example"]})
+    (tmp_path / "perimetre.json").write_bytes(b"\xef\xbb\xbf" + contenu.encode("utf-8"))
+
+    verification = doctor.verifier_configuration(CONFIG, tmp_path)
+
+    assert verification.statut == OK
+    assert "perimetre valide" in verification.detail

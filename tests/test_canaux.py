@@ -103,3 +103,15 @@ def test_journaliser_deux_fois_le_meme_fichier_ne_ferme_rien(tmp_path):
     contenu = chemin.read_text(encoding="utf-8")
     assert "premiere ligne" in contenu
     assert "seconde ligne" in contenu
+
+
+def test_une_adresse_sans_hote_est_refusee():
+    """`startswith` acceptait `http://:8080` : un webhook qui ne peut rien livrer."""
+    from secdailybrief import config
+
+    assert config.canaux_invalides({"slack": True}, {"slack": "http://:8080"}) == ("slack", "url")
+    assert config.canaux_invalides({"discord": True},
+                                   {"discord": "http://host:bad"}) == ("discord", "url")
+    assert config.canaux_invalides({"slack": True}, {"slack": "http://."}) == ("slack", "url")
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "https://exemple.example/hook"}) is None

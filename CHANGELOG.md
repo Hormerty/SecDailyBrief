@@ -8,12 +8,12 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Changed
 
-- **The engine is re-pinned to `ee819e1`** (the merge commit of engine PR #38), 277 973 bytes,
-  `sha256 3897d869…ae39`. It requires a host in a webhook URL (`urlsplit`, not a prefix test) and
-  a non-blank Telegram token and chat; it no longer calls the webhook "a duplicate, never a
-  replacement"; it narrows the e-mail exception to `(OSError, SMTPException)` so a programming
-  bug is not masked by a webhook that delivers; and it fixes the `no licence` line in its
-  `SOURCES.md`.
+- **The engine is re-pinned to `b349f9f`** (the merge commits of engine PRs #38 and #39), 278 345
+  bytes, `sha256 b61ec403…ea6c`. It requires a real host in a webhook URL (`hostname`, not
+  `netloc`) and a valid port; it requires a non-blank Telegram token and chat; it no longer calls
+  the webhook "a duplicate, never a replacement"; it narrows the e-mail exception to
+  `(OSError, SMTPException)` so a programming bug is not masked by a webhook that delivers; and
+  it fixes the `no licence` line in its `SOURCES.md`.
 - **The README links `SOURCES.md` at the pinned commit**, not on `main`: the document describes
   the engine the archives embed, not whatever `main` says today.
 
@@ -29,6 +29,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **`docs/ALERTES.md` no longer says a webhook URL "never leaves your machine".** It is sent to
   the service it addresses on every alert, in clear when the address is `http://`.
 - **The `config.py` docstring describes the three storage cases**, not DPAPI alone.
+- **The doctor reads `perimetre.json` as `utf-8-sig`.** A file saved by Windows Notepad carries a
+  byte-order mark: the engine and `config._lire` accepted it, the diagnostic called it unreadable.
+- **The setup refuses a webhook without a host.** `config.canaux_invalides` used a prefix test, so
+  `http://:8080` was accepted and saved as a working channel; it now applies the engine's rule —
+  a real host, a valid port.
 
 ## 1.8.34, 10 December 2026
 

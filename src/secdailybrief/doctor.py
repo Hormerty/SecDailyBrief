@@ -140,7 +140,10 @@ def verifier_configuration(reglages: dict, dossier: Path | None = None) -> Verif
             detail += " ; perimetre absent"
         else:
             try:
-                perimetre = json.loads(chemin.read_text(encoding="utf-8"))
+                # `utf-8-sig` comme le moteur et `config._lire` : un perimetre enregistre par
+                # le Bloc-notes de Windows porte un BOM, et le declarer illisible alors que le
+                # moteur l'accepte ferait voir une panne qui n'existe pas.
+                perimetre = json.loads(chemin.read_text(encoding="utf-8-sig"))
             except (OSError, ValueError) as exc:
                 problemes.append(f"perimetre illisible : {exc}")
             else:
