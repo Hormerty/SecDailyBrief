@@ -7,6 +7,8 @@ import json
 import os
 import sys
 
+import pytest
+
 from secdailybrief import __main__ as point_entree
 from secdailybrief import logging_setup, runner
 
@@ -181,6 +183,127 @@ def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
     point_entree._recevoir_secrets()
 
     assert "EMAIL_PASSWORD" not in os.environ
+
+
+@pytest.fixture
+def environnement_vide(monkeypatch):
+    """Retire les cinq cles avant le test et apres, pour ne pas salir le poste."""
+    noms = point_entree._CLES_SECRETES
+    for nom in noms:
+        monkeypatch.delenv(nom, raising=False)
+    yield noms
+    for nom in noms:
+        os.environ.pop(nom, None)
+
+
+def _tube(donnees):
+    """Faux `sys.stdin` qui porte le tube : pas un terminal, un `buffer` lisible."""
+    class Faux:
+        def __init__(self):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    return Faux()
+
+
+def _charge_de_taille(taille, noms):
+    """JSON valide de taille exacte, chaque valeur restant sous la borne des valeurs.
+
+    Le remplissage tient dans les valeurs : sans cette contrainte, une charge de 64 Kio
+    franchirait aussi la borne des valeurs, et les deux refus se masqueraient l'un l'autre.
+    """
+    valeurs = {nom: "v" for nom in noms}
+    for nom in noms:
+        manque = taille - len(json.dumps(valeurs).encode("utf-8"))
+        if manque <= 0:
+            break
+        valeurs[nom] += "x" * min(manque, point_entree.LONGUEUR_MAX_VALEUR - len(valeurs[nom]))
+    charge = json.dumps(valeurs).encode("utf-8")
+    assert len(charge) == taille, f"{len(charge)} octets, {taille} attendus"
+    return charge
+
+
+def test_une_charge_de_exactement_64_kio_est_acceptee(environnement_vide, monkeypatch):
+    """Le plafond est inclusif, et c'est bien 64 Kio : 65 536 octets passent.
+
+    Les deux bornes sont ecrites en clair, volontairement : derivees de `TAILLE_MAX_TUBE`,
+    elles suivraient le code et ne prouveraient plus rien. Sans cette borne haute, n'importe
+    quel plafond plus petit laissait la suite verte — la revue de 1.8.29 l'a releve.
+    """
+    charge = _charge_de_taille(64 * 1024, environnement_vide)
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    attendues = json.loads(charge)
+    for nom in environnement_vide:
+        assert os.environ[nom] == attendues[nom]
+
+
+def test_un_octet_de_plus_que_64_kio_perd_le_lot(environnement_vide, monkeypatch):
+    """Un octet au-dela du plafond suffit : la charge tronquee est invalide, rien n'est pose.
+
+    La charge est valide entiere et ses valeurs restent sous la borne des valeurs : le refus ne
+    peut donc venir que du plafond du tube. Sans cette borne basse, un plafond plus grand
+    laissait la suite verte.
+    """
+    charge = _charge_de_taille(64 * 1024 + 1, environnement_vide)
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_trop_longue_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """Windows leve `ValueError` au-dela de 32 767 caracteres, au milieu de la boucle.
+
+    Le lot restait a moitie pose : `EMAIL_PASSWORD` en place et `WEBHOOKS` perdu, sans que rien
+    ne le signale. Une valeur d'un caractere de trop ecarte la charge entiere, comme un tube
+    trop gros.
+    """
+    trop_longue = "x" * (point_entree.LONGUEUR_MAX_VALEUR + 1)
+    charge = json.dumps({nom: (trop_longue if rang == 0 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_a_la_borne_est_acceptee(environnement_vide, monkeypatch):
+    """La borne est inclusive : la valeur posee est la valeur recue, sans troncature."""
+    valeur = "x" * point_entree.LONGUEUR_MAX_VALEUR
+    charge = json.dumps({nom: (valeur if rang == 0 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    assert os.environ[environnement_vide[0]] == valeur
+
+
+def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch):
+    """Le binaire fenetre n'a pas d'autre observateur : le code de sortie dit si le tube a ete lu.
+
+    C'est ce que la CI de publication interroge sur l'executable fige, ou `sys.stdin` vaut None.
+    """
+    complete = json.dumps({nom: "v" for nom in environnement_vide}).encode("utf-8")
+    partiel = json.dumps({nom: "v" for nom in environnement_vide[1:]}).encode("utf-8")
+
+    monkeypatch.setattr(sys, "stdin", _tube(complete))
+    assert point_entree._main(["--verifier-tube"]) == 0
+
+    for nom in environnement_vide:
+        os.environ.pop(nom, None)
+    monkeypatch.setattr(sys, "stdin", _tube(partiel))
+    assert point_entree._main(["--verifier-tube"]) == 3
 
 
 def test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond(monkeypatch):

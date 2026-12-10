@@ -121,6 +121,28 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
 
+      # Ce que la suite ne peut pas prouver : un binaire fenetre n'a pas de `sys.stdin`, et le
+      # seul observateur depuis l'exterieur est un code de sortie. La charge complete doit etre
+      # lue, une charge incomplete refusee. Aucune valeur ne sort du processus.
+      - name: Le binaire figé lit-il le tube
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip" |
+            Where-Object { $_.Name -notlike '*-portable.zip' } | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "${{ runner.temp }}\fige"
+          $exe = Get-ChildItem "${{ runner.temp }}\fige" -Recurse -Filter SecDailyBrief.exe |
+            Select-Object -First 1
+          $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          $complet | & $exe.FullName --verifier-tube
+          if ($LASTEXITCODE -ne 0) {
+            throw "le binaire fige n'a pas lu le tube (code $LASTEXITCODE)"
+          }
+          '{"EMAIL_PASSWORD":"x"}' | & $exe.FullName --verifier-tube
+          if ($LASTEXITCODE -eq 0) {
+            throw "un tube incomplet a ete accepte"
+          }
+          echo "Le binaire fige lit le tube et refuse une charge incomplete."
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: archives-windows
