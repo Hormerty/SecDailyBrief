@@ -23,14 +23,25 @@ _CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
                   "RANSOMWARE_API_KEY", "GITHUB_TOKEN")
 
 # Le tube n'est pas un canal general : les cinq secrets tiennent en quelques centaines d'octets.
-# Une charge plus grosse est ecartee entiere, jamais coupee en deux, parce qu'un JSON tronque
-# est invalide et qu'appliquer la moitie laisserait `EMAIL_PASSWORD` absent avec `WEBHOOKS` pose.
+# La lecture est bornee : au-dela, le JSON lu est tronque, donc invalide, et rien n'est pose.
+# Le plafond borne la lecture, pas la charge — un flux plus long dont les premiers octets forment
+# un document complet serait lu entierement, et c'est sans consequence : le parent n'ecrit qu'un
+# document, puis ferme.
 TAILLE_MAX_TUBE = 64 * 1024
 
-# Windows refuse un couple nom+valeur au-dela de 32 767 caracteres, et `os.environ[...]` leve
-# alors `ValueError` au milieu de la boucle : le lot restait a moitie pose. La borne garde la
-# marge du plus long nom (18 caracteres) pour que le refus soit le meme sur toutes les plateformes.
+# Windows refuse un couple nom+valeur au-dela de 32 767 *unites UTF-16*, et `os.environ[...]`
+# leve alors `ValueError` au milieu de la boucle : le lot restait a moitie pose. La borne garde la
+# marge du plus long nom (18 unites) pour que le refus soit le meme sur toutes les plateformes.
 LONGUEUR_MAX_VALEUR = 32_000
+
+
+def _unites_utf16(valeur: str) -> int:
+    """La longueur que Windows mesure pour une variable d'environnement.
+
+    Ce sont des unites UTF-16, pas des points de code : un caractere hors BMP en occupe deux, et
+    compter les points de code laisserait passer une valeur que `os.environ` refuse ensuite.
+    """
+    return len(valeur.encode("utf-16-le")) // 2
 
 
 def _recevoir_secrets() -> int:
@@ -40,9 +51,9 @@ def _recevoir_secrets() -> int:
     un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
     Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
     réécrire `CONFIG_FILE` ou l'ancre TLS. Le lot est posé ensemble ou pas du tout : la charge
-    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur au-delà de `LONGUEUR_MAX_VALEUR` — ou
-    portant un octet NUL, que `os.environ` refuse aussi — écarte la charge entière plutôt que
-    de laisser l'environnement à moitié rempli.
+    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur au-delà de `LONGUEUR_MAX_VALEUR` — comptée
+    en unités UTF-16, comme Windows — ou portant un octet NUL, que `os.environ` refuse aussi,
+    écarte la charge entière plutôt que de laisser l'environnement à moitié rempli.
 
     Renvoie le nombre de clés posées : zéro quand le tube n'a rien donné, et c'est ce compte
     qui distingue, pour `--verifier-tube`, un tube lu d'un environnement qui portait déjà les
@@ -81,8 +92,10 @@ def _recevoir_secrets() -> int:
                 if cle in _CLES_SECRETES and isinstance(valeur, str)}
     # Deux valeurs que `os.environ[...]` refuse en levant : au-dela de la borne, et un octet NUL.
     # Dans les deux cas le lot entier est ecarte, sinon l'environnement resterait a moitie rempli.
+    # La longueur se mesure en unites UTF-16, comme Windows : un caractere hors BMP en occupe deux,
+    # et la compter en points de code laisserait passer une valeur que le systeme refuse.
     refusees = [cle for cle, valeur in retenues.items()
-                if len(valeur) > LONGUEUR_MAX_VALEUR or "\x00" in valeur]
+                if _unites_utf16(valeur) > LONGUEUR_MAX_VALEUR or "\x00" in valeur]
     if refusees:
         logging.getLogger(__name__).warning(
             "Tube : valeur refusee pour %s, lot ecarte", ", ".join(refusees))

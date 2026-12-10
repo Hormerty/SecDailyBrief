@@ -267,9 +267,27 @@ def test_une_valeur_trop_longue_perd_le_lot_entier(environnement_vide, monkeypat
     et c'est voulu — elle est sous la plus petite valeur que Windows refuserait, donc l'exception
     du systeme ne peut plus lever au milieu de la boucle.
     """
-    trop_longue = "x" * (point_entree.LONGUEUR_MAX_VALEUR + 1)
+    trop_longue = "x" * 32_001
     charge = json.dumps({nom: (trop_longue if rang == 1 else "v")
                          for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_hors_bmp_compte_double(environnement_vide, monkeypatch):
+    """Windows mesure des unites UTF-16 : 16 001 emoji font 32 002 unites, au-dela de la borne.
+
+    Comptee en points de code, la meme valeur passerait la borne puis ferait lever `os.environ`
+    sous Windows, au milieu de la boucle. La longueur se mesure donc comme le systeme la mesure.
+    """
+    charge = json.dumps({nom: ("\U0001F600" * 16_001 if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)},
+                        ensure_ascii=False).encode("utf-8")
     assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
     monkeypatch.setattr(sys, "stdin", _tube(charge))
 
@@ -296,15 +314,20 @@ def test_une_valeur_avec_octet_nul_perd_le_lot_entier(environnement_vide, monkey
 
 
 def test_une_valeur_a_la_borne_est_acceptee(environnement_vide, monkeypatch):
-    """La borne est inclusive : la valeur posee est la valeur recue, sans troncature."""
-    valeur = "x" * point_entree.LONGUEUR_MAX_VALEUR
-    charge = json.dumps({nom: (valeur if rang == 0 else "v")
-                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    """La borne est inclusive, et tient compte du nom le plus long : 32 000 unites passent.
+
+    La valeur est posee sur la cle au nom le plus long : Windows compte le nom dans sa limite,
+    donc une marge calculee sur `EMAIL_PASSWORD` ne prouverait rien pour `RANSOMWARE_API_KEY`.
+    """
+    plus_long = max(environnement_vide, key=len)
+    valeur = "x" * 32_000
+    charge = json.dumps({nom: (valeur if nom == plus_long else "v")
+                         for nom in environnement_vide}).encode("utf-8")
     monkeypatch.setattr(sys, "stdin", _tube(charge))
 
     point_entree._recevoir_secrets()
 
-    assert os.environ[environnement_vide[0]] == valeur
+    assert os.environ[plus_long] == valeur
 
 
 def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch):
