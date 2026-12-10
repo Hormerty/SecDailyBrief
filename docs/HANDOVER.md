@@ -108,10 +108,11 @@ Tests: **439 collected**; Windows **422 passed, 17 skipped**; Linux (WSL) **432 
 ## Repository state
 
 ```
-SecDailyBrief      main at d8ef7e5, clean; tags v1.8.29 (5c6fd82), v1.8.30 (087fa94),
-                   v1.8.31 (17d732b), v1.8.32 (178d778), v1.8.33 (d8ef7e5); 439 tests, 422 green
-                   and 17 skipped on Windows, 432 and 7 on Linux (WSL); no issue open, PR #106
-                   (the audit document) open and awaiting a decision
+SecDailyBrief      main: the v1.8.33 tag on d8ef7e5, plus documentation merges after it (this
+                   handover is one); tags v1.8.29 (5c6fd82), v1.8.30 (087fa94), v1.8.31 (17d732b),
+                   v1.8.32 (178d778), v1.8.33 (d8ef7e5); 439 tests, 422 green and 17 skipped on
+                   Windows, 432 and 7 on Linux (WSL); no issue open, PR #106 (the audit document)
+                   open and awaiting a decision
 Sec_Daily_report-  main at ff14acf, clean; 168 tests and _check_veille.py OK; open: PR #20
                    (Heise Alerts, draft) — the measurement that refused the feed and the decision
                    comment of 2 December, kept as the record
