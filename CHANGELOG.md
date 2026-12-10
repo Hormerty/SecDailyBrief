@@ -30,7 +30,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
   the service it addresses on every alert, in clear when the address is `http://`.
 - **The `config.py` docstring describes the three storage cases**, not DPAPI alone.
 
-
+## 1.8.34, 10 December 2026
 
 ### Changed
 
