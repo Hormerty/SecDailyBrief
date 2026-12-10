@@ -8,8 +8,9 @@ This page explains what to paste in each field. The images below are **illustrat
 screenshots: the menus move between versions, the steps do not.
 
 Where do these addresses go? Not into `config.json`. A webhook URL is a credential: anyone who
-holds it can post to your channel: so it is stored with your mail password, in
-`secret.dpapi`, and it never leaves your machine.
+holds it can post to your channel. It is therefore stored with your mail password — in
+`secret.dpapi` on Windows, in the desktop keyring on Linux — and it is sent, in clear on the
+wire when the address is `http://`, to the service it addresses on every alert.
 
 How much that file protects them depends on the system. On Windows the system encrypts it,
 and a copy taken to another account or another computer is unreadable. On Linux the

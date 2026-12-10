@@ -10,6 +10,7 @@ import contextlib
 import csv
 import html
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -5484,24 +5485,69 @@ def message_alerte(articles: list[Article], reste: int = 0) -> str:
     return "\n".join(lignes)
 
 
+# Un hote est un nom DNS (labels alphanumeriques, tirets a l'interieur, point final tolere) ou
+# un litteral IPv6. Un espace, un label vide, un `_` ou un `%` n'en sont pas : `requests`
+# echouerait, le repli courriel serait saute, et l'alerte ne serait livree par personne.
+HOTE_DNS = re.compile(
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.?")
+
+
+def _hote_valide(hote: str) -> bool:
+    """Vrai pour un nom DNS ou un litteral IPv6, faux pour tout le reste.
+
+    Un nom DNS fait au plus 253 octets hors point final ; cinq labels de 63 en font 319 et ne
+    sont pas un hote. Un litteral IPv6 est borne par `ipaddress`.
+    """
+    if not hote:
+        return False
+    if "%" in hote:                       # zone ID IPv6 (`fe80::1%eth0`) : pas un hote de webhook
+        return False
+    if ":" in hote:                       # IPv6 : urlsplit a retire les crochets
+        try:
+            ipaddress.ip_address(hote)
+        except ValueError:
+            return False
+        return True
+    if len(hote.rstrip(".")) > 253:
+        return False
+    return HOTE_DNS.fullmatch(hote) is not None
+
+
 def _cible_utilisable(cible: dict) -> bool:
     """Le canal sera-t-il tente ? La meme regle des deux cotes.
 
     `main_alert` s'en sert pour decider du repli courriel : une liste de webhooks non vide ne
-    prouve rien, un webhook sans URL n'est pas un canal. Sans ce partage, le repli se decidait
-    sur une liste que l'envoi ignorait.
+    prouve rien, un webhook sans URL, sans hote ou avec un schema exotique n'est pas un canal.
+    Sans ce partage, le repli se decidait sur une liste que l'envoi ignorait.
     """
     genre = str(cible.get("type") or "").lower()
     if genre in ("slack", "discord"):
-        return str(cible.get("url") or "").lower().startswith(("http://", "https://"))
-    return genre == "telegram" and bool(cible.get("token") and cible.get("chat"))
+        try:
+            morceaux = urlsplit(str(cible.get("url") or "").strip())
+            port = morceaux.port     # ValueError si le port n'est pas numerique ou hors bornes
+        except ValueError:
+            return False
+        hote = morceaux.hostname or ""
+        # `netloc` ne suffit pas : `http://:8080` a un netloc et pas d'hote, `http://ho st:8080`
+        # a un hote qui n'en est pas un. Le port vide (`http://host:`) n'est pas un port.
+        if morceaux.netloc.endswith(":"):
+            return False
+        return (morceaux.scheme in ("http", "https")
+                and _hote_valide(hote)
+                and (port is None or 0 < port < 65536))
+    if genre == "telegram":
+        return bool(str(cible.get("token") or "").strip()
+                    and str(cible.get("chat") or "").strip())
+    return False
 
 
 def poster_alertes(texte: str) -> int:
     """Publie l'alerte sur les canaux de discussion configurés ; renvoie le nombre de succès.
 
     Un webhook est un secret : l'URL suffit à publier. Un échec est journalisé et n'empêche
-    pas les autres canaux — c'est un doublon de l'e-mail, jamais son remplaçant.
+    pas les autres canaux. C'est un second canal : il double l'e-mail quand celui-ci part, et
+    le remplace quand il échoue.
     """
     cibles = _cibles_webhooks()
     if not cibles:
@@ -5509,27 +5555,19 @@ def poster_alertes(texte: str) -> int:
     publies = 0
     for cible in cibles:
         genre = str(cible.get("type") or "").lower()
-        if genre in ("slack", "discord") and cible.get("url") and not _cible_utilisable(cible):
-            # Un webhook vient du fichier local, mais un schema exotique (file:, ftp:)
-            # produirait une erreur obscure a l'envoi : on refuse ce qui ne parle pas HTTP.
-            log.warning("Canal %s : adresse non HTTP, ignore", genre)
-            continue
         if not _cible_utilisable(cible):
-            log.warning("Canal %s incomplet : ignore", genre or "?")
+            log.warning("Canal %s incomplet ou inutilisable : ignore", genre or "?")
             continue
         try:
             if genre == "slack":
                 reponse = requests.post(cible["url"], json={"text": texte}, timeout=15)
             elif genre == "discord":
                 reponse = requests.post(cible["url"], json={"content": texte[:1900]}, timeout=15)
-            elif genre == "telegram":
+            else:                   # telegram : token et chat garantis par _cible_utilisable
                 reponse = requests.post(
                     f"https://api.telegram.org/bot{cible['token']}/sendMessage",
                     json={"chat_id": str(cible["chat"]), "text": texte[:4000]},
                     timeout=15)
-            else:
-                log.warning("Canal %s incomplet : ignore", genre or "?")
-                continue
             # Un 404, un 500 ou un webhook revoque produisait la meme ligne qu'un succes :
             # « Alerte publiee » alors que rien n'etait parti. Pour un canal d'alerte, c'est
             # le pire des messages.
@@ -5767,11 +5805,11 @@ def main_alert() -> int:
         try:
             send_email(config, subject, html_body, text_body)
             courriel_envoye = True
-        except Exception as exc:  # noqa: BLE001 - le webhook reste un second canal
+        except (OSError, smtplib.SMTPException) as exc:
             if not utilisables:
                 raise
-            # Un SMTP casse ne doit pas empecher le webhook de livrer : sans cette reprise,
-            # l'alerte n'etait livree par personne tant que le courriel restait en echec.
+            # Un SMTP casse ne doit pas empecher le webhook de livrer ; un bug de programmation,
+            # lui, doit remonter : ce n'est pas une panne de livraison.
             log.error("Alerte : echec du courriel (%s), canaux de discussion tentes", exc)
     publies = 0
     if canaux:

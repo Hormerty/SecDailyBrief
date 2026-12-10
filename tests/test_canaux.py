@@ -103,3 +103,50 @@ def test_journaliser_deux_fois_le_meme_fichier_ne_ferme_rien(tmp_path):
     contenu = chemin.read_text(encoding="utf-8")
     assert "premiere ligne" in contenu
     assert "seconde ligne" in contenu
+
+
+def test_une_adresse_sans_hote_est_refusee():
+    """`startswith` acceptait `http://:8080` : un webhook qui ne peut rien livrer."""
+    from secdailybrief import config
+
+    assert config.canaux_invalides({"slack": True}, {"slack": "http://:8080"}) == ("slack", "url")
+    assert config.canaux_invalides({"discord": True},
+                                   {"discord": "http://host:bad"}) == ("discord", "url")
+    assert config.canaux_invalides({"slack": True}, {"slack": "http://."}) == ("slack", "url")
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "https://exemple.example/hook"}) is None
+
+
+def test_un_hote_invalide_est_refuse():
+    """Un hote n'est pas une chaine qui contient une lettre : espace, label vide, `%`."""
+    from secdailybrief import config
+
+    for adresse in ("http://ho st:8080", "http://-host:8080", "http://host..:8080",
+                    "http://host%20:8080", "http://host:", "http://_:8080",
+                    "http://host_:8080", "http://[fe80::1%25eth0]:8080"):
+        assert config.canaux_invalides({"slack": True}, {"slack": adresse}) == ("slack", "url"), \
+            adresse
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://[2001:db8::1]:8080/x"}) is None
+
+
+def test_un_hote_trop_long_est_refuse():
+    """Un nom DNS fait au plus 253 octets ; cinq labels de 63 en font 319."""
+    from secdailybrief import config
+
+    trop_long = ".".join(["a" * 63] * 5)
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": f"http://{trop_long}:8080"}) == ("slack", "url")
+    a_la_limite = ".".join(["a" * 63] * 3 + ["a" * 61])
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": f"http://{a_la_limite}:8080"}) is None
+
+
+def test_un_hote_unicode_est_refuse_le_punycode_passe():
+    """Un hote IDN en Unicode est refuse ; le punycode est la forme acceptee (docs/TESTS.md)."""
+    from secdailybrief import config
+
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://hé.example:8080"}) == ("slack", "url")
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": "http://xn--xample-9ua.example:8080"}) is None

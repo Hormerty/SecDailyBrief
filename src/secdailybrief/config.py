@@ -13,10 +13,12 @@ Deux fichiers, et c'est volontaire :
 d'une version antérieure à 1.7.9 garde sa copie lisible tant que la migration n'a pas eu
 lieu, parce que l'effacer à la première sauvegarde la faisait disparaître sans un mot. Le
 diagnostic la signale, et le journal la nomme à chaque réécriture. Tout le reste — mot de
-passe SMTP, webhooks, jetons — vit dans le fichier chiffré par DPAPI.
+passe SMTP, webhooks, jetons — passe par `secrets` : DPAPI sous Windows, trousseau du bureau
+sous Linux, et à défaut un fichier 0600 en base64 non chiffré (voir docs/PROTECTION.md).
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import re
@@ -28,6 +30,12 @@ from urllib.parse import urlsplit
 from . import plateforme, stockage
 
 FUSEAU_PAR_DEFAUT = "Europe/Brussels"
+#: Un hote est un nom DNS (labels alphanumeriques, tirets a l'interieur, point final tolere) ou un
+#: litteral IPv6. Meme expression que `veille.HOTE_DNS` : une adresse sans hote ne livre rien, et
+#: l'accepter ici faisait sauter le repli courriel cote moteur.
+HOTE_DNS = re.compile(
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.?")
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
 #: `fullmatch` et non `match` : sans ancrage, « a@b.co, other@c.de » passait pour une adresse,
 #: et le moteur la refusait quatre minutes plus tard, au run de 06:00. La virgule, le point-virgule
@@ -323,6 +331,45 @@ def enregistrer_perimetre(dossier: Path, perimetre: dict) -> None:
     _ecrire(chemin_perimetre(dossier), propre)
 
 
+def _hote_valide(hote: str) -> bool:
+    """Vrai pour un nom DNS ou un litteral IPv6, faux pour tout le reste.
+
+    Meme regle que `veille._hote_valide` : un espace, un label vide ou un `%` n'est pas un hote.
+    """
+    if not hote:
+        return False
+    if "%" in hote:                       # zone ID IPv6 (`fe80::1%eth0`) : pas un hote de webhook
+        return False
+    if ":" in hote:                       # IPv6 : urlsplit a retire les crochets
+        try:
+            ipaddress.ip_address(hote)
+        except ValueError:
+            return False
+        return True
+    if len(hote.rstrip(".")) > 253:       # longueur maximale d'un nom DNS
+        return False
+    return HOTE_DNS.fullmatch(hote) is not None
+
+
+def _webhook_utilisable(url: str) -> bool:
+    """Vrai si l'URL a un schéma http(s), un hôte et un port valide.
+
+    `startswith` acceptait `http://:8080` : le webhook ne peut rien livrer, l'utilisateur croit
+    le canal configuré, et le moteur le refuse désormais à l'envoi. La règle est la même que
+    `veille._cible_utilisable`.
+    """
+    try:
+        morceaux = urlsplit(url.strip())
+        port = morceaux.port
+    except ValueError:
+        return False
+    if morceaux.netloc.endswith(":"):     # port vide : `http://host:`
+        return False
+    return (morceaux.scheme in ("http", "https")
+            and _hote_valide(morceaux.hostname or "")
+            and (port is None or 0 < port < 65536))
+
+
 def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
                      ) -> tuple[str, str] | None:
     """Premier canal actif qui ne peut pas fonctionner : ``(canal, raison)``, sinon ``None``.
@@ -349,7 +396,7 @@ def canaux_invalides(actifs: dict[str, bool], valeurs: dict[str, str]
         # (Mattermost, proxy interne) est legitimement en http, et le refuser casserait une
         # installation qui marche. La regle sert a attraper une faute de frappe, pas a imposer
         # une politique que le canal distant decide de toute facon.
-        if not valeur.startswith(("http://", "https://")):
+        if not _webhook_utilisable(valeur):
             return (nom, "url")
     if actifs.get("telegram"):
         jeton = (valeurs.get("telegram") or "").strip()

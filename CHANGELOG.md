@@ -4,6 +4,38 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.35, 10 December 2026
+
+### Changed
+
+- **The engine is re-pinned to `24d0062`** (the merge commits of engine PRs #38 to #41), 279 567
+  bytes, `sha256 b9cbc5f7…6e44`. It requires a real host in a webhook URL — DNS labels of at most
+  253 bytes, no `_`, or an IPv6 literal without a zone ID, and a valid port; it requires a
+  non-blank Telegram token and chat; it no longer calls the webhook "a duplicate, never a
+  replacement"; it narrows the e-mail exception to `(OSError, SMTPException)` so a programming bug
+  is not masked by a webhook that delivers; and it fixes the `no licence` line in its `SOURCES.md`.
+  An IDN host in Unicode is refused, its punycode form is accepted (recorded in `docs/TESTS.md`).
+- **The README links `SOURCES.md` at the pinned commit**, not on `main`: the document describes
+  the engine the archives embed, not whatever `main` says today.
+
+### Fixed
+
+- **The network check names what it tested.** "aucune source joignable" became "aucune sonde
+  temoin ne repond": the preflight asks two fixed URLs, not the sources, and the old sentence
+  could be read as a general outage.
+- **The doctor validates `perimetre.json`.** It reported the settings and never called
+  `valider_perimetre`; a file edited by hand only surfaced in the next run's journal. The
+  `Configuration` check now carries the perimeter's verdict — a warning when the file is absent,
+  a failure naming the faulty section when it is malformed.
+- **`docs/ALERTES.md` no longer says a webhook URL "never leaves your machine".** It is sent to
+  the service it addresses on every alert, in clear when the address is `http://`.
+- **The `config.py` docstring describes the three storage cases**, not DPAPI alone.
+- **The doctor reads `perimetre.json` as `utf-8-sig`.** A file saved by Windows Notepad carries a
+  byte-order mark: the engine and `config._lire` accepted it, the diagnostic called it unreadable.
+- **The setup refuses a webhook without a host.** `config.canaux_invalides` used a prefix test, so
+  `http://:8080` was accepted and saved as a working channel; it now applies the engine's rule —
+  a real host, a valid port.
+
 ## 1.8.34, 10 December 2026
 
 ### Changed
