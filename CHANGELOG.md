@@ -9,6 +9,17 @@ Changes accumulate here between two versions. When one is cut, this section beco
   treat a `BLOQUANT` as an opinion rather than a veto: the verdict in the tag is the owner's
   decision, informed by readers whose reports have been wrong.
 
+## 1.8.32, 10 December 2026
+
+### Changed
+
+- **The network preflight now says what it did, and the handover says what it proves.** A run
+  writes `Prevol reseau : joignable|injoignable en N s`, so a postponed day can be told apart from
+  a network that was never there without reading the engine's journal. The neutral probe is kept
+  (issue #93): two independent witnesses, not the sources. The measured false negative is in the
+  handover — a blocked witness answers `False` in 0.0 s while a real feed answers 200 in 0.2 s —
+  and the two-hour retry window is what covers it, not a strict mode.
+
 ## 1.8.31, 10 December 2026
 
 ### Changed

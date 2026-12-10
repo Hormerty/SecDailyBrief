@@ -164,6 +164,14 @@ daily report on the 1.8.30 line is the 11 December one.
   `point_entree._CLES_SECRETES`, or add the exception with its reason.
 - **`gh.py merge` does not append `/merge`.** The endpoint is
   `PUT /repos/<depot>/pulls/<n>/merge`; `/pulls/<n>` answers 404 and merges nothing.
+- **A silent witness set is not a dead network.** The preflight asks two witnesses
+  (`cert.cyber.gouv.fr/feed/` and the CISA KEV JSON), not the sources, and one answer is enough.
+  Measured on 10 December 2026: with a witness host that does not resolve, `reseau_disponible`
+  answers `False` in 0.0 s while `cert.cyber.gouv.fr` answers 200 in 0.2 s and the CISA JSON in
+  0.4 s — a proxy or a filtered DNS postpones a run on a working network. The run is postponed,
+  not failed, and the daily task retries every 15 minutes for two hours; the journal now records
+  `Prevol reseau : joignable|injoignable en N s`. A strict mode was refused: it would turn a
+  transient proxy into a missing report (issue #93).
 - **`ref: ${{ github.sha }}` removes the tags from the checkout.** `build.ps1` reads
   `git describe --tags --exact-match`; the build checkouts keep `fetch-depth: 0`.
 - **A failed tag run can be re-tagged only before publication.** Once a release exists, a moved
