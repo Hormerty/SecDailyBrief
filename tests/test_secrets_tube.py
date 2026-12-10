@@ -34,6 +34,7 @@ def test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement(tmp_path, monk
         "assert donnees['EMAIL_PASSWORD'] == 'SENTINELLE-MOTDEPASSE'\n"
         "assert 'WEBHOOKS' in donnees\n"
         "assert 'EMAIL_PASSWORD' not in os.environ\n"
+        "assert 'WEBHOOKS' not in os.environ\n"
         "print('INFO tube ok')\n",
         encoding="utf-8")
     monkeypatch.setattr(runner, "commande_moteur",

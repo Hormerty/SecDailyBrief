@@ -37,8 +37,8 @@ otherwise.
 |---|---|
 | A tampered encrypted secret is refused | `tests/test_core.py::test_secret_altere_est_refuse` |
 | An unreadable secret blob gives an empty store instead of raising | `tests/test_core.py::test_un_secret_illisible_donne_un_dictionnaire_vide` |
-| The password never appears in clear | `tests/test_core.py::test_le_mot_de_passe_n_apparait_pas_en_clair` |
-| Without a keyring, the secret stays in the file (the Linux fallback) | `tests/test_core.py::test_sans_trousseau_le_secret_reste_dans_le_fichier` |
+| The password never appears in clear **under DPAPI (Windows)** | `tests/test_core.py::test_le_mot_de_passe_n_apparait_pas_en_clair` |
+| Without a keyring, the secret stays in the file **in clear** — the Linux fallback, deliberately unfixed: issue #92 | `tests/test_core.py::test_sans_trousseau_le_secret_reste_dans_le_fichier` |
 | A keyring that does not answer gives a readable error | `tests/test_trousseau.py::test_un_trousseau_qui_ne_repond_pas_rend_une_erreur_lisible` |
 | A clear that fails while leaving the secret behind is signalled | `tests/test_trousseau.py::test_un_clear_en_echec_qui_laisse_le_secret_est_signale` |
 | The secret is written under the lock | `tests/test_trousseau.py::test_le_secret_est_chiffre_dans_le_verrou` |

@@ -10,8 +10,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - **All four archives are exercised before publication.** The release workflow used to start only
   the Windows zip; it now unpacks both Windows archives and both Linux archives, runs each
-  binary, and requires `--verifier-tube` to answer 0 on the full five-key payload and 3 on a
-  partial one. A portable archive that cannot start now fails the build rather than the download.
+  binary, requires `--verifier-tube` to answer 0 on the full five-key payload and 3 on a partial
+  one, then plays the archive's own `--doctor` on an empty data directory and requires the
+  embedded engine to verify itself. A portable archive that cannot start, or one built with the
+  wrong engine, now fails the build rather than the download.
 - **The adversarial cases are written down** in `docs/TESTS.md`: the situations the project treats
   as adversarial, each with the test that fixes it; the deliberate exceptions, the engine API keys
   in `config.json` first of all; and the four situations that are not covered — two of them with an
