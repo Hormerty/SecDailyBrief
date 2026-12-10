@@ -59,6 +59,13 @@ signed, and the comparison to the commit date yields to `GIT_COMMITTER_DATE`. It
 forgetting a review impossible, not lying about one. Signing the tag would add the second
 guard the day a key exists.
 
+**A reviewer's finding is a claim, not an instruction.** Reproduce it before correcting
+anything — a measurement, a failing test, a command that shows the defect — and write the refusal
+down when it does not reproduce. A claim that reproduces but costs more than it is worth becomes a
+documented exception, not another round. The verdict in the tag is the owner's decision, informed
+by readers: their reports have been wrong — a replay run without the runner's `-e`, a failure
+predicted on a job that passed — and a `BLOQUANT` is not a veto.
+
 **If the review is not back, the release waits.** A late review costs a day; a tag before it
 costs a version number that can never be reused.
 
