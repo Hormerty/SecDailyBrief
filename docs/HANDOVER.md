@@ -108,14 +108,15 @@ daily report on the 1.8.30 line is the 11 December one.
    07:00. The journal must show Safeonweb with a fresh date and no `EMAIL_PASSWORD` error. Expect
    `0 new` on Safeonweb until it publishes something inside the 8 h / 27 h window; compare the
    **date** in `stats.db`, not the count.
-2. **Design items: one left.** #92 (Linux plaintext fallback) and #93 (network preflight) are
-   closed the same day — the three storage cases are written in `docs/PROTECTION.md`, and the
-   preflight now logs its verdict and duration; #94 (archive smoke tests) closed with 1.8.31; the
+2. **Design items: all closed.** #92 (Linux plaintext fallback) and #93 (network preflight) were
+   closed on 10 December — the three storage cases are written in `docs/PROTECTION.md`, and the
+   preflight logs its verdict and duration; #94 (archive smoke tests) closed with 1.8.31. **#95
+   (tag signing) is closed as cosmetic, not planned**: an unsigned annotation can only be forged by
+   someone who already holds the account, and a key living on the same machine as the token adds
+   nothing to that attacker — it becomes a real second factor only with a hardware key or an
+   offline one. Reopen it the day such a key exists, or the day a second maintainer arrives. The
    numbers #4, #9, #16 and #2 this handover used for years were the external review's numbering,
-   not GitHub issues, and each now has a ticket whose title keeps the review number. **#95** (tag
-   signing) stays open and blocked on a key — GPG or SSH, who holds it, where it lives — and the
-   mechanism can be written the day that is decided. Review #7 is closed
-   (`requirements-ci.lock`).
+   not GitHub issues. Review #7 is closed (`requirements-ci.lock`).
 3. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
    changes only on a new measurement or a real translation.
 4. **Housekeeping, done on 10 December**: the task `Veille cyber - declenchement quotidien` was
