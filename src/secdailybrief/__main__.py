@@ -158,7 +158,7 @@ def executer_moteur(mode: str = "rapport") -> int:
         if mode == "sources":
             return module.check_feeds()
         if mode == "liens":
-            return module.check_links()
+            return module.check_country_links()
         if mode == "alerte":
             return module.main_alert()
         if mode == "preview":

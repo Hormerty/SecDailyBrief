@@ -28,7 +28,10 @@ def test_moteur_present_et_verrouille():
 
 def test_points_accroche_utilises_par_l_application():
     for nom in ("STACK_PRODUCTS", "RE_STACK", "_pattern", "detect_stack",
-                "main", "validate_config", "render_html", "send_email"):
+                "main", "validate_config", "render_html", "send_email",
+                # Les trois modes appeles par `executer_moteur` : le nom se verifie ici,
+                # pas dans un faux module (`check_links` n'a jamais existe).
+                "check_feeds", "check_country_links", "main_alert"):
         assert hasattr(veille, nom), f"le moteur n'expose plus {nom}"
     assert isinstance(veille.STACK_PRODUCTS, dict)
 
