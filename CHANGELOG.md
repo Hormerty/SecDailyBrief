@@ -8,9 +8,10 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Changed
 
-- **The engine is re-pinned to `dff4a03`**, 276 980 bytes, `sha256 cc3472b4…7f12`. It carries the
-  three corrections below, tested in the engine repository (168 tests) and replayed here on the
-  vendored bytes.
+- **The engine is re-pinned to `ff14acf`** (the merge commit of engine PR #36), 276 980 bytes,
+  `sha256 cc3472b4…7f12`. It carries the three corrections below, tested in the engine repository
+  (168 tests) and, in `tests/test_engine_compat.py`, against the vendored bytes: the three
+  compatibility tests fail on the previous pin and pass on this one.
 
 ### Fixed
 
