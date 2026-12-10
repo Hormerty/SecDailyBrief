@@ -105,12 +105,16 @@ daily report on the 1.8.30 line is the 11 December one.
    07:00. The journal must show Safeonweb with a fresh date and no `EMAIL_PASSWORD` error. Expect
    `0 new` on Safeonweb until it publishes something inside the 8 h / 27 h window; compare the
    **date** in `stats.db`, not the count.
-2. **Design items accepted, still unscheduled**: #4 (Linux plaintext fallback — status, consent,
-   doc), #9 (network preflight — neutral probe or strict mode), #16 (adversarial tests and archive
-   smoke tests; the 1.8.30 CI step is a first stone), #2 (tag signing; the Sigstore attestation is
-   done), #7 (**done**: `requirements-ci.lock`).
-3. **PR #20 stays open as the record.** The 2 December decision holds; it changes only on a new
-   measurement or a real translation.
+2. **Design items accepted, still unscheduled**, now tracked as real issues. The numbers this
+   handover used for years — #4, #9, #16, #2 — were the external review's numbering, not GitHub
+   issues: they resolved to nothing, because this repository had no open issue at all. Each one
+   now has a ticket whose title keeps the review number: **#92** (review #4, Linux plaintext
+   fallback — status, consent, doc), **#93** (review #9, network preflight — neutral probe or
+   strict mode), **#94** (review #16, adversarial tests and archive smoke tests; the 1.8.30 CI step
+   is a first stone), **#95** (review #2, tag signing; the Sigstore attestation is done). Review
+   #7 is closed (`requirements-ci.lock`).
+3. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
+   changes only on a new measurement or a real translation.
 4. **Housekeeping, not code**: decide whether `SecDailyBrief-1.8.23-win64` should stay now that
    1.8.29 is a usable fallback; and delete or repoint the scheduled task
    `Veille cyber - declenchement quotidien`, whose script
