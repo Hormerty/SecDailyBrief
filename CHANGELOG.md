@@ -4,6 +4,11 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+- **A reviewer's finding is a claim, not an instruction.** `docs/RELEASE.md` now says to reproduce
+  it before correcting anything, to write the refusal down when it does not reproduce, and to
+  treat a `BLOQUANT` as an opinion rather than a veto: the verdict in the tag is the owner's
+  decision, informed by readers whose reports have been wrong.
+
 ## 1.8.31, 10 December 2026
 
 ### Changed
