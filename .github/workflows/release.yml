@@ -269,7 +269,7 @@ jobs:
             donnees="$(mktemp -d)"
             mode="fixe"
             case "$archive" in *-portable.tar.gz) mode="portable" ;; esac
-            SECDAILYBrief_DATA="$donnees" "$binaire" --doctor --json \
+            SECDailyBrief_DATA="$donnees" "$binaire" --doctor --json \
               > "$donnees/rapport.json" 2>/dev/null || true
             if ! python3 tools/verifier_archive.py "$donnees/rapport.json" "$mode"; then
               echo "$archive : diagnostic non conforme" >&2
