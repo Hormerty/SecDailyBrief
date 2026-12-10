@@ -4,6 +4,10 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.32, 10 December 2026
+
+### Changed
+
 - **A reviewer's finding is a claim, not an instruction.** `docs/RELEASE.md` now says to reproduce
   it before correcting anything, to write the refusal down when it does not reproduce, and to
   treat a `BLOQUANT` as an opinion rather than a veto: the verdict in the tag is the owner's
@@ -11,19 +15,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
 - **What protects the password, by platform, is written down.** `docs/PROTECTION.md` names the
   three cases — DPAPI, a desktop keyring, and the Linux plaintext fallback in a 0600 file — and
   says why a consent dialog was refused for the last one (issue #92): the diagnostic already
-  reports it as a warning, names the missing package, and a box at start-up would ask the user to
-  accept something they cannot change.
-
-## 1.8.32, 10 December 2026
-
-### Changed
-
+  reports it as a warning, names the missing package when it is absent, and a box at start-up
+  would ask the user to accept something they cannot change.
 - **The network preflight now says what it did, and the handover says what it proves.** A run
-  writes `Prevol reseau : joignable|injoignable en N s`, so a postponed day can be told apart from
-  a network that was never there without reading the engine's journal. The neutral probe is kept
-  (issue #93): two independent witnesses, not the sources. The measured false negative is in the
-  handover — a blocked witness answers `False` in 0.0 s while a real feed answers 200 in 0.2 s —
-  and the two-hour retry window is what covers it, not a strict mode.
+  writes `Prevol reseau : joignable|injoignable en 0.0 s`, so "the preflight ran and said no" can
+  be told from "no preflight ran" without opening the engine's journal. The fixed probe is kept
+  (issue #93): two known URLs, not the user's perimeter. The measured false negative is in the
+  handover — one dead witness changes nothing, both dead answer `False` in 0.109 s — and the
+  two-hour retry window leaves the block that long to lift; it does not cover a permanent one.
 
 ## 1.8.31, 10 December 2026
 

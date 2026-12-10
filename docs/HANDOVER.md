@@ -2,7 +2,10 @@
 
 State of the two repositories after 1.8.30 was published and deployed on 10 December: this
 version pins the pipe's two bounds, refuses a secret batch whole instead of half applying it, and
-proves the built `--windowed` binary on the pipe in the release workflow. Read this with
+proves the built `--windowed` binary on the pipe in the release workflow. **1.8.31 and 1.8.32
+followed the same day** — the four archives are opened before publication, and the network
+preflight logs its verdict — so the version numbers and desktop state below are the 1.8.30
+snapshot; the CHANGELOG carries what changed since. Read this with
 `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin and the rulesets do and do
 not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks are
 `.tmp\verifier_release_180.py` (any version) and `.tmp\attestations_1830.py` (any version, one
@@ -105,21 +108,21 @@ daily report on the 1.8.30 line is the 11 December one.
    07:00. The journal must show Safeonweb with a fresh date and no `EMAIL_PASSWORD` error. Expect
    `0 new` on Safeonweb until it publishes something inside the 8 h / 27 h window; compare the
    **date** in `stats.db`, not the count.
-2. **Design items accepted, still unscheduled**, now tracked as real issues. The numbers this
-   handover used for years — #4, #9, #16, #2 — were the external review's numbering, not GitHub
-   issues: they resolved to nothing, because this repository had no open issue at all. Each one
-   now has a ticket whose title keeps the review number: **#92** (review #4, Linux plaintext
-   fallback — status, consent, doc), **#93** (review #9, network preflight — neutral probe or
-   strict mode), **#94** (review #16, adversarial tests and archive smoke tests; the 1.8.30 CI step
-   is a first stone), **#95** (review #2, tag signing; the Sigstore attestation is done). Review
-   #7 is closed (`requirements-ci.lock`).
+2. **Design items: one left.** #92 (Linux plaintext fallback) and #93 (network preflight) are
+   closed the same day — the three storage cases are written in `docs/PROTECTION.md`, and the
+   preflight now logs its verdict and duration; #94 (archive smoke tests) closed with 1.8.31; the
+   numbers #4, #9, #16 and #2 this handover used for years were the external review's numbering,
+   not GitHub issues, and each now has a ticket whose title keeps the review number. **#95** (tag
+   signing) stays open and blocked on a key — GPG or SSH, who holds it, where it lives — and the
+   mechanism can be written the day that is decided. Review #7 is closed
+   (`requirements-ci.lock`).
 3. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
    changes only on a new measurement or a real translation.
-4. **Housekeeping, not code**: decide whether `SecDailyBrief-1.8.23-win64` should stay now that
-   1.8.29 is a usable fallback; and delete or repoint the scheduled task
-   `Veille cyber - declenchement quotidien`, whose script
-   `D:\DeepSeek\veille-trigger\declencher-veille.ps1` no longer exists — it fails every morning
-   at 06:00 (`0xFFFD0000`) and has nothing to do with this application.
+4. **Housekeeping, done on 10 December**: the task `Veille cyber - declenchement quotidien` was
+   deleted — its script `D:\DeepSeek\veille-trigger\declencher-veille.ps1` no longer existed and it
+   failed every morning at 06:00 — and its XML is saved in `.tmp\tache-veille-cyber.xml`.
+   `SecDailyBrief-1.8.23-win64` is kept as the long fallback; the versions between it and the
+   current one were removed after each deployment.
 5. **One wording left open**, non-blocking: `_valeur_refusee` says "Vrai quand
    `os.environ[...] = valeur` leverait", while the 32 000 bound is a little stricter than Windows
    (32 001 to 32 748 units are accepted by Windows for `RANSOMWARE_API_KEY` and refused by us).
@@ -164,14 +167,18 @@ daily report on the 1.8.30 line is the 11 December one.
   `point_entree._CLES_SECRETES`, or add the exception with its reason.
 - **`gh.py merge` does not append `/merge`.** The endpoint is
   `PUT /repos/<depot>/pulls/<n>/merge`; `/pulls/<n>` answers 404 and merges nothing.
-- **A silent witness set is not a dead network.** The preflight asks two witnesses
-  (`cert.cyber.gouv.fr/feed/` and the CISA KEV JSON), not the sources, and one answer is enough.
-  Measured on 10 December 2026: with a witness host that does not resolve, `reseau_disponible`
-  answers `False` in 0.0 s while `cert.cyber.gouv.fr` answers 200 in 0.2 s and the CISA JSON in
-  0.4 s — a proxy or a filtered DNS postpones a run on a working network. The run is postponed,
-  not failed, and the daily task retries every 15 minutes for two hours; the journal now records
-  `Prevol reseau : joignable|injoignable en N s`. A strict mode was refused: it would turn a
-  transient proxy into a missing report (issue #93).
+- **A silent witness set is not a dead network.** The preflight asks two fixed URLs
+  (`cert.cyber.gouv.fr/feed/` and the CISA KEV JSON) — both sources of the report, but always the
+  same two, never the user's perimeter — and one answer is enough. Measured on 10 December 2026
+  (`runner._sonde`, headers only, no body): the CERT-FR probe answers `True` in 0.109 s, the CISA
+  one in 0.281 s, and `reseau_disponible()` returns in 0.094 s because the first witness replies.
+  One dead witness therefore delays nothing; **both** must fail for the preflight to say no — with
+  two hosts that do not resolve it answers `False` in 0.109 s, and a proxy that swallows every
+  attempt costs up to 20 s (two witnesses, two tries, 5 s each). The run is then postponed: the
+  process exits 1, the scheduler sees a failure and retries every 15 minutes for two hours, which
+  leaves the block two hours to lift — it does not cover a permanent one. The journal records
+  `Prevol reseau : joignable|injoignable en 0.0 s` (one decimal). A strict mode was refused: it
+  would turn a transient proxy into a missing report (issue #93).
 - **`ref: ${{ github.sha }}` removes the tags from the checkout.** `build.ps1` reads
   `git describe --tags --exact-match`; the build checkouts keep `fetch-depth: 0`.
 - **A failed tag run can be re-tagged only before publication.** Once a release exists, a moved

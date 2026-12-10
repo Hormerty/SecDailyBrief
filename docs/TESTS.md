@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial** — the ones where the obvious
-path fails — and, for each, the test that fixes it. It is not a map of the suite (433 tests on
-Windows: 416 passed and 17 skipped); it is the short list of cases someone decided were worth a
+path fails — and, for each, the test that fixes it. It is not a map of the suite (435 tests on
+Windows: 418 passed and 17 skipped); it is the short list of cases someone decided were worth a
 test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -79,6 +79,7 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | Case | Test |
 |---|---|
 | No network at all: the run is postponed, not failed | `tests/test_runner.py::test_execution_reportee_sans_reseau` |
+| The preflight writes its verdict and its duration, in both outcomes | `tests/test_runner.py::test_le_prevol_journalise_son_verdict_et_sa_duree`, `tests/test_runner.py::test_execution_reportee_sans_reseau` |
 | One witness answering is enough | `tests/test_runner.py::test_reseau_disponible_des_qu_une_source_repond` |
 | Every witness failing means no network | `tests/test_runner.py::test_reseau_indisponible_quand_tout_echoue` |
 
@@ -126,9 +127,11 @@ the download.
 - **A longer stream whose first 64 KiB form a complete document is read whole.** The cap bounds
   the read, not the payload; the parent writes one document and closes. Named in the comment above
   `TAILLE_MAX_TUBE`, in `src/secdailybrief/__main__.py`. No issue: assumed.
-- **What the Linux plaintext fallback tells the user, and whether it asks** has no test because
-  the behaviour is not decided yet: issue #92.
-- **A false negative in the network preflight** (witnesses blocked behind a proxy while the
-  network works) is measured by nothing yet: issue #93.
+- **What the Linux plaintext fallback tells the user** is decided (issue #92, closed): the
+  diagnostic reports it as an *avertissement* and `docs/PROTECTION.md` names the three storage
+  cases. No test asserts what the *window* displays — the doctor's status is what is frozen.
+- **A false negative in the network preflight** is measured (10 December 2026, recorded in the
+  handover) rather than tested: the probe is a real network call, and issue #93, closed, accepted
+  the two-hour retry window as the mitigation.
 - **The graphical interface** is covered by smoke tests (`tests/test_app_smoke.py`) but not by a
   real window on a real desktop, nor by screenshots. No issue: assumed.

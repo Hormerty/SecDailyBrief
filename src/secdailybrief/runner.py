@@ -399,9 +399,10 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                     journal.warning("Historique non enregistre : %s", exc)
                 return Resultat("deja_en_cours")
 
-            # Le pre-vol est une sonde neutre : deux temoins independants, pas les sources. Il est
-            # journalise avec sa duree, parce qu'une journee « sans rapport » doit pouvoir se
-            # distinguer d'un reseau absent sans rouvrir le journal du moteur (issue #93).
+            # Le pre-vol est une sonde fixe : deux URL connues, pas le perimetre de l'utilisateur
+            # (ce sont deux sources du rapport, mais toujours les memes). Il est journalise avec sa
+            # duree, parce qu'une journee « sans rapport » doit pouvoir se distinguer d'un reseau
+            # absent sans rouvrir le journal du moteur (issue #93).
             if preflight:
                 debut_prevol = time.monotonic()
                 disponible = reseau_disponible()
