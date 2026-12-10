@@ -284,11 +284,8 @@ def test_la_fusion_vendorisee_annote_toutes_les_cve():
     assert "⚡" in premier.tags and "⚡" in second.tags
 
 
-def test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison(monkeypatch):
-    """Courriel decoche et tous les webhooks en echec : l'etat ne doit pas etre ecrit."""
-    article = _article_vendorise(lien="https://example.com/alerte",
-                                 cves=("CVE-2026-9001",),
-                                 score=veille.ALERT_THRESHOLD + 10)
+def _alerte_vendorisee_isolee(monkeypatch, article):
+    """Neutralise collecte et enrichissement : seul le chemin de livraison reste a tester."""
     monkeypatch.setattr(veille, "validate_config", lambda: {})
     monkeypatch.setattr(veille, "load_alert_state", lambda: (["deja-vu"], True))
     monkeypatch.setattr(veille, "create_session", lambda: object())
@@ -312,6 +309,18 @@ def test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison(monkeypatch):
                 "collect_redhat", "collect_nvd_vendors", "collect_metasploit_cves",
                 "collect_gcp"):
         monkeypatch.setattr(veille, nom, lambda *a, **k: ([], None))
+
+
+def _smtp_casse(*args, **kwargs):
+    raise OSError("SMTP indisponible")
+
+
+def test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison(monkeypatch):
+    """Courriel decoche et tous les webhooks en echec : l'etat ne doit pas etre ecrit."""
+    article = _article_vendorise(lien="https://example.com/alerte",
+                                 cves=("CVE-2026-9001",),
+                                 score=veille.ALERT_THRESHOLD + 10)
+    _alerte_vendorisee_isolee(monkeypatch, article)
     monkeypatch.setattr(veille, "ALERT_MAIL", False)
     monkeypatch.setattr(veille, "_cibles_webhooks",
                         lambda: [{"type": "slack", "url": "https://exemple.example/hook"}])
@@ -322,3 +331,42 @@ def test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison(monkeypatch):
 
     assert veille.main_alert() == 1
     assert memorisees == []
+
+
+def test_l_alerte_vendorisee_part_par_webhook_si_le_courriel_echoue(monkeypatch):
+    """Un SMTP casse ne doit pas empecher le webhook de livrer (correctif 1.8.34)."""
+    article = _article_vendorise(lien="https://example.com/alerte2",
+                                 cves=("CVE-2026-9002",),
+                                 score=veille.ALERT_THRESHOLD + 10)
+    _alerte_vendorisee_isolee(monkeypatch, article)
+    monkeypatch.setattr(veille, "ALERT_MAIL", True)
+    monkeypatch.setattr(veille, "_cibles_webhooks",
+                        lambda: [{"type": "slack", "url": "https://exemple.example/hook"}])
+    monkeypatch.setattr(veille, "send_email", _smtp_casse)
+    monkeypatch.setattr(veille, "poster_alertes", lambda texte: 1)
+    memorisees = []
+    monkeypatch.setattr(veille, "save_alert_state",
+                        lambda previous, articles: memorisees.append(list(articles)))
+
+    assert veille.main_alert() == 0
+    assert len(memorisees) == 1
+
+
+def test_un_webhook_vendorise_incomplet_ramene_au_courriel(monkeypatch):
+    """Un webhook sans URL n'est pas un canal : le repli courriel s'applique (1.8.34)."""
+    article = _article_vendorise(lien="https://example.com/alerte3",
+                                 cves=("CVE-2026-9003",),
+                                 score=veille.ALERT_THRESHOLD + 10)
+    _alerte_vendorisee_isolee(monkeypatch, article)
+    monkeypatch.setattr(veille, "ALERT_MAIL", False)
+    monkeypatch.setattr(veille, "_cibles_webhooks", lambda: [{"type": "slack"}])
+    monkeypatch.setattr(veille, "poster_alertes", lambda texte: 0)
+    courriels = []
+    monkeypatch.setattr(veille, "send_email", lambda *a, **k: courriels.append(True))
+    memorisees = []
+    monkeypatch.setattr(veille, "save_alert_state",
+                        lambda previous, articles: memorisees.append(list(articles)))
+
+    assert veille.main_alert() == 0
+    assert courriels == [True]
+    assert len(memorisees) == 1

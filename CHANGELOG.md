@@ -4,6 +4,26 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.34, 10 December 2026
+
+### Changed
+
+- **The engine is re-pinned to `5c76198`** (the merge commit of engine PR #37), 278 085 bytes,
+  `sha256 e13be416…8b30`. It carries the two alert fixes below, tested in the engine repository
+  (171 tests) and, in `tests/test_engine_compat.py`, against the vendored bytes: both
+  compatibility tests fail on the previous pin.
+
+### Fixed
+
+- **A failing e-mail no longer prevents the webhook from delivering the alert.** `send_email` ran
+  before `poster_alertes`, so an SMTP exception left `main_alert` before the second channel was
+  tried. The failure is caught now: if a webhook delivers, the state is written and the run exits
+  0; with no usable webhook the exception propagates as before, and the state stays untouched.
+- **A configured but unusable webhook no longer cancels the e-mail fallback.** `canaux` was tested
+  for presence alone, so a webhook without a URL blocked the fallback while `poster_alertes`
+  ignored it. A shared `_cible_utilisable` decides on both sides now: the e-mail fallback applies
+  when no webhook can actually be tried.
+
 ## 1.8.33, 10 December 2026
 
 ### Changed
