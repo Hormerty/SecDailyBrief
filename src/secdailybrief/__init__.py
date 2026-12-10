@@ -1,3 +1,3 @@
 """SecDailyBrief — application de bureau autour du moteur de veille."""
 
-__version__ = "1.8.32"
+__version__ = "1.8.33"

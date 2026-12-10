@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -243,3 +244,81 @@ def _libre():
         yield True
 
     return verrou()
+
+
+# --- Invariants moteur que l'application depend de la copie vendorisee -----------------------
+# `docs/RELEASE.md` : un test vert dans le depot moteur ne prouve pas que les octets livres
+# portent le correctif. Ces trois tests lisent `vendor/veille.py` et etaient rouges sur
+# l'epingle precedente (8e3ab36).
+
+def _article_vendorise(source="X", lien="https://example.com/1", cves=(), tags="", score=0):
+    return veille.Article(source=source, title="t", link=lien,
+                          date=datetime(2026, 12, 10, tzinfo=timezone.utc),
+                          tags=tags, cves=cves, score=score)
+
+
+def test_la_corroboration_vendorisee_compte_par_cve():
+    """Deux CVE a deux sources ne font pas trois sources : le maximum, pas l'union."""
+    article = _article_vendorise(cves=("CVE-2026-0001", "CVE-2026-0002"), score=10)
+    veille.apply_corroboration(
+        {"X": [article]},
+        {"CVE-2026-0001": {"A", "B"}, "CVE-2026-0002": {"A", "C"}})
+    assert article.corroborated == 2
+    assert article.score == 10
+
+
+def test_la_fusion_vendorisee_annote_toutes_les_cve():
+    """L'article fusionne annote les deux articles conserves, pas seulement le premier."""
+    premier = _article_vendorise(source="A", lien="https://example.com/a1",
+                                 cves=("CVE-2026-1001",), score=10)
+    second = _article_vendorise(source="B", lien="https://example.com/b1",
+                                cves=("CVE-2026-1002",), score=10)
+    fusion = _article_vendorise(source="C", lien="https://example.com/c1",
+                                cves=("CVE-2026-1001", "CVE-2026-1002"),
+                                tags="⚡", score=10)
+
+    veille.group_articles([([premier], None), ([second], None), ([fusion], None)])
+
+    assert premier.also_covered == [("C", "https://example.com/c1")]
+    assert second.also_covered == [("C", "https://example.com/c1")]
+    assert "⚡" in premier.tags and "⚡" in second.tags
+
+
+def test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison(monkeypatch):
+    """Courriel decoche et tous les webhooks en echec : l'etat ne doit pas etre ecrit."""
+    article = _article_vendorise(lien="https://example.com/alerte",
+                                 cves=("CVE-2026-9001",),
+                                 score=veille.ALERT_THRESHOLD + 10)
+    monkeypatch.setattr(veille, "validate_config", lambda: {})
+    monkeypatch.setattr(veille, "load_alert_state", lambda: (["deja-vu"], True))
+    monkeypatch.setattr(veille, "create_session", lambda: object())
+    monkeypatch.setattr(veille, "demarrer_budget", lambda: None)
+    monkeypatch.setattr(veille, "sources_alerte", lambda: [])
+    monkeypatch.setattr(veille, "fetch_mirage_stats", lambda session: {})
+    monkeypatch.setattr(veille, "enrich_with_mirage", lambda groupes, stats: None)
+    monkeypatch.setattr(veille, "open_db", lambda: None)
+    monkeypatch.setattr(veille, "record_source_results", lambda conn, resultats: None)
+    monkeypatch.setattr(veille, "load_cvss_cache", lambda conn: {})
+    monkeypatch.setattr(veille, "load_products", lambda conn: {})
+    monkeypatch.setattr(veille, "enrich", lambda *a, **k: None)
+    monkeypatch.setattr(veille, "group_articles", lambda resultats: ({}, []))
+    monkeypatch.setattr(veille, "dedupe_ransomware", lambda resultats: resultats)
+    monkeypatch.setattr(veille, "preselect", lambda groupes, connus: {"X": [article]})
+    monkeypatch.setattr(veille, "choose_alerts", lambda candidats, connus: [article])
+    monkeypatch.setattr(veille, "render_alert", lambda envoi, reste: ("s", "h", "t"))
+    monkeypatch.setattr(veille, "message_alerte", lambda envoi, reste: "alerte")
+    for nom in ("collect_cisa_kev", "collect_github_advisories",
+                "collect_ransomware_victims", "collect_hibp", "collect_euvd",
+                "collect_redhat", "collect_nvd_vendors", "collect_metasploit_cves",
+                "collect_gcp"):
+        monkeypatch.setattr(veille, nom, lambda *a, **k: ([], None))
+    monkeypatch.setattr(veille, "ALERT_MAIL", False)
+    monkeypatch.setattr(veille, "_cibles_webhooks",
+                        lambda: [{"type": "slack", "url": "https://exemple.example/hook"}])
+    monkeypatch.setattr(veille, "poster_alertes", lambda texte: 0)
+    memorisees = []
+    monkeypatch.setattr(veille, "save_alert_state",
+                        lambda previous, articles: memorisees.append(list(articles)))
+
+    assert veille.main_alert() == 1
+    assert memorisees == []
