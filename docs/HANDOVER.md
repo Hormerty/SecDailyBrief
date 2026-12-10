@@ -1,19 +1,29 @@
-# Handover, 10 December 2026 (after 1.8.32)
+# Handover, 10 December 2026 (after 1.8.33)
 
-State of the two repositories after three versions went out and were deployed on 10 December:
-**1.8.30** pinned the pipe's two bounds and proved the built binary on the pipe, **1.8.31** opens all
-four archives before publication, **1.8.32** makes the network preflight say what it did. Read this
-with `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin, the rulesets and the
-password storage do and do not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable checks
-are `.tmp\verifier_release_180.py` (any version), `.tmp\attestations_1830.py` (any version, one
-argument) and `.tmp\suivre_release_1830.py` — session scripts, not versioned.
+State of the two repositories after four versions went out and were deployed on 10 December:
+**1.8.30** pinned the pipe's two bounds and proved the built binary on the pipe, **1.8.31** opened
+all four archives before publication, **1.8.32** made the network preflight say what it did, and
+**1.8.33** carries the four fixes of the 9 December external audit, three of them in the engine.
+Read this with `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin, the rulesets
+and the password storage do and do not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable
+checks are `.tmp\verifier_release_180.py` (any version), `.tmp\attestations_1830.py` (any version,
+one argument) and `.tmp\suivre_release_1830.py` — session scripts, not versioned.
 
 ## What is published
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.32 | merged by PR #102, tagged `v1.8.32` on `178d778`, four archives, `SHA256SUMS`, five attestations, **0 écart** |
-| engine `Sec_Daily_report-` | commit `8e3ab36` | unchanged since 1.8.29: `sha256 30f6d5f6…22cc`, 276 027 octets, 131 sources |
+| `SecDailyBrief` | 1.8.33 | merged by PR #108, tagged `v1.8.33` on `d8ef7e5`, four archives, `SHA256SUMS`, **0 écart** |
+| engine `Sec_Daily_report-` | commit `ff14acf` | merge of engine PR #36: `sha256 cc3472b4…7f12`, 276 980 octets, 131 sources |
+
+**1.8.33** is the audit lot. The engine carries three corrections: an alert is no longer remembered
+when no channel delivered it (code 1, state untouched), corroboration takes the best-covered CVE's
+source count instead of adding up the sources of different CVEs, and the multi-CVE merge annotates
+every kept article it duplicates. In the application, "Check the links" called
+`module.check_links()`, which the engine never had; it calls `check_country_links()` now, and the
+real contract is pinned in `tests/test_engine_compat.py`. Three compatibility tests read
+`vendor/veille.py` and are red on the previous pin: that is what proves the bytes shipped in the
+archives carry the fixes, not just the engine repository's copy of them.
 
 **1.8.32** logs the preflight's verdict and duration per run
 (`Prevol reseau : joignable|injoignable en 0.0 s`), records the decision to keep the fixed probe
@@ -38,6 +48,10 @@ two collection reads, and attested every published file.
 
 The tags are annotated by `tools/etiqueter.py`:
 
+- `v1.8.33` — `arbre: 890680ce`, `relu_sur: 5b55fc6`, `relu_le: 2026-12-10T17:02:00Z`,
+  `revue: aller`, two independent readers; the first reading was `BLOQUANT` (the note named
+  `dff4a03`, the branch head, while the lock held `ff14acf`, and the "replayed on the vendored
+  bytes" claim had no test behind it), both points reproduced and corrected before the tag;
 - `v1.8.32` — `arbre: 8845eff2`, `relu_sur: d7ece7f`, `relu_le: 2026-12-10T14:45:00Z`,
   `revue: aller`, two independent readers;
 - `v1.8.31` — `arbre: 61d70808`, `relu_sur: c78cbc7`, `relu_le: 2026-12-10T12:20:00Z`;
@@ -55,10 +69,12 @@ After publication, for each version:
   README at the right version, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe`
   plus `uninstall.ps1` or the binary plus `uninstall.sh`;
 - `verifier_release_180.py` reports **0 écart** and the API reports one build-provenance
-  attestation per asset (five);
+  attestation per asset (five). 1.8.33 carries **two per asset**: the `publier` job ran a second
+  time after GitHub answered `HTTP 500` at release creation, and each run attests; both sets bind
+  the same bytes to the same commit, and attestations cannot be deleted;
 - `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`;
 - CI on the tagged commit: `tests` (Windows and Linux) and `CodeQL` green; on the engine
-  `8e3ab36`, `contrôles` and `CodeQL` green.
+  `ff14acf`, `contrôles` and `CodeQL` green.
 
 ## The 1.8.32 day
 
@@ -70,37 +86,50 @@ After publication, for each version:
 | app #102 | the notes corrected against the real preflight measurements |
 | app #103 | issue #95 (tag signing) closed as cosmetic, with its reopening condition |
 
+## The 1.8.33 day
+
+| PR | What it delivered |
+|---|---|
+| app #107 | the four fixes: `check_country_links`, engine re-pin `dff4a03`, three compatibility tests written red first |
+| engine #36 | an undelivered alert is not remembered, corroboration per CVE, multi-CVE merge annotates every target |
+| app #108 | 1.8.33: version, note, re-pin to the merge commit `ff14acf`, and the two review corrections |
+
+The audit document itself (PR #106, not merged) is **still open and not part of this release**: its
+revision — status header, the "owner's decision" section that contradicts issue #92, the S1 argument
+— is the owner's decision.
+
 `docs/TESTS.md` gained the adversarial inventory (issue #94, closed with 1.8.31): each case the
 suite defends against, the test that fixes it, the deliberate exceptions — the engine API keys in
 clear in `config.json` — and what is not covered.
 
-Tests: **435 collected**; Windows **418 passed, 17 skipped**; Linux (WSL) **428 and 7**;
+Tests: **439 collected**; Windows **422 passed, 17 skipped**; Linux (WSL) **432 and 7**;
 `ruff --select F,E9,B` clean; the literal ratchet **24/24, 0 new**.
 
 ## Repository state
 
 ```
-SecDailyBrief      main at bf946c1, clean; tags v1.8.29 (5c6fd82), v1.8.30 (087fa94),
-                   v1.8.31 (17d732b), v1.8.32 (178d778); 418 tests green and 17 skipped on
-                   Windows, 428 and 7 on Linux (WSL); no issue, no pull request open
-Sec_Daily_report-  main at 8e3ab36, clean; 162 tests and _check_veille.py OK; open: PR #20
+SecDailyBrief      main at d8ef7e5, clean; tags v1.8.29 (5c6fd82), v1.8.30 (087fa94),
+                   v1.8.31 (17d732b), v1.8.32 (178d778), v1.8.33 (d8ef7e5); 439 tests, 422 green
+                   and 17 skipped on Windows, 432 and 7 on Linux (WSL); no issue open, PR #106
+                   (the audit document) open and awaiting a decision
+Sec_Daily_report-  main at ff14acf, clean; 168 tests and _check_veille.py OK; open: PR #20
                    (Heise Alerts, draft) — the measurement that refused the feed and the decision
                    comment of 2 December, kept as the record
 ```
 
 ## Desktop state
 
-**1.8.32 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.32-win64` (1 616
-files, `FileVersion 1.8.32.0`). It was extracted from the verified archive, launched once so the
+**1.8.33 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.33-win64` (1 616
+files, `FileVersion 1.8.33.0`). It was extracted from the verified archive, launched once so the
 startup migration rewrote both tasks, and closed; `--doctor` answers **11 checks, 0 failure** with
-the engine `8e3ab36` verified. The two tasks point at it:
+the engine `ff14acf` verified. The two tasks point at it:
 
 - `SecDailyBrief` — `--run --planifie`, next run **11 December 07:00**;
-- `SecDailyBrief-Alerte` — `--alerte --planifie`, every three hours.
+- `SecDailyBrief-Alerte` — `--alerte --planifie`, next run **10 December 19:17**, every three hours.
 
 `D:\SecDailyBrief-data` is shared, so a rollback loses no history. One older install remains:
-`SecDailyBrief-1.8.23-win64`, the owner's long-standing fallback. 1.8.29, 1.8.30 and 1.8.31 were
-removed after each deployment.
+`SecDailyBrief-1.8.23-win64`, the owner's long-standing fallback. 1.8.29 to 1.8.32 were removed
+after each deployment.
 
 The day left one useful record. **1.8.29 was deployed at 07:23** and its first real run was the
 08:17 alert: `code=0` in 334.4 s, and `stats.db` then held Safeonweb at
@@ -117,21 +146,40 @@ The task `Veille cyber - declenchement quotidien` was deleted: its script
 
 ## What remains
 
-1. **Nothing is open in the application repository** — no issue, no pull request. The four review
-   tickets of 10 December are closed with their decisions written down: #92 (Linux plaintext
-   fallback — documented, no consent dialog), #93 (preflight — fixed probe, measured false
-   negative), #94 (archive smoke tests — in the release workflow), #95 (tag signing — cosmetic, to
-   be reopened only with a hardware or off-machine key).
-2. **Watch the first runs on the 1.8.32 line**: the alert of 10 December evening and the report of
-   11 December 07:00. The journal must now carry `Prevol reseau : joignable|injoignable en N s`,
-   and Safeonweb must keep a fresh date with no `EMAIL_PASSWORD` error. Expect `0 new` on
-   Safeonweb until it publishes inside the 8 h / 27 h window; compare the **date** in `stats.db`,
-   not the count.
-3. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
+1. **The audit document (PR #106) is the only thing open in the application repository**, and the
+   only issue is that it is not one: the four review tickets of 10 December are closed with their
+   decisions written down: #92 (Linux plaintext fallback — documented, no consent dialog), #93
+   (preflight — fixed probe, measured false negative), #94 (archive smoke tests — in the release
+   workflow), #95 (tag signing — cosmetic, to be reopened only with a hardware or off-machine key).
+   The revision of PR #106 — status header, the "owner's decision" section that contradicts #92, the
+   S1 argument — is the owner's decision; the code fixes it described shipped in 1.8.33.
+2. **Watch the first runs on the 1.8.33 line**: the alert of 10 December 19:17 and the report of
+   11 December 07:00. The journal must still carry `Prevol reseau : joignable|injoignable en N s`,
+   and Safeonweb must keep a fresh date with no `EMAIL_PASSWORD` error. Compare the **date** in
+   `stats.db`, not the count.
+3. **Two alert paths remain open, by arbitration** (the second reader's findings 2 and 3, both
+   predating 1.8.33): with the e-mail checked but SMTP failing, `send_email` raises before the
+   webhook is tried; with the e-mail unchecked and a webhook present but incomplete, no e-mail
+   fallback happens and the run returns 1 every three hours. The `poster_alertes` docstring makes
+   the webhook a duplicate, never a replacement, so changing this is a product decision. Reopen the
+   day the two become independent channels.
+4. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
    changes only on a new measurement or a real translation.
-4. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
+5. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
 
-## Traps the 1.8.31 and 1.8.32 lots added
+## Traps the 1.8.31 to 1.8.33 lots added
+
+- **A compatibility test written after the re-pin proves nothing.** The suite was still green on the
+  old pin: the changelog's "replayed on the vendored bytes" had no test behind it until three
+  compatibility tests were added **and watched red on `8e3ab36`**. `docs/RELEASE.md` says to write
+  them before the re-pin; the readers caught that it had not been done.
+- **The note names the lock, not the branch head.** `dff4a03` and `ff14acf` carry the same bytes,
+  but the lock held `ff14acf` and the note said `dff4a03`: false even when the code is identical.
+- **GitHub can answer `HTTP 500` on a merge or a release creation** while the PR is
+  `mergeable_state: clean` and every check is green. The merge was pushed as a local merge commit
+  whose tree is identical to the reviewed one (verified), and the `publier` job was re-run.
+- **Re-running `publier` attests again.** 1.8.33 carries two attestations per asset, both binding
+  the same bytes and commit; they cannot be deleted. Say so rather than claim "one per asset".
 
 - **GitHub runs bash steps with `-e`.** A step that expects a non-zero exit code must capture it
   with `|| code=$?`; otherwise the shell leaves on that code before the test. The first 1.8.31
