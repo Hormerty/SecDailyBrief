@@ -40,8 +40,9 @@ def _recevoir_secrets() -> int:
     un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
     Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
     réécrire `CONFIG_FILE` ou l'ancre TLS. Le lot est posé ensemble ou pas du tout : la charge
-    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur au-delà de `LONGUEUR_MAX_VALEUR` écarte
-    la charge entière plutôt que de laisser l'environnement à moitié rempli.
+    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur au-delà de `LONGUEUR_MAX_VALEUR` — ou
+    portant un octet NUL, que `os.environ` refuse aussi — écarte la charge entière plutôt que
+    de laisser l'environnement à moitié rempli.
 
     Renvoie le nombre de clés posées : zéro quand le tube n'a rien donné, et c'est ce compte
     qui distingue, pour `--verifier-tube`, un tube lu d'un environnement qui portait déjà les
@@ -78,11 +79,13 @@ def _recevoir_secrets() -> int:
         return 0
     retenues = {cle: valeur for cle, valeur in donnees.items()
                 if cle in _CLES_SECRETES and isinstance(valeur, str)}
-    trop_longues = [cle for cle, valeur in retenues.items()
-                    if len(valeur) > LONGUEUR_MAX_VALEUR]
-    if trop_longues:
+    # Deux valeurs que `os.environ[...]` refuse en levant : au-dela de la borne, et un octet NUL.
+    # Dans les deux cas le lot entier est ecarte, sinon l'environnement resterait a moitie rempli.
+    refusees = [cle for cle, valeur in retenues.items()
+                if len(valeur) > LONGUEUR_MAX_VALEUR or "\x00" in valeur]
+    if refusees:
         logging.getLogger(__name__).warning(
-            "Tube : valeur trop longue pour %s, lot ecarte", ", ".join(trop_longues))
+            "Tube : valeur refusee pour %s, lot ecarte", ", ".join(refusees))
         return 0
     for cle, valeur in retenues.items():
         os.environ[cle] = valeur

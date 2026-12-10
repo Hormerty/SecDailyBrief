@@ -259,16 +259,34 @@ def test_un_octet_de_plus_que_64_kio_perd_le_lot(environnement_vide, monkeypatch
 
 
 def test_une_valeur_trop_longue_perd_le_lot_entier(environnement_vide, monkeypatch):
-    """Windows leve `ValueError` au-dela de 32 767 caracteres, au milieu de la boucle.
+    """Une valeur au-dela de la borne ecarte la charge, au lieu d'en poser la moitie.
 
-    Le lot restait a moitie pose : `EMAIL_PASSWORD` en place et `WEBHOOKS` perdu, sans que rien
-    ne le signale. Une valeur d'un caractere de trop ecarte la charge entiere, comme un tube
-    trop gros.
+    La valeur est sur la deuxieme cle, pas sur la premiere : un correctif qui ne verifierait que
+    la cle de tete passerait sinon. Trente-deux mille un caracteres depassent notre borne tout
+    en restant sous ce que Windows accepterait pour ce nom : c'est la borne du code qui refuse,
+    et c'est voulu — elle est sous la plus petite valeur que Windows refuserait, donc l'exception
+    du systeme ne peut plus lever au milieu de la boucle.
     """
     trop_longue = "x" * (point_entree.LONGUEUR_MAX_VALEUR + 1)
-    charge = json.dumps({nom: (trop_longue if rang == 0 else "v")
+    charge = json.dumps({nom: (trop_longue if rang == 1 else "v")
                          for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
     assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_avec_octet_nul_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """`os.environ[...]` refuse aussi un octet NUL, et levait donc au milieu de la boucle.
+
+    Meme regle que la borne de longueur : le lot est ecarte entierement, jamais laisse a moitie
+    pose. Le scenario est celui d'un tube corrompu, pas d'une valeur trop longue.
+    """
+    charge = json.dumps({nom: ("a\u0000b" if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
     monkeypatch.setattr(sys, "stdin", _tube(charge))
 
     point_entree._recevoir_secrets()
