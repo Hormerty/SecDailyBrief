@@ -34,8 +34,8 @@ FUSEAU_PAR_DEFAUT = "Europe/Brussels"
 #: litteral IPv6. Meme expression que `veille.HOTE_DNS` : une adresse sans hote ne livre rien, et
 #: l'accepter ici faisait sauter le repli courriel cote moteur.
 HOTE_DNS = re.compile(
-    r"(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.)*"
-    r"[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.?")
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.?")
 #: Une adresse doit avoir un domaine et un point : « @ » seul et « a@b » ne recoivent rien.
 #: `fullmatch` et non `match` : sans ancrage, « a@b.co, other@c.de » passait pour une adresse,
 #: et le moteur la refusait quatre minutes plus tard, au run de 06:00. La virgule, le point-virgule
@@ -338,12 +338,16 @@ def _hote_valide(hote: str) -> bool:
     """
     if not hote:
         return False
+    if "%" in hote:                       # zone ID IPv6 (`fe80::1%eth0`) : pas un hote de webhook
+        return False
     if ":" in hote:                       # IPv6 : urlsplit a retire les crochets
         try:
             ipaddress.ip_address(hote)
         except ValueError:
             return False
         return True
+    if len(hote.rstrip(".")) > 253:       # longueur maximale d'un nom DNS
+        return False
     return HOTE_DNS.fullmatch(hote) is not None
 
 

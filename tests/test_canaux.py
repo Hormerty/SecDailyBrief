@@ -122,8 +122,21 @@ def test_un_hote_invalide_est_refuse():
     from secdailybrief import config
 
     for adresse in ("http://ho st:8080", "http://-host:8080", "http://host..:8080",
-                    "http://host%20:8080", "http://host:"):
+                    "http://host%20:8080", "http://host:", "http://_:8080",
+                    "http://host_:8080", "http://[fe80::1%25eth0]:8080"):
         assert config.canaux_invalides({"slack": True}, {"slack": adresse}) == ("slack", "url"), \
             adresse
     assert config.canaux_invalides({"slack": True},
                                    {"slack": "http://[2001:db8::1]:8080/x"}) is None
+
+
+def test_un_hote_trop_long_est_refuse():
+    """Un nom DNS fait au plus 253 octets ; cinq labels de 63 en font 319."""
+    from secdailybrief import config
+
+    trop_long = ".".join(["a" * 63] * 5)
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": f"http://{trop_long}:8080"}) == ("slack", "url")
+    a_la_limite = ".".join(["a" * 63] * 3 + ["a" * 61])
+    assert config.canaux_invalides({"slack": True},
+                                   {"slack": f"http://{a_la_limite}:8080"}) is None
