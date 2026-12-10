@@ -7,6 +7,8 @@ import json
 import os
 import sys
 
+import pytest
+
 from secdailybrief import __main__ as point_entree
 from secdailybrief import logging_setup, runner
 
@@ -181,6 +183,185 @@ def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
     point_entree._recevoir_secrets()
 
     assert "EMAIL_PASSWORD" not in os.environ
+
+
+@pytest.fixture
+def environnement_vide(monkeypatch):
+    """Retire les cinq cles avant le test et apres, pour ne pas salir le poste."""
+    noms = point_entree._CLES_SECRETES
+    for nom in noms:
+        monkeypatch.delenv(nom, raising=False)
+    yield noms
+    for nom in noms:
+        os.environ.pop(nom, None)
+
+
+def _tube(donnees):
+    """Faux `sys.stdin` qui porte le tube : pas un terminal, un `buffer` lisible."""
+    class Faux:
+        def __init__(self):
+            self.buffer = io.BytesIO(donnees)
+
+        def isatty(self):
+            return False
+
+    return Faux()
+
+
+def _charge_de_taille(taille, noms):
+    """JSON valide de taille exacte, chaque valeur a la borne des valeurs ou en dessous.
+
+    Le remplissage tient dans les valeurs : sans cette contrainte, une charge de 64 Kio
+    franchirait aussi la borne des valeurs, et les deux refus se masqueraient l'un l'autre.
+    """
+    valeurs = {nom: "v" for nom in noms}
+    for nom in noms:
+        manque = taille - len(json.dumps(valeurs).encode("utf-8"))
+        if manque <= 0:
+            break
+        valeurs[nom] += "x" * min(manque, point_entree.LONGUEUR_MAX_VALEUR - len(valeurs[nom]))
+    charge = json.dumps(valeurs).encode("utf-8")
+    assert len(charge) == taille, f"{len(charge)} octets, {taille} attendus"
+    return charge
+
+
+def test_une_charge_de_exactement_64_kio_est_acceptee(environnement_vide, monkeypatch):
+    """Le plafond est inclusif, et c'est bien 64 Kio : 65 536 octets passent.
+
+    Les deux bornes sont ecrites en clair, volontairement : derivees de `TAILLE_MAX_TUBE`,
+    elles suivraient le code et ne prouveraient plus rien. Sans cette borne haute, n'importe
+    quel plafond plus petit laissait la suite verte — la revue de 1.8.29 l'a releve.
+    """
+    charge = _charge_de_taille(64 * 1024, environnement_vide)
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    attendues = json.loads(charge)
+    for nom in environnement_vide:
+        assert os.environ[nom] == attendues[nom]
+
+
+def test_un_octet_de_plus_que_64_kio_perd_le_lot(environnement_vide, monkeypatch):
+    """Un octet au-dela du plafond suffit : la charge tronquee est invalide, rien n'est pose.
+
+    La charge est valide entiere et ses valeurs restent a la borne des valeurs ou en dessous :
+    le refus ne peut donc venir que du plafond du tube. Sans cette borne basse, un plafond plus
+    grand laissait la suite verte.
+    """
+    charge = _charge_de_taille(64 * 1024 + 1, environnement_vide)
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_trop_longue_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """Une valeur au-dela de la borne ecarte la charge, au lieu d'en poser la moitie.
+
+    La valeur est sur la deuxieme cle, pas sur la premiere : un correctif qui ne verifierait que
+    la cle de tete passerait sinon. Trente-deux mille un caracteres depassent notre borne tout
+    en restant sous ce que Windows accepterait pour ce nom : c'est la borne du code qui refuse,
+    et c'est voulu — elle est sous la plus petite valeur que Windows refuserait, donc l'exception
+    du systeme ne peut plus lever au milieu de la boucle.
+    """
+    trop_longue = "x" * 32_001
+    charge = json.dumps({nom: (trop_longue if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_hors_bmp_compte_double(environnement_vide, monkeypatch):
+    """Windows mesure des unites UTF-16 : 16 001 emoji font 32 002 unites, au-dela de la borne.
+
+    Comptee en points de code, la meme valeur passerait la borne du code et serait posee ;
+    mesuree comme le systeme la mesure, elle est refusee. Le motif est la borne, pas une
+    exception du systeme : trente-deux mille unites plus le nom tiennent sous la limite Windows.
+    """
+    charge = json.dumps({nom: ("\U0001F600" * 16_001 if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)},
+                        ensure_ascii=False).encode("utf-8")
+    assert len(charge) < point_entree.TAILLE_MAX_TUBE, "le refus doit venir de la valeur"
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_avec_octet_nul_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """`os.environ[...]` refuse aussi un octet NUL, et levait donc au milieu de la boucle.
+
+    Meme regle que la borne de longueur : le lot est ecarte entierement, jamais laisse a moitie
+    pose. Le scenario est celui d'un tube corrompu, pas d'une valeur trop longue.
+    """
+    charge = json.dumps({nom: ("a\u0000b" if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_une_valeur_a_la_borne_est_acceptee(environnement_vide, monkeypatch):
+    """La borne est inclusive, et tient compte du nom le plus long : 32 000 unites passent.
+
+    La valeur est posee sur la cle au nom le plus long : Windows compte le nom dans sa limite,
+    donc une marge calculee sur `EMAIL_PASSWORD` ne prouverait rien pour `RANSOMWARE_API_KEY`.
+    """
+    plus_long = max(environnement_vide, key=len)
+    valeur = "x" * 32_000
+    charge = json.dumps({nom: (valeur if nom == plus_long else "v")
+                         for nom in environnement_vide}).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    assert os.environ[plus_long] == valeur
+
+
+def test_une_valeur_incodable_perd_le_lot_entier(environnement_vide, monkeypatch):
+    """Un surrogate isole n'a pas d'encodage : Windows l'accepte, un environnement POSIX leve.
+
+    La valeur est refusee sur les deux systemes. Acceptee, elle poserait la cle precedente puis
+    ferait lever la suivante sous Linux : exactement le lot a moitie pose que la 1.8.30 ferme.
+    """
+    charge = json.dumps({nom: ("\ud800" if rang == 1 else "v")
+                         for rang, nom in enumerate(environnement_vide)}).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", _tube(charge))
+
+    point_entree._recevoir_secrets()
+
+    for nom in environnement_vide:
+        assert nom not in os.environ
+
+
+def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypatch):
+    """Le binaire fenetre n'a pas d'autre observateur : le code de sortie dit si le tube a ete lu.
+
+    C'est ce que la CI de publication interroge sur l'executable fige, ou `sys.stdin` vaut None.
+    """
+    complete = json.dumps({nom: "v" for nom in environnement_vide}).encode("utf-8")
+    partiel = json.dumps({nom: "v" for nom in environnement_vide[1:]}).encode("utf-8")
+
+    monkeypatch.setattr(sys, "stdin", _tube(complete))
+    assert point_entree._main(["--verifier-tube"]) == 0
+
+    for nom in environnement_vide:
+        os.environ.pop(nom, None)
+    monkeypatch.setattr(sys, "stdin", _tube(partiel))
+    assert point_entree._main(["--verifier-tube"]) == 3
 
 
 def test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond(monkeypatch):

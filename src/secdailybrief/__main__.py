@@ -3,6 +3,10 @@
 Trois modes, et une règle : **le mode par défaut ouvre l'interface**. Une tâche planifiée
 appelle `--run`, l'aperçu `--preview`, et le mode `--moteur` n'existe que pour
 l'exécutable figé, qui n'a pas d'interpréteur Python séparé à relancer.
+
+`--verifier-tube` n'est pas un mode pour l'utilisateur : il rend un code de sortie qui dit si
+les cinq secrets sont arrivés par le tube, seul moyen d'observer depuis l'extérieur qu'un
+binaire fenêtré lit son descripteur 0.
 """
 from __future__ import annotations
 
@@ -18,47 +22,115 @@ from . import engine, logging_setup, paths, runner, secrets
 _CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
                   "RANSOMWARE_API_KEY", "GITHUB_TOKEN")
 
+# Le tube n'est pas un canal general : les cinq secrets tiennent en quelques centaines d'octets.
+# La lecture est bornee : au-dela, le JSON lu est tronque, donc invalide, et rien n'est pose.
+# Le plafond borne la lecture, pas la charge — un flux plus long dont les premiers octets forment
+# un document complet serait lu entierement, et c'est sans consequence : le parent n'ecrit qu'un
+# document, puis ferme.
+TAILLE_MAX_TUBE = 64 * 1024
 
-def _recevoir_secrets() -> None:
+# Windows refuse un couple nom+valeur au-dela de 32 767 *unites UTF-16*, et `os.environ[...]`
+# leve alors `ValueError` au milieu de la boucle : le lot restait a moitie pose. La borne garde la
+# marge du plus long nom (18 unites) pour que le refus soit le meme sur toutes les plateformes.
+LONGUEUR_MAX_VALEUR = 32_000
+
+
+def _unites_utf16(valeur: str) -> int | None:
+    """La longueur que Windows mesure pour une variable d'environnement, ou None si incodable.
+
+    Ce sont des unites UTF-16, pas des points de code : un caractere hors BMP en occupe deux, et
+    compter les points de code laisserait passer une valeur au-dela de la borne. Un surrogate
+    isole n'a pas d'encodage UTF-8 : Windows l'accepte, un environnement POSIX le refuse en
+    levant. Rendre None le fait ecarter comme les autres valeurs refusees, sur les deux systemes.
+    """
+    try:
+        valeur.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return len(valeur.encode("utf-16-le")) // 2
+
+
+def _valeur_refusee(valeur: str) -> bool:
+    """Vrai quand `os.environ[...] = valeur` leverait, sur l'une ou l'autre plateforme.
+
+    Trois causes, toutes verifiees avant la moindre affectation : une valeur plus longue que la
+    borne, un octet NUL, ou un encodage impossible. Le lot entier est alors ecarte, sinon
+    l'environnement resterait a moitie rempli — c'est le defaut que la 1.8.30 ferme.
+    """
+    unites = _unites_utf16(valeur)
+    return "\x00" in valeur or unites is None or unites > LONGUEUR_MAX_VALEUR
+
+
+def _recevoir_secrets() -> int:
     """Lit les secrets JSON sur l'entrée standard ; ignore un terminal ou un tube muet.
 
     Le parent les écrit sur le tube plutôt que dans l'environnement : celui-ci est lisible par
     un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
     Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
-    réécrire `CONFIG_FILE` ou l'ancre TLS.
+    réécrire `CONFIG_FILE` ou l'ancre TLS. Le lot est posé ensemble ou pas du tout : la charge
+    est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur refusée — plus longue que
+    `LONGUEUR_MAX_VALEUR`, comptée en unités UTF-16 comme Windows ; porteuse d'un octet NUL ;
+    ou impossible à encoder — écarte la charge entière plutôt que de laisser l'environnement à
+    moitié rempli.
+
+    Renvoie le nombre de clés posées : zéro quand le tube n'a rien donné, et c'est ce compte
+    qui distingue, pour `--verifier-tube`, un tube lu d'un environnement qui portait déjà les
+    cinq noms.
     """
     entree = sys.stdin
     if entree is not None:
         try:
             if entree.isatty():
-                return
+                return 0
         except (AttributeError, OSError, ValueError):
-            return
+            return 0
     flux = getattr(entree, "buffer", None)
     if flux is None:
         # Binaire fenêtré : `sys.stdin` peut être None alors que le descripteur 0 est le tube.
         # Un descripteur 0 resté terminal ne doit pas être lu : on y bloquerait.
         try:
             if os.isatty(0):
-                return
+                return 0
             flux = os.fdopen(0, "rb", closefd=False)
         except (OSError, ValueError):
-            return
+            return 0
     try:
-        brut = flux.read(64 * 1024)       # les cinq secrets tiennent largement dedans
+        brut = flux.read(TAILLE_MAX_TUBE)   # les cinq secrets tiennent largement dedans
     except (OSError, ValueError):
-        return
+        return 0
     if not brut:
-        return
+        return 0
     try:
         donnees = json.loads(brut)
     except ValueError:
-        return
+        return 0
     if not isinstance(donnees, dict):
-        return
-    for cle, valeur in donnees.items():
-        if cle in _CLES_SECRETES and isinstance(valeur, str):
-            os.environ[cle] = valeur
+        return 0
+    retenues = {cle: valeur for cle, valeur in donnees.items()
+                if cle in _CLES_SECRETES and isinstance(valeur, str)}
+    # Trois valeurs que `os.environ[...]` refuse en levant : au-dela de la borne, un octet NUL,
+    # et un encodage impossible (surrogate isole). Dans les trois cas le lot entier est ecarte,
+    # sinon l'environnement resterait a moitie rempli.
+    # La longueur se mesure en unites UTF-16, comme Windows : un caractere hors BMP en occupe deux,
+    # et la compter en points de code laisserait passer une valeur que le systeme refuse.
+    refusees = [cle for cle, valeur in retenues.items() if _valeur_refusee(valeur)]
+    if refusees:
+        logging.getLogger(__name__).warning(
+            "Tube : valeur refusee pour %s, lot ecarte", ", ".join(refusees))
+        return 0
+    for cle, valeur in retenues.items():
+        os.environ[cle] = valeur
+    return len(retenues)
+
+
+def _verifier_tube() -> int:
+    """Code de sortie du tube : 0 si les cinq clés sont arrivées, 3 sinon.
+
+    Le binaire figé est construit en `--windowed` : `sys.stdin` y vaut `None`, et rien dans le
+    programme ne dit si le tube a été lu. La CI lui passe une charge connue sur l'entrée
+    standard et lit ce code ; aucune valeur ne sort, ni sur la sortie standard ni au journal.
+    """
+    return 0 if _recevoir_secrets() == len(_CLES_SECRETES) else 3
 
 
 def executer_moteur(mode: str = "rapport") -> int:
@@ -183,12 +255,18 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--planifie", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--check-feeds", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--check-links", action="store_true", help=argparse.SUPPRESS)
+    parseur.add_argument("--verifier-tube", action="store_true", help=argparse.SUPPRESS)
     arguments = parseur.parse_args(argv)
 
     if arguments.json and not arguments.doctor:
         # `--json` n'a de sens qu'avec le diagnostic : le rapport texte est le seul autre
         # consommateur de la sortie, et un drapeau muet se découvrirait en production.
         parseur.error("--json s'utilise avec --doctor")
+
+    # Avant tout le reste : ce mode ne lit ni configuration, ni réseau, ni moteur. C'est ce qui
+    # permet de l'appeler sur un poste nu, et sur le binaire figé dans la CI de publication.
+    if arguments.verifier_tube:
+        return _verifier_tube()
 
     if arguments.moteur:
         _recevoir_secrets()

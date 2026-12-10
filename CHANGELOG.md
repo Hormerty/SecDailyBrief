@@ -4,6 +4,35 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.30, 10 December 2026
+
+### Changed
+
+- **The pipe's 64 KiB cap is now pinned at both ends.** 65 536 bytes are accepted whole and
+  65 537 are dropped whole. Before, the only test carried 64 KiB plus forty-seven bytes —
+  65 583 in all — so it refused a cap of 65 583 or more and nothing else: every cap from 143
+  (the realistic five-key payload, below which that test failed on its own) to 65 582 kept the
+  suite green. Both boundary payloads keep every value at or below the value bound, so the cap
+  cannot be satisfied by the wrong refusal.
+- **The built `--windowed` binary is proven on the pipe.** `--verifier-tube` exits 0 when the
+  five keys arrived and 3 otherwise; the release workflow unpacks the Windows archive, writes a
+  known payload on the real executable's standard input and reads its exit code. It reads that
+  code through `.NET`, not `$LASTEXITCODE`: a graphical binary left at the end of a PowerShell
+  pipeline is started in the background and leaves the variable unset. It is not a mode for
+  users — no configuration is read, no network is touched, and no value leaves the process, the
+  exit code being the only output.
+
+### Fixed
+
+- **A secret value that Windows refuses no longer leaves the batch half applied.**
+  `os.environ[...]` raises `ValueError` beyond 32 767 UTF-16 units, and the loop had already set
+  `EMAIL_PASSWORD` when it raised — the engine then started with its password and without its
+  webhooks, silently. A value carrying a NUL byte raised the same way. Values are now bounded at
+  32 000 UTF-16 units — the measure Windows applies to a name and a value, and 748 below what it
+  accepts for the longest of the five names — and one refused value — too long, NUL-bearing, or
+  not encodable, a lone surrogate being refused on both systems so the batch never ends up half
+  applied — drops the whole batch, exactly as an oversized pipe does.
+
 ## 1.8.29, 9 December 2026
 
 ### Changed

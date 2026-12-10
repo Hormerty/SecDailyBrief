@@ -121,6 +121,50 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File build\build.ps1
 
+      # Ce que la suite ne peut pas prouver : un binaire fenetre n'a pas de `sys.stdin`, et le
+      # seul observateur depuis l'exterieur est un code de sortie. La charge complete doit etre
+      # lue, une charge incomplete refusee. Aucune valeur ne sort du processus.
+      #
+      # Pas de pipeline PowerShell : un binaire d'application graphique place en fin de pipeline
+      # y est lance en arriere-plan, et `$LASTEXITCODE` n'est alors pas renseigne. `.NET` attend
+      # la sortie et lit `ExitCode`, quel que soit le sous-systeme du binaire.
+      - name: Le binaire figé lit-il le tube
+        shell: pwsh
+        run: |
+          function Invoke-Tube([string]$exe, [string]$charge) {
+            $p = New-Object System.Diagnostics.Process
+            $p.StartInfo.FileName = $exe
+            $p.StartInfo.Arguments = "--verifier-tube"
+            $p.StartInfo.UseShellExecute = $false
+            $p.StartInfo.RedirectStandardInput = $true
+            $p.StartInfo.RedirectStandardOutput = $true
+            $p.StartInfo.RedirectStandardError = $true
+            $null = $p.Start()
+            $p.StandardInput.Write($charge)
+            $p.StandardInput.Close()
+            $null = $p.StandardOutput.ReadToEnd()
+            $null = $p.StandardError.ReadToEnd()
+            $p.WaitForExit()
+            return $p.ExitCode
+          }
+
+          $zip = Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip" |
+            Where-Object { $_.Name -notlike '*-portable.zip' } | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "${{ runner.temp }}\fige"
+          $exe = Get-ChildItem "${{ runner.temp }}\fige" -Recurse -Filter SecDailyBrief.exe |
+            Select-Object -First 1
+
+          $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          $code = Invoke-Tube $exe.FullName $complet
+          if ($code -ne 0) {
+            throw "le binaire fige n'a pas lu le tube (code $code)"
+          }
+          $code = Invoke-Tube $exe.FullName '{"EMAIL_PASSWORD":"x"}'
+          if ($code -ne 3) {
+            throw "un tube incomplet n'a pas rendu 3 (code $code)"
+          }
+          echo "Le binaire fige lit le tube et refuse une charge incomplete."
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: archives-windows
