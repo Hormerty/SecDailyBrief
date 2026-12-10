@@ -45,8 +45,9 @@ The tags are annotated by `tools/etiqueter.py`:
 - `v1.8.29` — `arbre: e32e864b`, `relu_sur: c96dcbb`; `v1.8.28` — `arbre: f259a148`,
   `relu_sur: 59c2329`.
 
-`main` (`bf946c1`) advanced by one documentation merge after the `v1.8.32` tag (`178d778`) — the
-same shape as 1.8.29: the tag does not move, and the tag's tree is the tree that was read.
+`main` advanced by documentation merges after the `v1.8.32` tag (`178d778`) — this handover is one
+of them — the same shape as 1.8.29: the tag does not move, and the tag's tree is the tree that was
+read.
 
 After publication, for each version:
 
