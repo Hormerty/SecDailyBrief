@@ -8,6 +8,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
   it before correcting anything, to write the refusal down when it does not reproduce, and to
   treat a `BLOQUANT` as an opinion rather than a veto: the verdict in the tag is the owner's
   decision, informed by readers whose reports have been wrong.
+- **What protects the password, by platform, is written down.** `docs/PROTECTION.md` names the
+  three cases — DPAPI, a desktop keyring, and the Linux plaintext fallback in a 0600 file — and
+  says why a consent dialog was refused for the last one (issue #92): the diagnostic already
+  reports it as a warning, names the missing package, and a box at start-up would ask the user to
+  accept something they cannot change.
 
 ## 1.8.32, 10 December 2026
 
