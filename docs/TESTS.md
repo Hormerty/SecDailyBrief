@@ -78,7 +78,7 @@ and the startup migration moves them to the secret store when it can. `test_conf
 
 | Case | Test |
 |---|---|
-| No network at all: the run is postponed, not failed | `tests/test_runner.py::test_execution_reportee_sans_reseau` |
+| No network at all: the runner returns `reseau` and the report is postponed, not lost (the process exits 1, so the task retries) | `tests/test_runner.py::test_execution_reportee_sans_reseau` |
 | The preflight writes its verdict and its duration, in both outcomes | `tests/test_runner.py::test_le_prevol_journalise_son_verdict_et_sa_duree`, `tests/test_runner.py::test_execution_reportee_sans_reseau` |
 | One witness answering is enough | `tests/test_runner.py::test_reseau_disponible_des_qu_une_source_repond` |
 | Every witness failing means no network | `tests/test_runner.py::test_reseau_indisponible_quand_tout_echoue` |

@@ -18,11 +18,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
   reports it as a warning, names the missing package when it is absent, and a box at start-up
   would ask the user to accept something they cannot change.
 - **The network preflight now says what it did, and the handover says what it proves.** A run
-  writes `Prevol reseau : joignable|injoignable en 0.0 s`, so "the preflight ran and said no" can
-  be told from "no preflight ran" without opening the engine's journal. The fixed probe is kept
-  (issue #93): two known URLs, not the user's perimeter. The measured false negative is in the
-  handover — one dead witness changes nothing, both dead answer `False` in 0.109 s — and the
-  two-hour retry window leaves the block that long to lift; it does not cover a permanent one.
+  writes `Prevol reseau : joignable|injoignable en N s` (one decimal), so "the preflight ran and
+  said no" can be told from "no preflight ran" without opening the engine's journal. The fixed
+  probe is kept (issue #93): two known URLs, not the user's perimeter. The measured false negative
+  is in the handover — one dead witness changes nothing, both dead answer `False` in 0.109 s — and
+  the two-hour retry window leaves the block that long to lift; it does not cover a permanent one.
 
 ## 1.8.31, 10 December 2026
 

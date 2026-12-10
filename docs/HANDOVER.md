@@ -120,9 +120,10 @@ daily report on the 1.8.30 line is the 11 December one.
    changes only on a new measurement or a real translation.
 4. **Housekeeping, done on 10 December**: the task `Veille cyber - declenchement quotidien` was
    deleted — its script `D:\DeepSeek\veille-trigger\declencher-veille.ps1` no longer existed and it
-   failed every morning at 06:00 — and its XML is saved in `.tmp\tache-veille-cyber.xml`.
-   `SecDailyBrief-1.8.23-win64` is kept as the long fallback; the versions between it and the
-   current one were removed after each deployment.
+   failed every morning at 06:00 — and its XML is saved outside the repositories, in
+   `D:\Security Code GitHub\.tmp\tache-veille-cyber.xml`. `SecDailyBrief-1.8.23-win64` is kept as
+   the long fallback; the versions between it and the current one were removed after each
+   deployment.
 5. **One wording left open**, non-blocking: `_valeur_refusee` says "Vrai quand
    `os.environ[...] = valeur` leverait", while the 32 000 bound is a little stricter than Windows
    (32 001 to 32 748 units are accepted by Windows for `RANSOMWARE_API_KEY` and refused by us).
@@ -172,13 +173,15 @@ daily report on the 1.8.30 line is the 11 December one.
   same two, never the user's perimeter — and one answer is enough. Measured on 10 December 2026
   (`runner._sonde`, headers only, no body): the CERT-FR probe answers `True` in 0.109 s, the CISA
   one in 0.281 s, and `reseau_disponible()` returns in 0.094 s because the first witness replies.
-  One dead witness therefore delays nothing; **both** must fail for the preflight to say no — with
-  two hosts that do not resolve it answers `False` in 0.109 s, and a proxy that swallows every
-  attempt costs up to 20 s (two witnesses, two tries, 5 s each). The run is then postponed: the
-  process exits 1, the scheduler sees a failure and retries every 15 minutes for two hours, which
-  leaves the block two hours to lift — it does not cover a permanent one. The journal records
-  `Prevol reseau : joignable|injoignable en 0.0 s` (one decimal). A strict mode was refused: it
-  would turn a transient proxy into a missing report (issue #93).
+  One dead witness does not postpone the run — the other answers; a witness that **hangs** costs up
+  to one 5 s timeout first. **Both** must fail for the preflight to say no: with two hosts that do
+  not resolve it answers `False` in 0.109 s, and two that swallow every attempt cost up to 20 s
+  (two witnesses, two tries, 5 s each). The run is then postponed — the process exits 1, and both
+  platforms retry every 15 minutes for two hours (the daily task's repetition on Windows,
+  `Restart=on-failure` on Linux), which leaves the block two hours to lift without covering a
+  permanent one. The journal records `Prevol reseau : joignable|injoignable en N s`, one decimal —
+  a real run on this host wrote `en 0.1 s`. A strict mode was refused: it would turn a transient
+  proxy into a missing report (issue #93).
 - **`ref: ${{ github.sha }}` removes the tags from the checkout.** `build.ps1` reads
   `git describe --tags --exact-match`; the build checkouts keep `fetch-depth: 0`.
 - **A failed tag run can be re-tagged only before publication.** Once a release exists, a moved
