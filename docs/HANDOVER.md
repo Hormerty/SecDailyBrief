@@ -175,8 +175,8 @@ daily report on the 1.8.30 line is the 11 December one.
   one in 0.281 s, and `reseau_disponible()` returns in 0.094 s because the first witness replies.
   One dead witness does not postpone the run — the other answers; a witness that **hangs** costs up
   to one 5 s timeout first. **Both** must fail for the preflight to say no: with two hosts that do
-  not resolve it answers `False` in 0.109 s, and two that swallow every attempt cost up to 20 s
-  (two witnesses, two tries, 5 s each). The run is then postponed — the process exits 1, and both
+  not resolve it answers `False` at once — 0.0 s to 0.1 s depending on the resolver's cache — and
+  two that swallow every attempt cost up to 20 s (two witnesses, two tries, 5 s each). The run is then postponed — the process exits 1, and both
   platforms retry every 15 minutes for two hours (the daily task's repetition on Windows,
   `Restart=on-failure` on Linux), which leaves the block two hours to lift without covering a
   permanent one. The journal records `Prevol reseau : joignable|injoignable en N s`, one decimal —
