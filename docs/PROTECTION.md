@@ -105,6 +105,24 @@ unpublished tag — it happened twice — and every such deletion is logged as a
 3. The next direct push to `main` prints the same message. A push that prints nothing means the
    ruleset does not cover the branch.
 
+## What protects the password, by platform
+
+`secrets.proteger` delegates to the platform, and the three cases are not equivalent:
+
+- **Windows** — DPAPI, tied to the account: the file holds a blob only that account can read.
+- **Linux with a desktop keyring** (Secret Service, `secret-tool`): the secret lives in the
+  keyring, and the file keeps the marker `secret-service`.
+- **Linux without a keyring** — container, server, no desktop session: the file holds the secret in
+  base64, **in clear**, mode 0600. The journal logs a warning on every save, and the diagnostic
+  window (`panneau.diagnostic`, reachable from the main window) reports it as an **AVERTISSEMENT**,
+  names `libsecret-tools`, and never as a success —
+  `tests/test_doctor.py::test_secret_sans_trousseau_est_annonce_non_chiffre` freezes that wording.
+
+A consent dialog was refused (issue #92): there is nothing to consent to — a user cannot conjure a
+keyring on a machine that has none — and refusing to store the secret would break the
+installations the Linux build exists for. What matters is that the state is named where the user
+looks for it, which is the diagnostic, not a box at start-up.
+
 ## What this does not protect
 
 - The **release**. A tag pushed too early is refused by the `release` workflow, not by a ruleset;
