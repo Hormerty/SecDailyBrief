@@ -174,10 +174,13 @@ jobs:
             $env:SECDailyBrief_DATA = $donnees
             $chemin = $exe.FullName
             $rapport = Join-Path $donnees "rapport.json"
-            $sortie = & $chemin --doctor --json 2>&1 | Out-String
+            # `2>$null` : une seule ligne sur la sortie d'erreur (un avertissement urllib3) et le
+            # JSON serait corrompu, donc le controle echouerait pour une raison qui n'est pas
+            # l'archive. Linux fait de meme avec `2>/dev/null`.
+            $sortie = & $chemin --doctor --json 2>$null | Out-String
             Set-Content -LiteralPath $rapport -Value $sortie -Encoding utf8
             $mode = if ($zip.Name -like '*-portable.zip') { 'portable' } else { 'fixe' }
-            & python tools\verifier_archive.py $rapport $mode
+            & python tools\verifier_archive.py "$rapport" "$mode"
             if ($LASTEXITCODE -ne 0) {
               throw "$($zip.Name) : diagnostic non conforme (code $LASTEXITCODE)"
             }

@@ -37,6 +37,12 @@ def test_une_archive_portable_doit_demarrer_en_portable():
         _rapport(detail="D:\\donnees (portable)"), mode="portable") == []
 
 
+def test_un_rapport_qui_n_est_pas_un_objet_est_refuse():
+    """Un JSON valide de type liste ne doit pas lever : il doit etre reproche."""
+    assert verifier_archive.verifier([{"nom": "Moteur", "statut": "ok"}]) == [
+        "rapport qui n'est pas un objet JSON"]
+
+
 def test_un_rapport_sans_verifications_est_refuse(tmp_path):
     chemin = tmp_path / "rapport.json"
     chemin.write_text(json.dumps({"version": "1.9.0"}), encoding="utf-8")

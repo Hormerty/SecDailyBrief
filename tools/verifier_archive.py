@@ -24,6 +24,8 @@ MOTEUR = ("Moteur", "Moteur importable")
 
 def verifier(rapport: dict, mode: str = "fixe") -> list[str]:
     """Les reproches faits au rapport, vide quand il est conforme."""
+    if not isinstance(rapport, dict):
+        return ["rapport qui n'est pas un objet JSON"]
     verifications = rapport.get("verifications")
     if not isinstance(verifications, list):
         return ["rapport sans liste de verifications"]
