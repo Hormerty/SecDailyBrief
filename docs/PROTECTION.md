@@ -113,10 +113,13 @@ unpublished tag — it happened twice — and every such deletion is logged as a
 - **Linux with a desktop keyring** (Secret Service, `secret-tool`): the secret lives in the
   keyring, and the file keeps the marker `secret-service`.
 - **Linux without a keyring** — container, server, no desktop session: the file holds the secret in
-  base64, **in clear**, mode 0600. The journal logs a warning on every save, and the diagnostic
-  window (`panneau.diagnostic`, reachable from the main window) reports it as an **AVERTISSEMENT**,
-  names `libsecret-tools`, and never as a success —
-  `tests/test_doctor.py::test_secret_sans_trousseau_est_annonce_non_chiffre` freezes that wording.
+  base64, **in clear**, mode 0600. The journal logs a warning on every save, and the window opened
+  by the **Diagnostic** button (`Application._ouvrir_diagnostic`, `app.py`) reports it as an
+  *avertissement* — `doctor.AVERTISSEMENT`, shown as `[!]` — never as a success, and names the
+  missing `libsecret-tools` package when `secret-tool` is absent —
+  `tests/test_doctor.py::test_secret_sans_trousseau_est_annonce_non_chiffre` and
+  `tests/test_doctor.py::test_un_fichier_en_0600_reste_un_avertissement` freeze that wording and
+  that status.
 
 A consent dialog was refused (issue #92): there is nothing to consent to — a user cannot conjure a
 keyring on a machine that has none — and refusing to store the secret would break the
