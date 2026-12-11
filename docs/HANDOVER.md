@@ -1,12 +1,13 @@
-# Handover, 11 December 2026 (after 1.8.37)
+# Handover, 11 December 2026 (after 1.8.38)
 
-State of the two repositories after 1.8.37 went out and was deployed on 11 December: the engine
+State of the two repositories after 1.8.38 went out and was deployed on 11 December: the engine
 gained 67 feeds and a Siemens collector, the silent banner became a measured signal, Elastic is
-read again, and the "moved feeds" banner stopped crying wolf. **1.8.30** pinned the pipe's two
+read again, the "moved feeds" banner stopped crying wolf, and two dormant sources left the banner. **1.8.30** pinned the pipe's two
 bounds and proved the built binary on the pipe, **1.8.31** opened all four archives before
 publication, **1.8.32** made the network preflight say what it did, **1.8.33** carries the four
 fixes of the 9 December external audit, **1.8.34** closed the two alert paths, **1.8.35** closed
-the audit's residue, **1.8.36** is the source lot, and **1.8.37** fixes the moved-feed banner.
+the audit's residue, **1.8.36** is the source lot, **1.8.37** fixes the moved-feed banner, and
+**1.8.38** quietens two dormant sources.
 Read this with `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin, the rulesets
 and the password storage do and do not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable
 checks are `.tmp\verifier_release_180.py` (any version), `.tmp\attestations_1830.py` (any version,
@@ -16,8 +17,13 @@ one argument) and `.tmp\suivre_release_1830.py` — session scripts, not version
 
 | | Version | Note |
 |---|---|---|
-| `SecDailyBrief` | 1.8.37 | merged by PR #117, tagged `v1.8.37` on `5dc3839`, four archives, `SHA256SUMS`, one attestation per asset |
-| engine `Sec_Daily_report-` | commit `9887d1f` | merges of engine PRs #42 to #45: `sha256 dda5a6d3…c68d`, 297 502 octets, 198 sources |
+| `SecDailyBrief` | 1.8.38 | merged by PR #121, tagged `v1.8.38` on `3aed6ce`, four archives, `SHA256SUMS`, one attestation per asset |
+| engine `Sec_Daily_report-` | commit `7731d0b` | merges of engine PRs #42 to #46: `sha256 5718eeac…51d1`, 297 714 octets, 198 sources |
+
+**1.8.38** quietens The DFIR Report (last post 24 August) and Embrace The Red (13 October): both
+stay in the code for their archives, with a one-year cadence, so they no longer sit in the silent
+banner. Their feeds still answer, and --check-feeds keeps showing them as quiet — only the mail
+is silent. They will surface again by themselves a year after their last post.
 
 **1.8.37** fixes the "moved feeds" banner. `_redirect_target` compared the netloc, so a redirect
 that merely added `:443` (AttackIQ) was reported as a move on every run; it compares the hostname
@@ -43,12 +49,12 @@ Two independent readers returned **ALLER AVEC RÉSERVES**; their reserves — Si
 never scored, `check_feeds` ignored the per-source cap, and the docs over-claimed — were fixed in
 engine PR #44 and both re-read the delta as **ALLER**.
 
-**Deployment**: 1.8.37 is installed in `D:\SecDailyBrief\SecDailyBrief-1.8.37-win64` (1 683 files,
-`FileVersion 1.8.37.0`), extracted from the archive whose sha256 is `1d62f53d…f8f1` after checking
+**Deployment**: 1.8.38 is installed in `D:\SecDailyBrief\SecDailyBrief-1.8.38-win64` (1 683 files,
+`FileVersion 1.8.38.0`), extracted from the archive whose sha256 is `3b421b38…d59a` after checking
 it against `SHA256SUMS`. It was launched once so the startup migration rewrote both scheduled tasks
 (they now point at the new directory), then closed; `--doctor` answers **11 checks, 0 failure, 0
-warning** with engine `9887d1f`. **1.8.23** is kept as the previous known-good; 1.8.35 and 1.8.36
-were removed.
+warning** with engine `7731d0b`. **1.8.23** is kept as the previous known-good; 1.8.35, 1.8.36 and
+1.8.37 were removed.
 The first release run failed on GitHub's own attestation service (`500 unexpected result from
 transparency log`); re-running the failed job produced one attestation per asset, and the four
 digests in `SHA256SUMS` each resolve to one attestation.
@@ -181,29 +187,29 @@ remains". The PR stays readable as the record of the audit and its triage.
 suite defends against, the test that fixes it, the deliberate exceptions — the engine API keys in
 clear in `config.json` — and what is not covered.
 
-Tests: **457 collected**; Windows **440 passed, 17 skipped**; Linux (WSL) through CI;
+Tests: **458 collected**; Windows **441 passed, 17 skipped**; Linux (WSL) through CI;
 `ruff --select F,E9,B` clean; the literal ratchet **26/26, 0 new**; the engine **197**.
 
 ## Repository state
 
 ```
-SecDailyBrief      main: the v1.8.37 tag on 5dc3839, plus this documentation merge; tags
+SecDailyBrief      main: the v1.8.38 tag on 3aed6ce, plus this documentation merge; tags
                    v1.8.29 (5c6fd82), v1.8.30 (087fa94), v1.8.31 (17d732b),
                    v1.8.32 (178d778), v1.8.33 (d8ef7e5), v1.8.34 (09f1952),
-                   v1.8.35 (5713d2a), v1.8.36 (4343aa5), v1.8.37 (5dc3839);
-                   457 tests, 440 green and 17 skipped on Windows;
+                   v1.8.35 (5713d2a), v1.8.36 (4343aa5), v1.8.37 (5dc3839), v1.8.38 (3aed6ce);
+                   458 tests, 441 green and 17 skipped on Windows;
                    no issue and no pull request open
-Sec_Daily_report-  main at 9887d1f, clean; 200 tests and _check_veille.py OK; no pull request
+Sec_Daily_report-  main at 7731d0b, clean; 201 tests and _check_veille.py OK; no pull request
                    open — PR #20 (Heise Alerts) was closed on 11 December, its measurement kept
                    in the closed PR's history
 ```
 
 ## Desktop state
 
-**1.8.37 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.37-win64` (1 683
-files, `FileVersion 1.8.37.0`). It was extracted from the verified archive, launched once so the
+**1.8.38 is installed and running** in `D:\SecDailyBrief\SecDailyBrief-1.8.38-win64` (1 683
+files, `FileVersion 1.8.38.0`). It was extracted from the verified archive, launched once so the
 startup migration rewrote both tasks, and closed; `--doctor` answers **11 checks, 0 failure** with
-the engine `9887d1f` verified. The two tasks point at it:
+the engine `7731d0b` verified. The two tasks point at it:
 
 - `SecDailyBrief` — `--run --planifie`, next run **12 December 07:00**;
 - `SecDailyBrief-Alerte` — `--alerte --planifie`, every three hours.
