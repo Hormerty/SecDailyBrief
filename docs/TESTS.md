@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial** — the ones where the obvious
-path fails — and, for each, the test that fixes it. It is not a map of the suite (458 tests on
-Windows: 441 passed and 17 skipped); it is the short list of cases someone decided were worth a
+path fails — and, for each, the test that fixes it. It is not a map of the suite (475 tests on
+Windows: 458 passed and 17 skipped); it is the short list of cases someone decided were worth a
 test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
