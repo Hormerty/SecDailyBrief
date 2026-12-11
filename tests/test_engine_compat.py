@@ -424,6 +424,19 @@ def test_le_moteur_epingle_porte_les_cadences_mesurees():
     assert veille.cadence_source({"name": "MITRE ATT&CK", "category": veille.INTEL}) == 180
 
 
+def test_le_moteur_epingle_ne_signale_plus_un_port_explicite():
+    """AttackIQ redirige vers son propre flux en ajoutant :443 : ce n'est pas un deplacement."""
+
+    class Reponse:
+        url = "https://exemple.test:443/feed.xml"
+
+    assert veille._redirect_target({"url": "https://exemple.test/feed.xml"}, Reponse()) is None
+    urls = {s["name"]: s["url"] for s in veille.RSS_SOURCES}
+    assert urls["Splunk Security Announcements"] == "https://advisory.splunk.com/feed.xml"
+    assert urls["TrustedSec"] == "https://www.trustedsec.com/feed.rss"
+    assert urls["0patch Blog"] == "https://0patch.com/rss.xml"
+
+
 def test_le_moteur_epingle_lit_elastique_a_douze_mega():
     """Le flux Elastic fait 8,9 Mo : le plafond global de 8 Mo le refusait."""
     source = next(s for s in veille.RSS_SOURCES if s["name"] == "Elastic Security Labs")
