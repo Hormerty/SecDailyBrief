@@ -193,9 +193,9 @@ SecDailyBrief      main: the v1.8.37 tag on 5dc3839, plus this documentation mer
                    v1.8.35 (5713d2a), v1.8.36 (4343aa5), v1.8.37 (5dc3839);
                    457 tests, 440 green and 17 skipped on Windows;
                    no issue and no pull request open
-Sec_Daily_report-  main at 9887d1f, clean; 200 tests and _check_veille.py OK; open: PR #20
-                   (Heise Alerts, draft) — the measurement that refused the feed and the decision
-                   comment of 2 December, kept as the record
+Sec_Daily_report-  main at 9887d1f, clean; 200 tests and _check_veille.py OK; no pull request
+                   open — PR #20 (Heise Alerts) was closed on 11 December, its measurement kept
+                   in the closed PR's history
 ```
 
 ## Desktop state
@@ -245,9 +245,10 @@ The task `Veille cyber - declenchement quotidien` was deleted: its script
    DNS name longer than 253 bytes, and IPvFuture literals. Each is a fail-closed choice: an
    unusable channel would skip the e-mail fallback, which is the defect the 1.8.34/1.8.35 rounds
    kept finding.
-5. **PR #20 in the engine repository stays open as the record.** The 2 December decision holds; it
-   changes only on a new measurement or a real translation. It is the only written record of the
-   Heise measurement, which is why it is not deleted with the audit PR.
+5. **The Heise record is closed.** PR #20 was closed on 11 December at the owner's request and its
+   branch deleted; the 2 December measurement stays readable in the closed PR, which is the only
+   written record of that refusal. The decision itself is unchanged: it takes a new measurement or
+   a real translation to reopen it.
 6. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
 
 ## Traps the 1.8.31 to 1.8.35 lots added
