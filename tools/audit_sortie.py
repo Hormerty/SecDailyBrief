@@ -77,26 +77,29 @@ def contradictions() -> list[str]:
     if not document.is_file():
         return [f"SOURCES.md introuvable : {document}"]
 
+    # Le moteur voisin peut avoir avancé depuis l'épinglage : comparer sa prose au code d'un
+    # autre commit produirait des contradictions qui n'existent pas. Le contrôle passe AVANT
+    # l'import, qui exécute du code dont le chemin vient de `SECDAILYBRIEF_MOTEUR`.
+    verrou = Path(__file__).resolve().parent.parent / "vendor" / "engine.json"
+    epingle = tete = ""
+    if verrou.is_file():
+        try:
+            epingle = json.loads(verrou.read_text(encoding="utf-8-sig")).get("commit", "")
+            tete = subprocess.run(["git", "-C", str(MOTEUR), "rev-parse", "HEAD"],
+                                  capture_output=True, text=True, check=False).stdout.strip()
+        except (OSError, ValueError):
+            epingle = tete = ""
+    if epingle and tete and tete != epingle:
+        return [f"moteur voisin a {tete[:9]}, l'epingle dit {epingle[:9]} : rien n'est compare"]
+
     if str(MOTEUR) not in sys.path:
         sys.path.insert(0, str(MOTEUR))
-    import veille  # noqa: PLC0415 - le moteur vit dans l'autre depot
+    import veille  # noqa: PLC0415 - le moteur vit dans l'autre depot, et seulement ici
 
     texte = document.read_text(encoding="utf-8")
     noms_sources = {s["name"] for s in veille.RSS_SOURCES}
     collecteurs = {n for n in dir(veille) if n.startswith("collect_")}
     soucis = []
-    # Le moteur voisin peut avoir avancé depuis l'épinglage : comparer sa prose au code d'un
-    # autre commit produirait des contradictions qui n'existent pas.
-    verrou = Path(__file__).resolve().parent.parent / "vendor" / "engine.json"
-    if verrou.is_file():
-        try:
-            epingle = json.loads(verrou.read_text(encoding="utf-8")).get("commit", "")
-            tete = subprocess.run(["git", "-C", str(MOTEUR), "rev-parse", "HEAD"],
-                                  capture_output=True, text=True, check=False).stdout.strip()
-        except (OSError, ValueError):
-            epingle = tete = ""
-        if epingle and tete and tete != epingle:
-            soucis.append(f"moteur voisin a {tete[:9]}, l'epingle dit {epingle[:9]}")
 
     # Le statut est declare dans la page par un marqueur, pas devine dans la prose : une
     # explication contient forcement le mot « refuse », et une heuristique s'y trompait.

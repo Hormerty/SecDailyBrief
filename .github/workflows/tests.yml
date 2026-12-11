@@ -45,7 +45,7 @@ jobs:
           python -m pip install --no-deps --no-build-isolation -e .
 
       - name: Verifier l'empreinte du moteur
-        run: python tools/fetch_engine.py --verify
+        run: python tools/fetch_engine.py --verify --reseau
 
       # Le cliquet : la liste versionnee fige les cas deja classes, et seul un nouveau
       # litteral recopie fait echouer. Tourne une fois, sans dependance : il ne lit que

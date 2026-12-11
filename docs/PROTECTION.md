@@ -130,4 +130,17 @@ looks for it, which is the diagnostic, not a box at start-up.
 
 - The **release**. A tag pushed too early is refused by the `release` workflow, not by a ruleset;
   that is the job of `tools/verifier_revue.py`.
+- **The compiled copy in the bundle.** PyInstaller is given the engine twice on purpose: as data
+  (`--add-data`), which is what `engine.module()` verifies and executes, and as a hidden import
+  (`--hidden-import veille`), which is how the build discovers the engine's own dependencies.
+  The second copy is compiled into the PYZ and no hash covers it. It is inert as long as nothing
+  imports `veille` before `engine.module()`: the loader refuses that case in a frozen binary, and
+  after loading, `sys.modules["veille"]` is the verified module. Removing the hidden import would
+  drop `feedparser`, `requests` and the rest from the archive; the guard, not the packaging, is
+  what keeps the promise.
+- **The run itself.** The pipe keeps the secrets out of the environment the parent builds for the
+  child, but the engine reads them from `os.environ` and they stay there for the three to six
+  minutes of a run: a dump taken during the run, or a child the engine might spawn, would see
+  them. The engine spawns none today, and the alert process is short-lived, so this is a named
+  limit rather than a hole to fix by moving the values again.
 - **Us.** The owner and the agent share an account; nothing on GitHub can tell us apart.

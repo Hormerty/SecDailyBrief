@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ntpath
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,10 @@ from xml.sax.saxutils import escape
 
 NOM_TACHE = "SecDailyBrief"
 NOM_TACHE_ALERTE = "SecDailyBrief-Alerte"
+#: Le nom part dans une commande PowerShell : une apostrophe y casserait la chaîne, et un
+#: nom venu d'ailleurs y injecterait du code. Les deux constantes ci-dessus sont sûres ;
+#: ce garde-fou ferme la fonction aux appelants qui passeraient autre chose.
+NOM_VALIDE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 HEURES_ALERTE = 3   # même cadence que le workflow `alerte.yml` du dépôt du moteur
 XML_VERSION = "1.2"
 NS = "http://schemas.microsoft.com/windows/2004/02/mit/task"
@@ -307,6 +312,8 @@ def prochaine_execution(nom: str = NOM_TACHE) -> str | None:
     `schtasks /Query` renvoie des libellés traduits (« Prochaine exécution » en français) :
     les analyser serait fragile. Les propriétés PowerShell, elles, ne changent pas.
     """
+    if not NOM_VALIDE.fullmatch(nom):
+        raise ValueError(f"nom de tache inattendu : {nom!r}")
     if sys.platform != "win32":
         return _linux().prochaine_execution(nom)
     commande = ["powershell", "-NoProfile", "-NonInteractive", "-Command",

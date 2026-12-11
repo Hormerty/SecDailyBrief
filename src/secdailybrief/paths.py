@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -61,6 +62,31 @@ def dossier_donnees() -> Path:
     return base / NOM_APPLICATION
 
 
+def _verifier_dossier_prive(dossier: Path) -> None:
+    """Refuse un dossier qui n'appartient pas à ce compte, ou qui est un lien symbolique.
+
+    Le dossier porte le secret, le journal et la configuration. `chmod` ne corrige pas un
+    dossier appartenant à quelqu'un d'autre : il échoue, et l'ancienne version l'ignorait —
+    un dossier 0777 d'un autre compte acceptait alors la configuration et le journal.
+    Le mode, lui, reste corrigé au mieux : sur une clé USB formatée en FAT, `chmod` n'existe
+    pas, et refuser le mode portable pour cette raison serait une régression.
+    """
+    if os.name != "posix":
+        return
+    try:
+        info = dossier.lstat()
+    except OSError as exc:
+        raise OSError(f"dossier de données illisible : {dossier}") from exc
+    if stat.S_ISLNK(info.st_mode):
+        raise OSError(f"dossier de données symbolique : {dossier}")
+    if info.st_uid != os.getuid():
+        # Le cas se voit surtout sous WSL : /mnt/c appartient à root tant que l'option
+        # `metadata` n'est pas posée. Nommer la cause évite de chercher un défaut de droits.
+        raise OSError(
+            f"dossier de données appartenant à un autre compte : {dossier} "
+            "(sous WSL, /mnt/c appartient à root sans l'option metadata)")
+
+
 def s_assurer_dossier(dossier: Path | None = None) -> Path:
     """Crée le dossier de données au besoin et vérifie qu'on peut y écrire.
 
@@ -70,6 +96,7 @@ def s_assurer_dossier(dossier: Path | None = None) -> Path:
     """
     dossier = dossier or dossier_donnees()
     dossier.mkdir(parents=True, exist_ok=True)
+    _verifier_dossier_prive(dossier)
     # Le dossier porte le secret chiffre, le journal et la configuration : il n'a aucune
     # raison d'etre lisible par les autres comptes d'une machine Linux partagee. Sous
     # Windows, os.chmod ne change pas les ACL et ne fait rien de nuisible.

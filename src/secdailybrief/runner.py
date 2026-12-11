@@ -420,6 +420,13 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
             souci = engine.verifier()
             if souci:
                 journal.error("Moteur refuse : %s", souci)
+                # Le refus d'executer est precisement l'evenement que l'historique doit
+                # montrer : sans cette ligne, le panneau affichait « aucune execution »
+                # alors que le programme venait de refuser de travailler.
+                try:
+                    historique.enregistrer("moteur", 0.0, mode, origine=origine)
+                except OSError as exc:
+                    journal.warning("Historique non enregistre : %s", exc)
                 return Resultat("moteur")
 
             env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode)
@@ -455,7 +462,14 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                     code = processus.wait(timeout=DELAI_GRACE)
                 except subprocess.TimeoutExpired:
                     processus.kill()
-                    code = processus.wait()
+                    try:
+                        code = processus.wait(timeout=DELAI_GRACE)
+                    except subprocess.TimeoutExpired:
+                        # Processus non interruptible (E/S disque, pilote réseau) : on le
+                        # constate et on rend la main, plutot que de figer la fenetre une
+                        # seconde fois.
+                        journal.error("Moteur toujours vivant apres kill : abandon")
+                        code = None
                 lecteur.join(timeout=5)
                 duree = time.monotonic() - debut
                 journal.error("Moteur arrete : code=%s, duree=%.1fs, mode=%s", code, duree, mode)

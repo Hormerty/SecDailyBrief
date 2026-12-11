@@ -111,7 +111,7 @@ jobs:
           python -m pip install --no-deps --no-build-isolation -e .
 
       - name: Verifier l'empreinte du moteur
-        run: python tools/fetch_engine.py --verify
+        run: python tools/fetch_engine.py --verify --reseau
 
       - name: Construire les deux archives
         shell: pwsh
@@ -223,7 +223,7 @@ jobs:
           python -m pip install --no-deps --no-build-isolation -e .
 
       - name: Verifier l'empreinte du moteur
-        run: python tools/fetch_engine.py --verify
+        run: python tools/fetch_engine.py --verify --reseau
 
       - name: Construire les deux archives
         env:

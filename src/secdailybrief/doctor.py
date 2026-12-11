@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hashlib
 import json
 import os
 import shutil
@@ -34,23 +33,20 @@ class Verification:
 
 def verifier_moteur() -> Verification:
     """Le fichier épinglé est-il celui que le verrou décrit ?"""
-    try:
-        attendu = engine.verrou()
-    except RuntimeError as exc:
-        return Verification("Moteur", ECHEC, str(exc))
+    # Un seul validateur : `engine.verifier()` vérifie le verrou, l'empreinte et la taille,
+    # et le diagnostic ne refait pas le calcul de son côté. Il en hérite les contrôles de
+    # forme du commit et des octets, que sa copie ignorait.
+    souci = engine.verifier()
+    if souci:
+        return Verification("Moteur", ECHEC, souci)
+    attendu = engine.verrou()
     fichier = engine.dossier() / "veille.py"
-    if not fichier.is_file():
-        return Verification("Moteur", ECHEC, "veille.py absent")
     try:
-        reel = hashlib.sha256(fichier.read_bytes()).hexdigest()
+        taille = fichier.stat().st_size
     except OSError as exc:
         return Verification("Moteur", ECHEC, f"veille.py illisible : {exc}")
-    if reel != attendu["sha256"]:
-        return Verification("Moteur", ECHEC,
-                            f"empreinte differente du verrou ({attendu.get('commit', '?')})")
     return Verification("Moteur", OK,
-                        f"commit {attendu['commit']}, {attendu['octets']} octets, "
-                        "empreinte verifiee")
+                        f"commit {attendu['commit']}, {taille} octets, empreinte verifiee")
 
 
 def verifier_import_moteur() -> Verification:
@@ -124,6 +120,19 @@ def verifier_dossier(dossier: Path) -> Verification:
     return Verification("Dossier de donnees", OK, f"{dossier} ({mode})")
 
 
+def _adresse_masquee(valeur) -> str:
+    """Une adresse lisible pour son auteur, inutilisable pour un lecteur de ticket.
+
+    Le rapport est fait pour être copié hors de la machine ; l'adresse d'envoi y garde sa
+    forme (domaine et début du local) mais pas de quoi la collecter.
+    """
+    texte = str(valeur or "").strip()
+    local, arobase, domaine = texte.partition("@")
+    if not arobase or not local:
+        return texte or "(vide)"
+    return f"{local[:2]}***@{domaine}"
+
+
 def verifier_configuration(reglages: dict, dossier: Path | None = None) -> Verification:
     """Réglages et périmètre : deux fichiers, un seul verdict.
 
@@ -131,7 +140,8 @@ def verifier_configuration(reglages: dict, dossier: Path | None = None) -> Verif
     la main ne se voyait qu'au run suivant, dans le journal du moteur.
     """
     problemes = configuration.valider(reglages)
-    detail = f"{reglages.get('email_user')} -> {reglages.get('recipient_email')}"
+    detail = (f"{_adresse_masquee(reglages.get('email_user'))} -> "
+              f"{_adresse_masquee(reglages.get('recipient_email'))}")
     absent = False
     if dossier is not None:
         chemin = configuration.chemin_perimetre(dossier)

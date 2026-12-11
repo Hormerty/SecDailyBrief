@@ -16,7 +16,7 @@ otherwise.
 
 | Case | Test |
 |---|---|
-| Two of the five keys arrive by the pipe, and the child's environment does not carry them | `test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement` |
+| Two of the five keys arrive by the pipe, not in the environment the parent builds for the child (the child then places them in its own environment for the run) | `test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement` |
 | The five keys of the realistic payload are all set, far below the cap | `test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond` |
 | A key outside the five is ignored — a pipe cannot rewrite `CONFIG_FILE` | `test_le_point_d_entree_n_accepte_que_les_cinq_cles` |
 | Invalid JSON sets nothing (the test checks one key; the code returns before assigning any) | `test_le_point_d_entree_ignore_un_json_invalide` |

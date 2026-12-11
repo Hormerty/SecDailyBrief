@@ -28,13 +28,13 @@ def test_moteur_verifie_par_empreinte():
 def test_moteur_altere_est_signale(tmp_path, monkeypatch):
     (tmp_path / "veille.py").write_text("print('pas le vrai moteur')", encoding="utf-8")
     (tmp_path / "engine.json").write_text(json.dumps({
-        "commit": "abc1234", "sha256": "0" * 64, "octets": 10}), encoding="utf-8")
+        "commit": "a" * 40, "sha256": "0" * 64, "octets": 10}), encoding="utf-8")
     monkeypatch.setattr(doctor.engine, "dossier", lambda: tmp_path)
 
     verification = doctor.verifier_moteur()
 
     assert verification.statut == doctor.ECHEC
-    assert "empreinte differente" in verification.detail
+    assert "empreinte diff" in verification.detail
 
 
 def test_moteur_importable_signale_une_dependance_absente(monkeypatch):
@@ -268,8 +268,13 @@ def test_collecter_de_bout_en_bout_avec_des_sondes(tmp_path):
     echecs = [v.nom for v in verifications if v.statut == doctor.ECHEC]
     assert echecs == [], echecs
 
-def test_une_erreur_imprevue_ne_sort_pas_en_trace(monkeypatch):
-    """PyInstaller affichait « Unhandled exception in script » : on journalise et on rend 1."""
+def test_une_erreur_imprevue_ne_sort_pas_en_trace(monkeypatch, capsys):
+    """PyInstaller affichait « Unhandled exception in script » : on journalise et on rend 1.
+
+    `--doctor` est un mode sans interface : une boîte modale y bloquerait un script ou une CI
+    qui ne peut pas la fermer (C-2 de l'audit du 11 décembre). Le message part sur la sortie
+    d'erreur, et le code de sortie suffit à l'appelant.
+    """
     from secdailybrief import __main__ as point_entree
     from secdailybrief import doctor
 
@@ -282,8 +287,8 @@ def test_une_erreur_imprevue_ne_sort_pas_en_trace(monkeypatch):
     monkeypatch.setattr(doctor, "executer", tombe)
 
     assert point_entree.main(["--doctor"]) == 1
-    assert len(signales) == 1
-    assert isinstance(signales[0], OSError)
+    assert not signales, "aucune boîte modale pour un mode qui n'a pas d'utilisateur"
+    assert "OSError" in capsys.readouterr().err
 
 
 def test_le_doctor_signale_un_paquet_de_certificats_absent(monkeypatch, tmp_path):

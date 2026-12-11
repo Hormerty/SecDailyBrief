@@ -221,10 +221,43 @@ def _signaler(erreur: Exception) -> None:
         messagebox.showerror("SecDailyBrief", message)
         racine.destroy()
     except Exception:            # noqa: BLE001 - pas d'affichage : la console suffira
-        print(message, file=sys.stderr)
+        # Dans un binaire fenêtré, `sys.stderr` vaut None : `print(..., file=None)` lève une
+        # seconde exception dans le gestionnaire d'exception, et le message est perdu.
+        if sys.stderr is not None:
+            print(message, file=sys.stderr)
+
+
+# Les modes qui viennent d'un script ou d'une tâche planifiée : personne n'est devant
+# l'écran pour fermer une boîte de dialogue. `--planifie` est le marqueur que pose la tâche.
+MODES_SANS_INTERFACE = ("--run", "--alerte", "--preview", "--moteur", "--doctor",
+                        "--verifier-tube", "--check-feeds", "--check-links", "--planifie")
+
+
+def _sans_personne_devant_l_ecran(arguments) -> bool:
+    """Vrai si l'appel vient d'une tâche planifiée ou d'un script, pas d'un double-clic."""
+    return any(argument in MODES_SANS_INTERFACE for argument in (arguments or ()))
+
+
+def _forcer_utf8() -> None:
+    """Aligne la sortie du programme sur ses fichiers.
+
+    Hors terminal, Python encode `stdout` avec la page de code locale : `--doctor` redirigé
+    vers un fichier échouait sur un chemin accentué, et rendait un fichier vide. Le moteur,
+    lui, reçoit déjà `PYTHONIOENCODING` de `runner.environnement` ; ceci fait la même chose
+    pour le parent. Sur une vraie console Windows, Python écrit déjà en UTF-8 : c'est un
+    sans-effet.
+    """
+    for flux in (sys.stdout, sys.stderr):
+        try:
+            flux.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (AttributeError, ValueError, OSError):
+            # Un flux sans `reconfigure` (binaire fenêtré, objet de test) garde son encodage :
+            # ce n'est pas une panne, et il n'y a rien à journaliser ici.
+            continue
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
     try:
         return _main(argv)
     except SystemExit:
@@ -235,11 +268,19 @@ def main(argv: list[str] | None = None) -> int:
                 "Echec inattendu : %s", exc)
         except Exception:        # noqa: BLE001 - journaliser ne doit pas masquer l'erreur
             pass
-        _signaler(exc)
+        # Une tâche planifiée n'a personne pour fermer une boîte de dialogue : elle
+        # bloquerait le processus jusqu'à ExecutionTimeLimit, et IgnoreNew ferait taire
+        # les déclenchements suivants.
+        if _sans_personne_devant_l_ecran(arguments):
+            if sys.stderr is not None:
+                print(f"{type(exc).__name__} : {exc}", file=sys.stderr)
+        else:
+            _signaler(exc)
         return 1
 
 
 def _main(argv: list[str] | None = None) -> int:
+    _forcer_utf8()
     parseur = argparse.ArgumentParser(prog="SecDailyBrief", add_help=True)
     parseur.add_argument("--run", action="store_true", help="executer la veille et envoyer")
     parseur.add_argument("--alerte", action="store_true", help="alerte immediate si faille majeure")

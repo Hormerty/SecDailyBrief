@@ -3,6 +3,7 @@
 Il ne fait que construire les pages et écrire les réglages : le panneau et les exécutions restent dans `app`."""
 from __future__ import annotations
 
+import logging
 import webbrowser
 import tkinter as tk
 import tkinter.messagebox as messagebox
@@ -228,7 +229,11 @@ class AssistantMixin:
             try:
                 mail.tester_envoi(self.brouillon, mot_de_passe)
                 return True
-            except Exception:           # noqa: BLE001 - l'échec est un résultat, pas une panne
+            except Exception as exc:    # noqa: BLE001 - l'échec est un résultat, pas une panne
+                # L'utilisateur n'a pas besoin de la trace dans la boîte de dialogue, mais le
+                # journal doit la garder : port bloqué, certificat refusé et mot de passe
+                # refusé donnaient le même conseil, sans rien pour les distinguer ensuite.
+                logging.getLogger(__name__).warning("Test d'envoi : %s", exc)
                 return False
 
         def suite(reussi) -> None:

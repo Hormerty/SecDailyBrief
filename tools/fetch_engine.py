@@ -38,29 +38,61 @@ def telecharger(sha: str) -> bytes:
 def enregistrer(sha: str, donnees: bytes) -> None:
     VENDOR.mkdir(parents=True, exist_ok=True)
     FICHIER.write_bytes(donnees)
-    VERROU.write_text(json.dumps({
+    # Écrit en octets, pas en mode texte : `write_text` traduit `\n` en `\r\n` sous Windows,
+    # et le verrou partait alors avec des fins de ligne qui dépendaient du poste.
+    VERROU.write_bytes((json.dumps({
         "depot": DEPOT,
         "commit": sha,
         "sha256": empreinte(donnees),
         "octets": len(donnees),
         "recupere_le": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
 
 
-def verifier() -> int:
+def verifier(avec_reseau: bool = False) -> int:
+    """Vérifie le fichier présent contre le verrou, puis, si demandé, contre l'amont.
+
+    Sans `--reseau`, le contrôle ne dit rien de l'origine : il compare deux fichiers du même
+    commit. Le commit épinglé, lui, est immuable chez GitHub, et c'est la seule ancre qui ne
+    soit pas le fichier voisin.
+    """
     if not VERROU.exists() or not FICHIER.exists():
         print("vendor/veille.py ou vendor/engine.json manquant : lancer --sha <commit>",
               file=sys.stderr)
         return 1
-    verrou = json.loads(VERROU.read_text(encoding="utf-8"))
-    attendu = verrou["sha256"]
+    verrou = json.loads(VERROU.read_text(encoding="utf-8-sig"))
+    attendu = str(verrou.get("sha256", ""))
+    epingle = str(verrou.get("commit", ""))
+    if not re.fullmatch(r"[0-9a-f]{64}", attendu):
+        print("verrou engine.json : sha256 invalide", file=sys.stderr)
+        return 1
+    if not re.fullmatch(r"[0-9a-f]{40}", epingle):
+        print(f"verrou engine.json : commit epingle invalide ({epingle!r})", file=sys.stderr)
+        return 1
     reel = empreinte(FICHIER.read_bytes())
     if attendu != reel:
         print(f"Empreinte differente de celle du verrou.\n  attendu : {attendu}\n  reel    : {reel}",
               file=sys.stderr)
         return 1
-    print(f"OK: {FICHIER.relative_to(RACINE)} correspond au commit {verrou['commit']} "
-          f"({verrou['octets']} octets)")
+    taille = FICHIER.stat().st_size
+    if verrou.get("octets") != taille:
+        print(f"Taille differente du verrou : {verrou.get('octets')} annonces, {taille} sur disque",
+              file=sys.stderr)
+        return 1
+    if avec_reseau:
+        try:
+            amont = empreinte(telecharger(epingle))
+        except OSError as exc:
+            # Sans amont, la vérification ne dit rien de l'origine : on échoue plutôt que de
+            # laisser croire qu'elle a eu lieu.
+            print(f"Reseau indisponible, origine non verifiee : {exc}", file=sys.stderr)
+            return 1
+        if amont != attendu:
+            print(f"Le fichier local ne correspond pas au commit {epingle}.\n"
+                  f"  commit : {amont}\n  local  : {attendu}", file=sys.stderr)
+            return 1
+    print(f"OK: {FICHIER.relative_to(RACINE)} correspond au commit {epingle} "
+          f"({taille} octets)" + (" et au contenu du commit sur GitHub" if avec_reseau else ""))
     return 0
 
 
@@ -69,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     groupe = parseur.add_mutually_exclusive_group(required=True)
     groupe.add_argument("--sha", help="commit complet (40 caracteres) du depot a epingler")
     groupe.add_argument("--verify", action="store_true", help="verifier le fichier present")
+    parseur.add_argument("--reseau", action="store_true",
+                         help="avec --verify : recouper le contenu avec le commit epingle sur GitHub")
     parseur.add_argument("--expect",
                          help="empreinte sha256 attendue, issue de la revue independante")
     arguments = parseur.parse_args(argv)
@@ -76,7 +110,9 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.verify:
         if arguments.expect is not None:
             parseur.error("--expect s'utilise avec --sha, pas avec --verify")
-        return verifier()
+        return verifier(avec_reseau=arguments.reseau)
+    if arguments.reseau:
+        parseur.error("--reseau s'utilise avec --verify, pas avec --sha")
 
     # Un SHA abrege est ambigu a la resolution, et le verrou enregistrait « main » ou sept
     # caracteres : le commit epingle doit etre complet pour etre reproductible.

@@ -140,7 +140,7 @@ def test_un_moteur_modifie_est_refuse(tmp_path, monkeypatch):
 
     (tmp_path / "veille.py").write_text("# moteur trafique\n", encoding="utf-8")
     (tmp_path / "engine.json").write_text(
-        json.dumps({"commit": "abc1234", "octets": 17,
+        json.dumps({"commit": "a" * 40, "octets": 17,
                     "sha256": hashlib.sha256(b"autre chose").hexdigest()}),
         encoding="utf-8")
 
@@ -169,7 +169,7 @@ def test_le_module_est_execute_depuis_les_octets_verifies(tmp_path, monkeypatch)
     source = b"VALEUR = 42\n"
     (tmp_path / "veille.py").write_bytes(source)
     (tmp_path / "engine.json").write_text(json.dumps({
-        "commit": "abc1234", "octets": len(source),
+        "commit": "a" * 40, "octets": len(source),
         "sha256": hashlib.sha256(source).hexdigest()}), encoding="utf-8")
     monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
     monkeypatch.setattr(engine, "_module", None)
@@ -196,7 +196,7 @@ def test_un_moteur_trafique_n_est_pas_execute(tmp_path, monkeypatch):
 
     (tmp_path / "veille.py").write_bytes(b"LEVER = True\n")
     (tmp_path / "engine.json").write_text(json.dumps({
-        "commit": "abc1234", "octets": 13,
+        "commit": "a" * 40, "octets": 13,
         "sha256": hashlib.sha256(b"autre chose").hexdigest()}), encoding="utf-8")
     monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
     monkeypatch.setattr(engine, "_module", None)

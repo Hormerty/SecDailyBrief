@@ -133,8 +133,9 @@ and a portable one whose `portable.flag` file moves the data into a `data\` fold
 executable. Both contain the executable, `README.txt`, `LICENSE` and `CHANGELOG.md`; the Windows
 archive also carries `uninstall.ps1`, the Linux one `uninstall.sh`.
 
-The script refuses to build if the three version declarations disagree: the package, the
-Windows properties of the `.exe` file, and `pyproject.toml`.
+The script refuses to build if any of the five version declarations disagree: the package,
+`pyproject.toml`, the four fields of `build/version.txt`, and the titles of the two archive
+READMEs.
 
 ### Versioning
 

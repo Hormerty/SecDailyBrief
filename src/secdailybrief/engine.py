@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -43,7 +44,9 @@ def verrou() -> dict:
     if not fichier.is_file():
         raise RuntimeError("engine.json introuvable")
     try:
-        donnees = json.loads(fichier.read_text(encoding="utf-8"))
+        # `utf-8-sig` comme tout le reste du dépôt : un verrou réenregistré par le Bloc-notes
+        # porte un BOM, et c'est le fichier dont l'absence bloque le démarrage.
+        donnees = json.loads(fichier.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"verrou illisible : {exc}") from exc
     if not isinstance(donnees, dict):
@@ -52,8 +55,16 @@ def verrou() -> dict:
     manquants = [cle for cle in ("sha256", "commit", "octets") if cle not in donnees]
     if manquants:
         raise RuntimeError(f"verrou engine.json : {', '.join(manquants)} manquant(s)")
-    if not isinstance(donnees["sha256"], str) or len(donnees["sha256"]) != 64:
+    if not isinstance(donnees["sha256"], str) or not re.fullmatch(
+            r"[0-9a-f]{64}", donnees["sha256"]):
         raise RuntimeError("verrou engine.json : sha256 invalide")
+    # Un commit abrégé, vide ou inventé ne peut pas être retéléchargé : il ne prouve rien.
+    # Le contrôle de forme vaut pour le lanceur, le diagnostic et le chargeur.
+    if not isinstance(donnees["commit"], str) or not re.fullmatch(
+            r"[0-9a-f]{40}", donnees["commit"]):
+        raise RuntimeError("verrou engine.json : commit epingle invalide")
+    if not isinstance(donnees["octets"], int) or donnees["octets"] <= 0:
+        raise RuntimeError("verrou engine.json : octets invalide")
     return donnees
 
 
@@ -77,6 +88,11 @@ def module(dossier_donnees: Path | None = None):
         raise RuntimeError(f"veille.py illisible : {exc}") from exc
     if hashlib.sha256(source).hexdigest() != attendu["sha256"]:
         raise RuntimeError(f"empreinte différente du verrou ({attendu.get('commit', '?')})")
+    # Le moteur lit `CONFIG_FILE` au moment de son exécution et garde la valeur dans une
+    # constante : la variable d'environnement peut donc être rendue à son état précédent dès
+    # que `exec` a rendu la main. La laisser derrière soi faisait hériter le chemin d'un
+    # appel au suivant, sans que rien ne le dise.
+    precedent_config = os.environ.get("CONFIG_FILE")
     if dossier_donnees is not None:
         os.environ["CONFIG_FILE"] = str(configuration.chemin_perimetre(dossier_donnees))
     moteur = types.ModuleType("veille")
@@ -93,6 +109,12 @@ def module(dossier_donnees: Path | None = None):
         else:
             sys.modules["veille"] = precedent
         raise
+    finally:
+        if dossier_donnees is not None:
+            if precedent_config is None:
+                os.environ.pop("CONFIG_FILE", None)
+            else:
+                os.environ["CONFIG_FILE"] = precedent_config
     _module = moteur
     return _module
 
@@ -112,6 +134,14 @@ def verifier() -> str | None:
         return f"veille.py illisible : {exc}"
     if reel != attendu["sha256"]:
         return f"empreinte différente du verrou ({attendu.get('commit', '?')})"
+    try:
+        taille = fichier.stat().st_size
+    except OSError as exc:
+        return f"veille.py illisible : {exc}"
+    if taille != attendu["octets"]:
+        # Une empreinte juste et une taille fausse ne peuvent venir que d'un verrou
+        # incohérent : le diagnostic affichait la taille annoncée, jamais lue.
+        return (f"taille différente du verrou ({taille} au lieu de {attendu['octets']})")
     return None
 
 

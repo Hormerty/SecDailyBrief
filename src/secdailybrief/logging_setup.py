@@ -47,6 +47,12 @@ def journaliser(chemin: Path, niveau: int = logging.INFO) -> logging.Logger:
     """
     chemin = Path(chemin)
     chemin.parent.mkdir(parents=True, exist_ok=True)
+    # `RotatingFileHandler` suit un lien symbolique : un `journal.log` pointant vers un autre
+    # fichier du compte y ferait ajouter des lignes de journal. Les écritures d'état, elles,
+    # passent par `os.replace` et ne suivent pas les liens ; le journal est le seul point
+    # faible, et c'est ici qu'il se ferme.
+    if chemin.is_symlink():
+        raise OSError(f"journal symbolique refuse : {chemin}")
     logger = logging.getLogger("secdailybrief")
     logger.setLevel(niveau)
     for gestionnaire in list(logger.handlers):

@@ -28,3 +28,6 @@ test_engine_loader.py	sha256	cle du verrou engine.json, contrat de format
 test_config.py	http://[::1	adresse malformee d entree, pas une valeur produite
 test_canaux.py	http://:8080	URL malformee choisie comme entree du test, pas une valeur recopiee du code
 test_engine_compat.py	http://:8080	URL malformee choisie comme entree du test, pas une valeur recopiee du code
+test_audit_2026_12_11.py	cp1252	page de code du test qui prouve la sortie forcee en UTF-8
+test_audit_2026_12_11.py	fe80::1%eth0	adresse refusee, reprise du corpus de test_engine_compat
+test_audit_2026_12_11.py	sha256	nom du champ du verrou, pas un secret
