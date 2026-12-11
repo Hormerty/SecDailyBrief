@@ -428,3 +428,36 @@ def test_le_moteur_epingle_lit_elastique_a_douze_mega():
     """Le flux Elastic fait 8,9 Mo : le plafond global de 8 Mo le refusait."""
     source = next(s for s in veille.RSS_SOURCES if s["name"] == "Elastic Security Labs")
     assert source.get("taille_max") == 12_000_000
+
+
+def test_le_moteur_epingle_score_ses_avis_siemens():
+    """Un avis Siemens sans score ne pouvait jamais franchir le seuil d'alerte."""
+    charge = {"feed": {"entry": [
+        {"id": "SSA-1", "title": "Critical Vulnerabilities in SIMATIC S7-1500",
+         "published": "2026-12-08T00:00:00Z", "updated": "2026-12-10T00:00:00Z",
+         "summary": {"content": "Siemens corrige CVE-2026-1111."}},
+    ]}}
+
+    class Reponse:
+        headers = {}
+
+        def raise_for_status(self):
+            return None
+
+        def iter_content(self, chunk_size=1):
+            import json as _json
+            return iter([_json.dumps(charge).encode("utf-8")])
+
+        def close(self):
+            return None
+
+    class Session:
+        def get(self, *arguments, **options):
+            return Reponse()
+
+    articles, erreur = veille.collect_siemens(Session(), datetime(2026, 12, 9, tzinfo=timezone.utc))
+
+    assert erreur is None
+    assert articles and articles[0].score >= veille.SOURCE_WEIGHTS[veille.SOURCE_SIEMENS]
+    assert articles[0].severity
+    assert articles[0].link.endswith("ssa-1.html")
