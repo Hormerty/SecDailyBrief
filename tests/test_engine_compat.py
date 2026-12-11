@@ -424,6 +424,14 @@ def test_le_moteur_epingle_porte_les_cadences_mesurees():
     assert veille.cadence_source({"name": "MITRE ATT&CK", "category": veille.INTEL}) == 180
 
 
+def test_le_moteur_epingle_sort_les_sources_dormantes_du_bandeau():
+    """DFIR et Embrace The Red ne publient plus depuis des mois : cadence d'un an."""
+    assert veille.CADENCE_SOURCES["The DFIR Report"] == 365
+    assert veille.CADENCE_SOURCES["Embrace The Red"] == 365
+    for nom in ("The DFIR Report", "Embrace The Red"):
+        assert veille.cadence_source({"name": nom, "category": veille.INTEL}) == 365
+
+
 def test_le_moteur_epingle_ne_signale_plus_un_port_explicite():
     """AttackIQ redirige vers son propre flux en ajoutant :443 : ce n'est pas un deplacement."""
 
