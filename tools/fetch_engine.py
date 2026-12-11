@@ -89,10 +89,12 @@ def verifier(avec_reseau: bool = False) -> int:
             return 1
         if amont != attendu:
             print(f"Le fichier local ne correspond pas au commit {epingle}.\n"
-                  f"  commit : {amont}\n  local  : {attendu}", file=sys.stderr)
+                  f"  amont  : {amont}\n  verrou : {attendu}", file=sys.stderr)
             return 1
+    origine = (" et au contenu du commit sur GitHub" if avec_reseau
+               else " ; origine non verifiee (--reseau)")
     print(f"OK: {FICHIER.relative_to(RACINE)} correspond au commit {epingle} "
-          f"({taille} octets)" + (" et au contenu du commit sur GitHub" if avec_reseau else ""))
+          f"({taille} octets){origine}")
     return 0
 
 

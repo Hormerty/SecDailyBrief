@@ -10,14 +10,16 @@ import hashlib
 import io
 import json
 import logging
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
 import pytest
 
 from secdailybrief import __main__ as point_entree
-from secdailybrief import config, doctor, engine, runner, schedule
+from secdailybrief import config, doctor, engine, logging_setup, paths, runner, schedule
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -63,18 +65,64 @@ def test_une_taille_fausse_dans_le_verrou_est_signalee(tmp_path, monkeypatch):
     assert doctor.verifier_moteur().statut == doctor.ECHEC
 
 
-def test_un_moteur_et_un_verrou_modifies_ensemble_sont_refuses(tmp_path, monkeypatch):
-    """Le pin n'a pas d'ancre extérieure : le verrou voisin ne prouve pas l'origine.
+def _fetch_engine():
+    import importlib.util
 
-    Le test fige le comportement attendu après correctif — un fichier retouché et un verrou
-    réécrit ne doivent plus passer pour « empreinte verifiee » sans le contrôle réseau.
+    specification = importlib.util.spec_from_file_location(
+        "fetch_engine_audit", RACINE / "tools" / "fetch_engine.py")
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+def _paire(tmp_path, contenu: bytes, amont: bytes, monkeypatch):
+    (tmp_path / "veille.py").write_bytes(contenu)
+    verrou = {
+        "depot": "Hormerty/Sec_Daily_report-",
+        "commit": "a" * 40,
+        "sha256": hashlib.sha256(contenu).hexdigest(),
+        "octets": len(contenu),
+    }
+    (tmp_path / "engine.json").write_text(json.dumps(verrou), encoding="utf-8")
+    moteur = _fetch_engine()
+    monkeypatch.setattr(moteur, "FICHIER", tmp_path / "veille.py")
+    monkeypatch.setattr(moteur, "VERROU", tmp_path / "engine.json")
+    monkeypatch.setattr(moteur, "RACINE", tmp_path)
+    monkeypatch.setattr(moteur, "telecharger", lambda sha: amont)
+    return moteur
+
+
+def test_une_paire_retouchee_ne_passe_que_sans_le_controle_reseau(tmp_path, monkeypatch):
+    """Le verrou voisin ne prouve pas l'origine : seul l'amont la prouve.
+
+    C'est le constat C-1 : `veille.py` et `engine.json` réécrits ensemble passent la
+    vérification locale, et le contrôle réseau est la seule ancre extérieure.
     """
-    contenu = b"x = 1\n"
-    _vendor(tmp_path, contenu)
-    (tmp_path / "veille.py").write_bytes(contenu + b"\n_retouche = True\n")
-    monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+    origine = b"x = 1\n"
+    moteur = _paire(tmp_path, origine + b"\n_retouche = True\n", origine, monkeypatch)
 
-    assert engine.verifier() is not None
+    assert moteur.verifier() == 0
+    assert moteur.verifier(avec_reseau=True) == 1
+
+
+def test_une_paire_conforme_passe_le_controle_reseau(tmp_path, monkeypatch):
+    origine = b"x = 1\n"
+    moteur = _paire(tmp_path, origine, origine, monkeypatch)
+
+    assert moteur.verifier(avec_reseau=True) == 0
+
+
+def test_un_reseau_muet_fait_echouer_le_controle_d_origine(tmp_path, monkeypatch):
+    """Sans amont, la vérification ne dit rien de l'origine : elle échoue, elle ne suppose pas."""
+    origine = b"x = 1\n"
+    moteur = _paire(tmp_path, origine, origine, monkeypatch)
+
+    def indisponible(sha):
+        raise OSError("reseau absent")
+
+    monkeypatch.setattr(moteur, "telecharger", indisponible)
+
+    assert moteur.verifier(avec_reseau=True) == 1
 
 
 def test_un_run_planifie_n_ouvre_jamais_de_boite(monkeypatch, tmp_path):
@@ -226,3 +274,58 @@ def test_un_flux_qui_depasse_le_plafond_est_refuse_en_cours_de_lecture():
 
     with pytest.raises(ValueError, match="trop volumineuse"):
         engine.module().lire_borne(Reponse(), plafond=1000)
+def test_un_dossier_posix_d_un_autre_compte_est_refuse(tmp_path, monkeypatch):
+    """M-3 : un dossier 0777 d'un autre compte acceptait la configuration et le journal."""
+    monkeypatch.setattr(paths.os, "name", "posix")
+    monkeypatch.setattr(paths.os, "getuid", lambda: 1000, raising=False)
+
+    class Info:
+        st_mode = stat.S_IFDIR | 0o700
+        st_uid = 0
+
+    monkeypatch.setattr(Path, "lstat", lambda self: Info())
+
+    with pytest.raises(OSError, match="autre compte"):
+        paths._verifier_dossier_prive(tmp_path)
+
+
+def test_un_dossier_posix_symbolique_est_refuse(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths.os, "name", "posix")
+    monkeypatch.setattr(paths.os, "getuid", lambda: 1000, raising=False)
+
+    class Info:
+        st_mode = stat.S_IFLNK | 0o777
+        st_uid = 1000
+
+    monkeypatch.setattr(Path, "lstat", lambda self: Info())
+
+    with pytest.raises(OSError, match="symbolique"):
+        paths._verifier_dossier_prive(tmp_path)
+
+
+def test_un_journal_symbolique_est_refuse(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "is_symlink", lambda self: True)
+
+    with pytest.raises(OSError, match="symbolique"):
+        logging_setup.journaliser(tmp_path / "journal.log")
+
+
+def test_config_file_est_rendu_a_son_etat_apres_chargement(tmp_path, monkeypatch):
+    """o-3 : un chargement avec dossier ne doit pas laisser son chemin aux appels suivants."""
+    _vendor(tmp_path, b"VALEUR = 1\n")
+    monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+    monkeypatch.setattr(engine, "_module", None)
+    monkeypatch.setenv("CONFIG_FILE", "avant.json")
+    precedent = sys.modules.pop("veille", None)
+    try:
+        engine.module(tmp_path)
+        assert os.environ["CONFIG_FILE"] == "avant.json"
+    finally:
+        engine._module = None
+        sys.modules.pop("veille", None)
+        if precedent is not None:
+            sys.modules["veille"] = precedent
+
+
+def test_le_verrou_versionne_est_en_lf():
+    assert b"\r\n" not in (RACINE / "vendor" / "engine.json").read_bytes()

@@ -15,14 +15,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
   pass `--verify`, the compatibility tests and `--doctor` while claiming commit `7731d0b`.
   A tampered pair now fails the gate and names both hashes.
 - **A scheduled run can no longer block on a modal dialog.** An exception in `--run --planifie`,
-  `--alerte --planifie` or any script mode writes the trace to the journal and stderr and exits
+  `--alerte --planifie` or any script mode writes the trace to the journal (and to stderr when there is one) and exits
   1; the message box is kept for the interface only, where someone can close it. In a windowed
   binary the old fallback also called `print` with `sys.stderr` set to `None`, which raised a
   second exception inside the handler.
 - **`--doctor` redirected to a file is no longer empty.** Standard output is forced to UTF-8 with
   `backslashreplace`: a data directory outside the local code page used to lose the whole report
   and exit 1 with a `UnicodeEncodeError`.
-- **A data directory owned by another account is refused**, and a symlinked data directory or
+- **On POSIX, a data directory owned by another account is refused**, as is a symlinked data directory or
   journal is refused. `chmod` used to fail silently, so a 0777 directory belonging to someone
   else accepted `config.json` and `journal.log`. The mode is still corrected best-effort, because
   `chmod` does not exist on a FAT portable key and refusing that would be a regression.
@@ -42,9 +42,9 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Tests
 
-- **475 collected** (458 passed, 17 skipped). Seventeen tests pin the audit lot: the scheduled
+- **482 collected** (465 passed, 17 skipped). Twenty-four tests pin the audit lot: the scheduled
   mode opens no dialog, a redirected report stays complete, the lock rejects a BOM, a short
-  commit and a wrong size, a tampered pair is refused, the doctor publishes no address, and the
+  commit and a wrong size, a tampered pair is refused by the network check, the doctor publishes no address, and the
   task name is checked. The engine's retry policy, its 429 fallback rule and its two read bounds
   are exercised through the vendored copy.
 
