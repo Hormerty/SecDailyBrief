@@ -195,7 +195,8 @@ def main() -> int:
         mortes_reseau = 0
         for source in veille.RSS_SOURCES:
             try:
-                reponse = veille.fetch_feed(session, source["url"])
+                reponse = veille.fetch_feed(session, source["url"],
+                                            plafond=source.get("taille_max"))
                 flux = feedparser.parse(reponse.content)
                 if not flux.entries:
                     print(f"  sans entree : {source['name']}")
