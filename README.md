@@ -45,7 +45,7 @@
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
-configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/9887d1f483582e0da72290d772ce5809a18b9a24/SOURCES.md)
+configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/7731d0be33407bb6b1c0cdc1f20b7dccfcbd115c/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then

@@ -4,6 +4,17 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.38, 11 December 2026
+
+### Changed
+
+- **Two dormant sources leave the silent banner.** The engine re-pinned to `7731d0b` (engine PR
+  #46), 297 714 bytes, `sha256 5718eeac…51d1`. The DFIR Report (last post 24 August) and Embrace
+  The Red (13 October) keep their place in the code for their archives, but carry a one-year
+  cadence, so they are no longer reported as mute on every run.
+- **watchTowr Labs and Exploit-DB stay as they are**: five weeks and one month are not dormancy,
+  their feeds answer and their sitemaps agree with the feed dates.
+
 ## 1.8.37, 11 December 2026
 
 ### Fixed
