@@ -4,6 +4,37 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.36, 11 December 2026
+
+### Changed
+
+- **The engine is re-pinned to `f5e4be0`** (the merge commits of engine PRs #42 and #43),
+  295 957 bytes, `sha256 35dbe84b…31cb`. It carries **198 sources** (188 feeds and 10 API
+  collectors), up from 131: sixty-seven feeds kept from eight curated lists, each checked for
+  life, language and publisher before being kept — a third of the candidates were dead, frozen,
+  blocked or duplicating a source already followed.
+- **Siemens ProductCERT joins as a collector, not a feed.** Its RSS answers 403; its CSAF feed
+  (ROLIE JSON) answers 200 with the same advisories. `collect_siemens` reads it, keeps the most
+  recent of `published`/`updated` so a revised advisory is not missed, and runs in both the
+  report and the alert.
+- **Silent sources are measured, not guessed.** `CADENCE_SOURCES` gives 39 sources a cadence
+  slower than their category, measured on the median interval of their last twenty posts; no
+  source is ever moved below its category. The banner now reads "Objective-See (54 j,
+  cadence 60)" instead of a flat fifteen-day alarm that cried on every monthly publisher.
+- **Three source corrections**: Citizen Lab moves to its living feed (`/feed/`, publishing; the
+  old category feed answered 200 but was frozen since September 2025), WeLiveSecurity is
+  removed (its site moved and publishes no RSS), and Red Canary becomes
+  "Zscaler ThreatLabz (Red Canary)" on Zscaler's research feed.
+
+### Fixed
+
+- **Elastic Security Labs is read again.** Its feed weighs 8.9 MB decompressed, above the 8 MB
+  global cap, so the source had been refused since 9 December. The cap is per source now:
+  Elastic reads 12 MB, every other feed keeps 8.
+- **The silent banner no longer cries on monthly publishers.** VirusTotal (20 days),
+  Bitdefender (15), Objective-See (54) and NCSC-FI (16) were listed as mute while publishing at
+  their normal rhythm; they now carry their measured cadence.
+
 ## 1.8.35, 10 December 2026
 
 ### Changed

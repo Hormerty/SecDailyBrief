@@ -389,3 +389,42 @@ def test_un_canal_vendorise_malforme_n_est_pas_un_canal():
     assert not veille._cible_utilisable({"type": "slack", "url": "http://hé.example:8080"})
     assert veille._cible_utilisable({"type": "slack",
                                      "url": "http://xn--xample-9ua.example:8080"})
+
+
+def test_le_moteur_epingle_suit_le_flux_citizen_lab_vivant():
+    """L'ancienne adresse /category/lab-news/feed/ repond 200 mais est figee depuis 2025."""
+    source = next(s for s in veille.RSS_SOURCES if s["name"] == "Citizen Lab")
+    assert source["url"] == "https://citizenlab.ca/feed/"
+
+
+def test_le_moteur_epingle_remplace_red_canary_par_zscaler():
+    """Red Canary a rejoint Zscaler : le vieux flux est fige, la recherche ThreatLabz publie."""
+    noms = {s["name"] for s in veille.RSS_SOURCES}
+    assert "Red Canary" not in noms
+    source = next(s for s in veille.RSS_SOURCES
+                  if s["name"] == "Zscaler ThreatLabz (Red Canary)")
+    assert source["url"] == "https://www.zscaler.com/blogs/feeds/security-research"
+
+
+def test_le_moteur_epingle_ne_suit_plus_welivesecurity():
+    """Le site a demenage vers une page sans flux RSS : la source a ete retiree."""
+    assert "WeLiveSecurity (ESET)" not in {s["name"] for s in veille.RSS_SOURCES}
+
+
+def test_le_moteur_epingle_porte_le_collecteur_siemens():
+    """Le RSS de Siemens repond 403 ; son flux CSAF exige un collecteur dedie."""
+    assert hasattr(veille, "collect_siemens")
+    assert veille.SOURCE_SIEMENS in veille.EXTRA_SOURCE_NAMES
+
+
+def test_le_moteur_epingle_porte_les_cadences_mesurees():
+    """Une source lente ne doit plus crier « muette » : la table voyage avec les octets."""
+    assert veille.CADENCE_SOURCES["MITRE ATT&CK"] == 180
+    assert veille.CADENCE_SOURCES["Oracle Security Alerts"] == 60
+    assert veille.cadence_source({"name": "MITRE ATT&CK", "category": veille.INTEL}) == 180
+
+
+def test_le_moteur_epingle_lit_elastique_a_douze_mega():
+    """Le flux Elastic fait 8,9 Mo : le plafond global de 8 Mo le refusait."""
+    source = next(s for s in veille.RSS_SOURCES if s["name"] == "Elastic Security Labs")
+    assert source.get("taille_max") == 12_000_000
