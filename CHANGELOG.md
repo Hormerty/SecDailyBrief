@@ -4,6 +4,18 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.37, 11 December 2026
+
+### Fixed
+
+- **The "moved feeds" banner stops listing a feed that never moved.** The engine re-pinned to
+  `9887d1f` (engine PR #45), 297 502 bytes, `sha256 dda5a6d3…c68d`: `_redirect_target` compares
+  the host instead of the netloc, so `https://www.attackiq.com:443/blog/feed/` is recognised as
+  the address already configured.
+- **Nine feeds now carry their final address**: 0patch, Canadian Centre for Cyber Security,
+  Detectify Labs, Lenny Zeltser, RIA (Estonia), Shielder, Splunk, Trail of Bits and TrustedSec
+  redirected on every run; each was checked (200, valid feed) before being written down.
+
 ## 1.8.36, 11 December 2026
 
 ### Changed
