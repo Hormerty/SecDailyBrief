@@ -253,6 +253,12 @@ The task `Veille cyber - declenchement quotidien` was deleted: its script
 
 ## Traps the 1.8.31 to 1.8.35 lots added
 
+- **A source can be blocked on one network and fine on another.** Substack answers **403** to the
+  GitHub runners for `it4sec.substack.com/feed`, and **200** from the owner's machine (verified with
+  both user agents, and the 14:59 preview pulled "1 new"). The CI report therefore lists it as
+  `blocked`, with its own failure counter, while the desktop report carries it. Kept anyway, on the
+  owner's decision: the desktop is the product, the CI mail is a mirror. Do not "fix" it by removing
+  the source unless the desktop stops reading it too.
 - **A host is not a string that contains a letter.** Four rounds: `netloc` (accepts `:8080`),
   `hostname` (accepts `ho st`), labels (accept `_` and 319 bytes), length and zone IDs. Each
   accepted a channel that could not deliver, and each time the e-mail fallback was skipped. When a
