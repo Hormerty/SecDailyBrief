@@ -440,11 +440,12 @@ Everything this project writes lives on **D:**:
 
 What must stay on **C:**: only the harness.
 
-## 1.8.39, 12 December 2026 — built and installed locally, not published
+## 1.8.39, 12 December 2026 — published
 
-1.8.39 applies the 11 December audit lot (see `CHANGELOG.md`). It was built on the owner's machine
-and installed in `D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; both scheduled tasks point at it,
-and `--doctor` answers 11 checks, 0 failure. **Nothing was pushed**: `main` is several commits ahead
-of `origin/main`, and the tag `v1.8.39` is local, with an annotation that says so. Under the
-workspace rule (`AGENTS.md`), a version built this way is local, never "published". Tests: 485
-collected, 468 passed, 17 skipped. The 1.8.38 and 1.8.23 installations are kept for rollback.
+1.8.39 applies the 11 December audit lot (see `CHANGELOG.md`). Tag `v1.8.39` on `3d3523e`, annotated
+`revue: aller` by relecteur-g and relecteur-h, pushed on 12 December and built by the release
+workflow: four archives and `SHA256SUMS`. The Windows archive (`sha256 8ee46e0f…2e315`, 16.1 MB)
+was downloaded, checked against `SHA256SUMS`, and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; `--doctor` answers 11 checks, 0 failure, and both
+scheduled tasks point at it. Tests: 485 collected, 468 passed, 17 skipped. The 1.8.38 and 1.8.23
+installations are kept for rollback.
