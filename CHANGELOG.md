@@ -4,9 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
-- **A "?" beside the VulnCheck key.** It is the only API key whose procedure is not obvious:
-  the icon opens the README section that explains how to create the free Community account and
-  generate the token, like the webhook help icons open `docs/ALERTES.md`.
+## 1.8.41, 12 December 2026
+
+### Added
+
+- **CIRCL sightings annotate the detail line.** Vulnerability-Lookup (CIRCL) publishes exploitation
+  and public proof-of-concept sightings without a key: one call per run for each type, merged per
+  CVE, and the detail of a matching article gains `CIRCL : 3 source(s) d'exploitation · PoC public :
+  11 source(s), derniere le …`. The counts are distinct hosts, not sightings: 110 URLs pointing at
+  one CVE must not become 110 in the mail. No new source, no secret.
+- **A "?" beside the VulnCheck key.** It is the only API key whose procedure is not obvious: the
+  icon opens the README section that explains how to create the free Community account and generate
+  the token, like the webhook help icons open `docs/ALERTES.md`.
+
+### Changed
+
+- The engine is re-pinned to `07fbc6d`, 309 218 bytes, `sha256 699ebf4e…bdbb`. It bounds the
+  **decompressed** size of the VulnCheck catalogue as well as its download, and its `SOURCES.md`
+  records two refused indexes (`nomi-sec/PoC-in-GitHub` and `@cve`) so they are not proposed again.
 
 ## 1.8.40, 12 December 2026
 

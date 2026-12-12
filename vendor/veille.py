@@ -98,6 +98,8 @@ METASPLOIT_CACHE_FILE = "metasploit_cache.json"
 METASPLOIT_MAX = _env_int("METASPLOIT_MAX", 10, 1)
 # Télémétrie des pots de miel OffSeq : nombre de tentatives observées par CVE sur sept jours.
 MIRAGE_URL = "https://feeds.offseq.com/mirage-feed/latest/cves-7d.csv"
+#: Sightings d'exploitation de Vulnerability-Lookup (CIRCL), lecture publique.
+CIRCL_URL = "https://vulnerability.circl.lu/api/sighting/"
 
 MAX_EMAIL_ARTICLES = _env_int("MAX_EMAIL_ARTICLES", 1000, 20, "MAX_ARTICLES_EMAIL")
 # 0 = aucun plafond de taille : le message part complet et Gmail en tronque seulement l'affichage
@@ -3921,6 +3923,11 @@ def collect_vulncheck_kev(session: requests.Session, since: datetime):
                 (n for n in noms if n.endswith(".json")), None)
             if nom is None:
                 raise ValueError("zip sans JSON")
+            # Le plafond borne le telechargement ; la taille decompressee est une autre
+            # porte, et `getinfo` la donne avant de lire.
+            if paquet.getinfo(nom).file_size > TAILLE_MAX_VULNCHECK:
+                raise ValueError(
+                    f"catalogue decompresse trop volumineux ({paquet.getinfo(nom).file_size} octets)")
             entrees = json.loads(paquet.read(nom))
         if not isinstance(entrees, list):
             raise ValueError("catalogue illisible")
@@ -4178,6 +4185,98 @@ def fetch_mirage_stats(session: requests.Session) -> dict[str, tuple[int, int]]:
         stats[cve] = (tentatives, sources)
     log.info("Mirage feed: %d CVE enrichies", len(stats))
     return stats
+
+
+def _circl_sightings(session: requests.Session, type_sighting: str,
+                     jours: int) -> dict[str, list]:
+    """Sightings d'un type donne, par CVE : (nombre, derniere date, hotes sources)."""
+    depuis = (datetime.now(timezone.utc) - timedelta(days=jours)).strftime("%Y-%m-%d")
+    lignes: list = []
+    for page in range(1, 4):
+        try:
+            response = session.get(CIRCL_URL, timeout=TIMEOUT, stream=True,
+                                   params={"type": type_sighting, "date_from": depuis,
+                                           "per_page": 1000, "page": page})
+            _verifier(response)
+            donnees = _json_borne(response)
+        except Exception as exc:      # noqa: BLE001 - un enrichissement ne casse pas le run
+            log.warning("CIRCL sightings (%s): %s", type_sighting, exc)
+            break
+        page_lignes = donnees.get("data") if isinstance(donnees, dict) else None
+        if not isinstance(page_lignes, list) or not page_lignes:
+            break
+        lignes.extend(page_lignes)
+        if len(page_lignes) < 1000:
+            break
+
+    stats: dict[str, list] = {}
+    for ligne in lignes:
+        if not isinstance(ligne, dict):
+            continue
+        cve = str(ligne.get("vulnerability") or ligne.get("vuln_id") or "").upper()
+        if not cve.startswith("CVE-"):
+            continue
+        creation = str(ligne.get("creation_timestamp") or "")[:10]
+        entree = stats.setdefault(cve, [set(), ""])
+        entree[1] = max(entree[1], creation)
+        source = str(ligne.get("source") or "")
+        if source:
+            hote = source.split("/")[2] if "//" in source else source[:30]
+            entree[0].add(hote)
+    return stats
+
+
+def fetch_circl_sightings(session: requests.Session, jours: int = 7) -> dict[str, tuple[int, int, str, int]]:
+    """Sightings d'exploitation et de PoC public recents, par CVE.
+
+    Enrichissement, pas une source : le KEV dit qu'une faille est exploitee, ce flux dit
+    combien de fois, quand, par combien de sources (Shadowserver, CIRCL KEV, rapports
+    sociaux), et si un PoC public existe. Lecture publique, sans jeton. Un type en echec
+    rend un dictionnaire vide pour lui, sans toucher a l'autre.
+    """
+    exploites = _circl_sightings(session, "exploited", jours)
+    pocs = _circl_sightings(session, "published-proof-of-concept", jours)
+    resultat: dict[str, tuple[int, int, str, int]] = {}
+    for cve in set(exploites) | set(pocs):
+        hotes, jour = exploites.get(cve, [set(), ""])
+        hotes_poc, jour_poc = pocs.get(cve, [set(), ""])
+        resultat[cve] = (len(hotes), len(hotes_poc), max(jour, jour_poc),
+                         len(hotes | hotes_poc))
+    return resultat
+
+
+def enrich_with_circl(groups: dict[str, list[Article]],
+                      stats: dict[str, tuple[int, int, str, int]]) -> int:
+    """Ajoute les sightings CIRCL (exploitations et PoC publics) au detail des articles.
+
+    Aucune ligne n'est ajoutee : seule la ligne de detail existante gagne le contexte.
+    """
+    if not stats:
+        return 0
+    enrichis = 0
+    for articles in groups.values():
+        for article in articles:
+            for cve in article.cves:
+                info = stats.get(cve.upper())
+                if not info:
+                    continue
+                nb_expl, nb_poc, dernier, _total = info
+                morceaux = []
+                if nb_expl:
+                    morceaux.append(f"CIRCL : {nb_expl} source(s) d'exploitation")
+                if nb_poc:
+                    morceaux.append(f"PoC public : {nb_poc} source(s)")
+                if not morceaux:
+                    continue
+                texte = " · ".join(morceaux)
+                if dernier:
+                    texte += f", derniere le {dernier}"
+                article.detail = f"{article.detail} · {texte}" if article.detail else texte
+                enrichis += 1
+                break
+    if enrichis:
+        log.info("CIRCL sightings: %d article(s) enrichi(s)", enrichis)
+    return enrichis
 
 
 def enrich_with_mirage(groups: dict[str, list[Article]],
@@ -5713,6 +5812,7 @@ def main() -> int:
         groups, new_links = group_articles(results)
         # Télémétrie des pots de miel : enrichit le détail des CVE déjà présentes, sans ligne de plus.
         enrich_with_mirage(groups, fetch_mirage_stats(session))
+        enrich_with_circl(groups, fetch_circl_sightings(session))
         # Le rapport glissant repete un article deux jours : ce marqueur distingue les nouveautes.
         deja_vus = set(previous)
         fresh = {lien for lien in new_links if lien not in deja_vus}
@@ -6205,6 +6305,7 @@ def main_alert() -> int:
     errors = [err for _, err in results if err]
     groups, _ = group_articles(results)
     enrich_with_mirage(groups, fetch_mirage_stats(session))
+    enrich_with_circl(groups, fetch_circl_sightings(session))
     # L'alerte tourne aussi toutes les trois heures : ses passages alimentent l'état des sources,
     # ce qui rend le compteur d'échecs consécutifs bien plus réactif que le seul run quotidien.
     _conn_etat = open_db()

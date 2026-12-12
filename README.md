@@ -45,7 +45,7 @@
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
-configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/83500eae2302289b27299e142c5a0ef0c5496dc5/SOURCES.md)
+configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/07fbc6d2fafa331f1ab5ad901a18f4c8f0d7fa7d/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then
@@ -83,8 +83,9 @@ settings**, and all kept in the encrypted store — never in `config.json`.
   wild, broader than CISA's and earlier — CVE-2026-140097 was listed there on 1 December, ten
   days before CISA added it. The catalogue is **free**; the terms ask for attribution, which the
   report gives by naming the source. To get a token: create a free account at
-  [console.vulncheck.com](https://console.vulncheck.com), open **API**, click **Generate token**,
-  and paste it here. Without it the source stays silent and nothing else changes; with it, the
+  [console.vulncheck.com](https://console.vulncheck.com), then open
+  [console.vulncheck.com/settings/tokens](https://console.vulncheck.com/settings/tokens) and
+  generate one; paste it here. Without it the source stays silent and nothing else changes; with it, the
   brief reports only what the canaries saw or what ransomware already uses, and never repeats a
   CVE CISA already lists.
 
