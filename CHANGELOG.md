@@ -13,7 +13,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
   pages of 1 000 at most), merged per CVE, and the detail of a matching article gains
   `CVE-2026-1 : CIRCL : 3 source(s) d'exploitation · PoC public : 11 source(s), derniere observation
   le …`. The counts are distinct **channels** — host and first path segment on a
-  platform (`t.me/poxek`, `github.com/<repo>`), host alone elsewhere, and a label stripped of any
+  platform (`t.me/poxek`, `github.com/<owner>`), host alone elsewhere, and a label stripped of any
   trailing date — not sightings: 110 URLs pointing at one CVE must not
   become 110 in the mail. No new source, no secret.
 - **A "?" beside the VulnCheck key.** It is the only API key whose procedure is not obvious: the
@@ -22,7 +22,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Changed
 
-- The engine is re-pinned to `636375c`, 310 690 bytes, `sha256 7c069925…4191`. It bounds the
+- The engine is re-pinned to `a51765c`, 310 837 bytes, `sha256 c5f6b002…883d`. It bounds the
   **decompressed** size of the VulnCheck catalogue as well as its download (both tested, in the
   engine and against the pinned bytes), and its `SOURCES.md` records two refused indexes
   (`nomi-sec/PoC-in-GitHub` and `@cve`) so they are not proposed again.
