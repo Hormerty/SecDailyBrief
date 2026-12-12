@@ -6,7 +6,7 @@
 [![platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational)](#installation)
 [![languages](https://img.shields.io/badge/interface-9%20languages-informational)](#what-it-does)
 
-**198 sources in, one e-mail out. Every line traced to its source.**
+**199 sources in, one e-mail out. Every line traced to its source.**
 
 ![The control panel](docs/panel.png)
 
@@ -23,7 +23,7 @@
 
 ## What it does
 
-- **198 sources** (188 feeds and 10 API collectors), including **21 national CERTs**: CERT-FR,
+- **199 sources** (188 feeds and 11 API collectors), including **21 national CERTs**: CERT-FR,
   CERT-EU, NCSC, BSI, CSIRT Italia, INCIBE, CERT.at, NSM, NCSC-FI, NKI, DNSC, SK-CERT and more.
   Foreign advisory titles are **translated to English** by tables written from real titles, not
   guessed vocabulary.
@@ -45,7 +45,7 @@
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
-configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/13158699308eff40afb737ba1aa0b575205e7389/SOURCES.md)
+configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/83500eae2302289b27299e142c5a0ef0c5496dc5/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then

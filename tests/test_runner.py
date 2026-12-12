@@ -724,3 +724,9 @@ def test_la_cle_vulncheck_part_par_le_tube():
     secrets = runner.secrets_enfant(CONFIG, "", {"vulncheck_api_key": "jeton-vulncheck-0123456789"})
 
     assert secrets["VULNCHECK_API_KEY"] == "jeton-vulncheck-0123456789"
+def test_une_cle_vulncheck_restee_dans_config_est_masquee():
+    """Une cle lue dans config.json (ancien emplacement) ne doit pas reapparaitre au journal."""
+    secrets = runner._secrets_a_masquer(
+        {"vulncheck_api_key": "VULNCHECK-KEY-0123456789"}, "", None)
+
+    assert "VULNCHECK-KEY-0123456789" in secrets

@@ -316,7 +316,7 @@ def _secrets_a_masquer(config: dict, mot_de_passe: str,
                        jetons: dict[str, str] | None) -> tuple[str, ...]:
     """Les valeurs qui ne doivent jamais réapparaître dans une ligne journalisée."""
     valeurs = [mot_de_passe, *list((jetons or {}).values())]
-    valeurs.extend(config.get(cle) for cle in ("nvd_api_key", "ransomware_api_key", "github_token"))
+    valeurs.extend(config.get(cle) for cle in ("nvd_api_key", "ransomware_api_key", "github_token", "vulncheck_api_key"))
     return tuple(sorted({v for v in valeurs if isinstance(v, str) and len(v) >= 8}))
 
 
