@@ -60,6 +60,10 @@ rm -rf "$sortie"
 GLIBC_MAX_ACCEPTEE="${SDB_GLIBC_MAX:-2.35}"
 
 echo "== construction =="
+# `--add-data vendor:vendor` copie le dossier entier : un cache local laisse par un essai
+# partirait dans l'archive comme copie compilee du moteur, hors empreinte.
+rm -rf vendor/__pycache__
+
 "$python" -m PyInstaller \
     --noconfirm \
     --clean \
@@ -85,6 +89,10 @@ if [ ! -x "$exe" ]; then
 fi
 if [ ! -f "$sortie/SecDailyBrief/_internal/certifi/cacert.pem" ]; then
     echo "cacert.pem absent du binaire : $sortie/SecDailyBrief/_internal/certifi/cacert.pem" >&2
+    exit 1
+fi
+if [ -d "$sortie/SecDailyBrief/_internal/vendor/__pycache__" ]; then
+    echo "copie compilee du moteur dans l'archive : $sortie/SecDailyBrief/_internal/vendor/__pycache__" >&2
     exit 1
 fi
 

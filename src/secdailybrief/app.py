@@ -694,14 +694,11 @@ class Application(AssistantMixin, ThemeMixin):
         """
         verrou = {}
         try:
-            import json
-
-            # engine.dossier() sait ou PyInstaller a pose les fichiers : dans le binaire
-            # fige, vendor/ vit sous _internal/, et non a cote de l'executable. C'est
-            # pourquoi cette fenetre affichait « Engine: ? » alors que le diagnostic, lui,
-            # lisait l'empreinte sans peine.
-            verrou = json.loads((engine.dossier() / "engine.json").read_text(encoding="utf-8"))
-        except Exception:                       # noqa: BLE001 - pas de verrou : pas bloquant
+            # `engine.verrou()` lit `engine.json` en `utf-8-sig` et valide sa forme : la
+            # fenetre « A propos » suivait sa propre lecture, qui perdait le commit sur un
+            # fichier porteur d'un BOM.
+            verrou = engine.verrou()
+        except RuntimeError:                    # noqa: BLE001 - pas de verrou : pas bloquant
             verrou = {}
         # Une ligne qui annonce « inconnu » est un défaut déguisé : sans verrou lisible, la
         # ligne disparaît plutôt que d'avouer son ignorance.

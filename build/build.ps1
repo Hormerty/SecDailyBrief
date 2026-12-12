@@ -63,6 +63,11 @@ if ($LASTEXITCODE -ne 0) { throw "Le moteur ne correspond pas au verrou." }
 $cacert = & $python -c "import certifi; print(certifi.where())"
 if (-not (Test-Path $cacert)) { throw "cacert.pem introuvable dans l'environnement : $cacert" }
 
+# `--add-data "vendor;vendor"` copie le dossier entier : un `vendor\__pycache__` laisse par un
+# essai local partait dans l'archive comme copie compilee du moteur, hors empreinte. Le cache
+# est supprime avant la construction, et son absence est verifiee apres.
+Remove-Item "vendor\__pycache__" -Recurse -Force -ErrorAction SilentlyContinue
+
 & $python -m PyInstaller `
     --noconfirm `
     --clean `
@@ -100,6 +105,13 @@ if ((Get-Item $exe).Length -lt 1MB) {
 $cacertEmbarque = Join-Path $sortieBase "dist\SecDailyBrief\_internal\certifi\cacert.pem"
 if (-not (Test-Path $cacertEmbarque)) {
     throw "cacert.pem absent du binaire : $cacertEmbarque"
+}
+
+# Une copie compilee du moteur dans l'archive ne serait couverte par aucun hash : le dossier
+# vendor ne doit arriver qu'en donnee (veille.py et engine.json), jamais en `.pyc`.
+$cacheEmbarque = Join-Path $sortieBase "dist\SecDailyBrief\_internal\vendor\__pycache__"
+if (Test-Path $cacheEmbarque) {
+    throw "copie compilee du moteur dans l'archive : $cacheEmbarque"
 }
 
 # Assemblage de l'archive : le binaire, mais aussi ce qui permet de desinstaller et de

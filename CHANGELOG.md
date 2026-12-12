@@ -13,19 +13,21 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `--verify --reseau` compares the vendored bytes with the pinned commit on GitHub. Both
   workflows call the network form: a modified `veille.py` with a rewritten `engine.json` used to
   pass `--verify`, the compatibility tests and `--doctor` while claiming commit `7731d0b`.
-  A tampered pair now fails the gate and names both hashes.
+  A tampered pair now fails the workflow gate and names both hashes; a local build without
+  `--reseau` verifies only the lock, and now says so.
 - **A scheduled run can no longer block on a modal dialog.** An exception in `--run --planifie`,
-  `--alerte --planifie` or any script mode writes the trace to the journal (and to stderr when there is one) and exits
-  1; the message box is kept for the interface only, where someone can close it. In a windowed
-  binary the old fallback also called `print` with `sys.stderr` set to `None`, which raised a
-  second exception inside the handler.
+  `--alerte --planifie` or any script mode writes the trace to the journal (and to stderr when
+  there is one) and exits 1; the message box is kept for the interface only, where someone can
+  close it. In a windowed binary the old fallback also called `print` with `sys.stderr` set to
+  `None`, which raised a second exception inside the handler.
 - **`--doctor` redirected to a file is no longer empty.** Standard output is forced to UTF-8 with
   `backslashreplace`: a data directory outside the local code page used to lose the whole report
   and exit 1 with a `UnicodeEncodeError`.
-- **On POSIX, a data directory owned by another account is refused**, as is a symlinked data directory or
-  journal is refused. `chmod` used to fail silently, so a 0777 directory belonging to someone
-  else accepted `config.json` and `journal.log`. The mode is still corrected best-effort, because
-  `chmod` does not exist on a FAT portable key and refusing that would be a regression.
+- **On POSIX, a data directory owned by another account is refused**, and so is a symlinked data
+  directory or journal. `chmod` used to fail silently, so a 0777 directory belonging to someone
+  else accepted `config.json` and `journal.log`. The mode itself stays best-effort: `chmod` does
+  not exist on a FAT portable key. A FAT key mounted by root is still refused, as another
+  account's directory — that is the ownership rule, not the mode rule.
 - **Smaller fixes**: `engine.json` is read as `utf-8-sig` (a BOM blocked start-up); the
   diagnostic prints the size it measured instead of the size announced and masks the e-mail
   addresses; the scheduled task name is validated before it reaches PowerShell; a refused engine
@@ -36,17 +38,18 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 - The diagnostic delegates its engine check to `engine.verifier()` — one validator instead of
   two — and `CONFIG_FILE` is restored after the engine loads. `vendor/engine.json` is normalised
-  to LF and written as bytes. `docs/PROTECTION.md` names two limits that were implicit: the
-  compiled copy of the engine in the PYZ, and the secrets present in the engine's environment for
-  the duration of a run.
+  to LF and written as bytes. `docs/PROTECTION.md` names three limits that were implicit: the
+  compiled copy of the engine in the PYZ, the permissions that do not follow a portable key, and
+  the secrets present in the engine's environment for the duration of a run.
 
 ### Tests
 
-- **482 collected** (465 passed, 17 skipped). Twenty-four tests pin the audit lot: the scheduled
-  mode opens no dialog, a redirected report stays complete, the lock rejects a BOM, a short
-  commit and a wrong size, a tampered pair is refused by the network check, the doctor publishes no address, and the
-  task name is checked. The engine's retry policy, its 429 fallback rule and its two read bounds
-  are exercised through the vendored copy.
+- **484 collected** (467 passed, 17 skipped). Twenty-six tests accompany the lot, eighteen of
+  which fail without the fix: the scheduled mode opens no dialog, a redirected report stays
+  complete, the lock rejects a BOM, a short commit and a wrong size, a tampered pair is refused
+  by the network check, the doctor publishes no address, and the task name is checked. The
+  engine's retry policy, its 429 fallback rule and its two read bounds are exercised through the
+  vendored copy.
 
 ## 1.8.38, 11 December 2026
 

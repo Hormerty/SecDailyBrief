@@ -1,8 +1,9 @@
 """Les constats de l'audit du 11 décembre 2026, chacun figé par le test qui le ferme.
 
-Chaque test échoue sur l'arbre d'avant le correctif : c'est la règle du dépôt pour un point
-accepté d'un rapport d'audit. Les constats refusés ne sont pas ici — ils sont dans la réponse
-au rapport et, pour ce qui est durable, dans `docs/PROTECTION.md`.
+Dix-huit de ces tests échouent sur l'arbre d'avant le correctif ; les autres fixent une garde ou
+une couverture qui manquait — c'est la règle du dépôt pour un point accepté d'un rapport
+d'audit. Les constats refusés ne sont pas ici : ils sont dans la réponse au rapport et, pour
+ce qui est durable, dans `docs/PROTECTION.md`.
 """
 from __future__ import annotations
 
@@ -286,7 +287,7 @@ def test_un_dossier_posix_d_un_autre_compte_est_refuse(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "lstat", lambda self: Info())
 
     with pytest.raises(OSError, match="autre compte"):
-        paths._verifier_dossier_prive(tmp_path)
+        paths.s_assurer_dossier(tmp_path)
 
 
 def test_un_dossier_posix_symbolique_est_refuse(tmp_path, monkeypatch):
@@ -300,7 +301,7 @@ def test_un_dossier_posix_symbolique_est_refuse(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "lstat", lambda self: Info())
 
     with pytest.raises(OSError, match="symbolique"):
-        paths._verifier_dossier_prive(tmp_path)
+        paths.s_assurer_dossier(tmp_path)
 
 
 def test_un_journal_symbolique_est_refuse(tmp_path, monkeypatch):
@@ -329,3 +330,23 @@ def test_config_file_est_rendu_a_son_etat_apres_chargement(tmp_path, monkeypatch
 
 def test_le_verrou_versionne_est_en_lf():
     assert b"\r\n" not in (RACINE / "vendor" / "engine.json").read_bytes()
+def test_le_point_d_entree_force_utf8_avant_de_parser(monkeypatch):
+    """Le forcage doit etre branche dans `_main`, pas seulement exister."""
+    appels = []
+    monkeypatch.setattr(point_entree, "_forcer_utf8", lambda: appels.append(1))
+    monkeypatch.setattr(point_entree, "_verifier_tube", lambda: 0)
+
+    assert point_entree._main(["--verifier-tube"]) == 0
+    assert appels == [1]
+
+
+def test_le_verrou_est_ecrit_en_lf(tmp_path, monkeypatch):
+    """o-2 : `write_text` traduisait `\\n` en `\\r\\n` sous Windows, selon le poste."""
+    moteur = _fetch_engine()
+    monkeypatch.setattr(moteur, "VENDOR", tmp_path)
+    monkeypatch.setattr(moteur, "FICHIER", tmp_path / "veille.py")
+    monkeypatch.setattr(moteur, "VERROU", tmp_path / "engine.json")
+
+    moteur.enregistrer("a" * 40, b"x = 1\n")
+
+    assert b"\r\n" not in (tmp_path / "engine.json").read_bytes()
