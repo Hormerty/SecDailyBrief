@@ -14,7 +14,7 @@ from . import config as configuration
 from . import engine, i18n, logging_setup, mail, paths, runner, schedule, secrets
 
 from .etat import domaines_contactes
-from .theme import FUSEAUX_COURANTS, URL_ALERTES, URL_MOT_DE_PASSE
+from .theme import FUSEAUX_COURANTS, URL_ALERTES, URL_CLE_VULNCHECK, URL_MOT_DE_PASSE
 
 
 class AssistantMixin:
@@ -498,6 +498,8 @@ class AssistantMixin:
             ttk.Label(rangee, text=self._texte(libelle), width=30).pack(side="left")
             ttk.Entry(rangee, textvariable=variable, show="•").pack(side="left", fill="x",
                                                                      expand=True)
+            if libelle == "secrets.vulncheck":
+                self._aide_cle(rangee)
 
         barre = ttk.Frame(page)
         barre.pack(side="bottom", fill="x", pady=(16, 0))
@@ -505,6 +507,21 @@ class AssistantMixin:
                    command=self._precedent_planification).pack(side="left")
         ttk.Button(barre, text=self._texte("wizard.terminer"),
                    command=self._terminer).pack(side="right")
+
+    def _aide_cle(self, parent) -> None:
+        """Le « ? » de la clé VulnCheck : sa procédure ne va pas de soi.
+
+        Les autres clés d'API se créent chez un fournisseur que tout le monde connaît ;
+        celle-ci demande un compte Community gratuit et un jeton à générer. Le « ? » ouvre la
+        section du README qui le décrit, comme ceux des webhooks ouvrent `ALERTES.md`.
+        """
+        aide = ttk.Label(parent, text="?", foreground="#1a73e8", cursor="hand2",
+                         font=self._titre(11))
+        aide.pack(side="left", padx=(6, 0))
+        aide.bind("<Button-1>", lambda _event: webbrowser.open(URL_CLE_VULNCHECK))
+        self._info_bulle(aide, f"{self._texte('secrets.aide.vulncheck')}\n"
+                               f"{self._texte('alertes.aide.clic')}")
+        self.aide_cle_vulncheck = aide
 
     def _aide_canal(self, parent, ligne: int, ancre: str, variable, active, texte: str,
                     colonne: int = 2) -> None:

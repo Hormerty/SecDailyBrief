@@ -4,6 +4,10 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+- **A "?" beside the VulnCheck key.** It is the only API key whose procedure is not obvious:
+  the icon opens the README section that explains how to create the free Community account and
+  generate the token, like the webhook help icons open `docs/ALERTES.md`.
+
 ## 1.8.40, 12 December 2026
 
 ### Added

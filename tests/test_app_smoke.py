@@ -772,7 +772,7 @@ def test_l_infobulle_indique_qu_on_peut_cliquer(application, monkeypatch):
 
     application.page_planification()
 
-    assert len(textes) == 3
+    assert len(textes) == 4
     for texte in textes:
         assert application._texte("alertes.aide.clic") in texte
         assert "\n" in texte
@@ -1508,3 +1508,9 @@ def test_la_migration_echoue_sans_ouvrir_de_boite(application, monkeypatch):
                         lambda *a, **k: pytest.fail("aucun statut Tk hors du fil Tk"))
 
     application._programmer(application.reglages, signaler=False)
+
+def test_la_cle_vulncheck_a_une_aide(application):
+    """Le « ? » de la cle VulnCheck : sa procedure ne va pas de soi, les autres si."""
+    application.page_planification()
+
+    assert application.aide_cle_vulncheck.cget("text") == "?"
