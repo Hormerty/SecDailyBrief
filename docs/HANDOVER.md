@@ -460,3 +460,18 @@ installed in `D:\SecDailyBrief\SecDailyBrief-1.8.40-win64`. `--doctor` answers 1
 failure; both scheduled tasks point at it. The token is in the encrypted store and the plaintext
 file was removed. Tests: 487 collected, 470 passed, 17 skipped; engine 207. The 1.8.39 and 1.8.23
 installations are kept for rollback.
+## 1.8.41, 12 December 2026 — published
+
+1.8.41 adds the CIRCL enrichment: Vulnerability-Lookup's exploitation and public
+proof-of-concept sightings (no key, up to six calls per run) annotate an article's detail line by
+distinct channel — host and first segment on a platform, host alone elsewhere — with the CVE named
+and the last observation date. The "?" beside the VulnCheck key opens the README section that
+explains the free token, now pointing at `console.vulncheck.com/settings/tokens`. The engine is
+re-pinned to `a51765c` (310 837 bytes, `sha256 c5f6b002…883d`), which bounds the decompressed size
+of the VulnCheck catalogue with a test that fails without the guard, and whose `SOURCES.md` records
+`nomi-sec/PoC-in-GitHub` and `@cve` as refused. Tag `v1.8.41` on `17945bf` (tree `232d6504`),
+annotated `revue: aller` by relecteur-k and relecteur-l; four archives and `SHA256SUMS`, the Windows
+one (`sha256 cff60c7b…b3e5`, 16.1 MB) verified and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.41-win64`. `--doctor` answers 11 checks, 0 failure; the 1.8.40
+and 1.8.23 installations are kept for rollback. Tests: 489 collected, 472 passed, 17 skipped; engine
+212.
