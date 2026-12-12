@@ -449,3 +449,14 @@ was downloaded, checked against `SHA256SUMS`, and installed in
 `D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; `--doctor` answers 11 checks, 0 failure, and both
 scheduled tasks point at it. Tests: 485 collected, 468 passed, 17 skipped. The 1.8.38 and 1.8.23
 installations are kept for rollback.
+
+## 1.8.40, 12 December 2026 — published
+
+1.8.40 adds VulnCheck KEV: the engine (re-pinned to `83500ea`) gains an eleventh collector, 199
+sources, and the application a sixth optional key. Tag `v1.8.40` on `1f290d0`, annotated
+`revue: aller` by relecteur-i and relecteur-j; the release workflow built four archives and
+`SHA256SUMS`, and the Windows archive (`sha256 29971671…34f0`, 16.1 MB) was checked against it and
+installed in `D:\SecDailyBrief\SecDailyBrief-1.8.40-win64`. `--doctor` answers 11 checks, 0
+failure; both scheduled tasks point at it. The token is in the encrypted store and the plaintext
+file was removed. Tests: 487 collected, 470 passed, 17 skipped; engine 207. The 1.8.39 and 1.8.23
+installations are kept for rollback.
