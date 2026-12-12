@@ -1,6 +1,6 @@
 """Les constats de l'audit du 11 décembre 2026, chacun figé par le test qui le ferme.
 
-Dix-huit de ces tests échouent sur l'arbre d'avant le correctif ; les autres fixent une garde ou
+Dix-neuf de ces tests échouent sur l'arbre d'avant le correctif ; les autres fixent une garde ou
 une couverture qui manquait — c'est la règle du dépôt pour un point accepté d'un rapport
 d'audit. Les constats refusés ne sont pas ici : ils sont dans la réponse au rapport et, pour
 ce qui est durable, dans `docs/PROTECTION.md`.
@@ -350,3 +350,11 @@ def test_le_verrou_est_ecrit_en_lf(tmp_path, monkeypatch):
     moteur.enregistrer("a" * 40, b"x = 1\n")
 
     assert b"\r\n" not in (tmp_path / "engine.json").read_bytes()
+
+def test_un_verrou_non_utf8_est_une_erreur_lisible(tmp_path, monkeypatch):
+    """Un engine.json binaire faisait remonter UnicodeDecodeError jusqu'a la fenetre A propos."""
+    (tmp_path / "engine.json").write_bytes(b"\xff\xfe\x00verrou")
+    monkeypatch.setattr(engine, "dossier", lambda: tmp_path)
+
+    with pytest.raises(RuntimeError, match="verrou illisible"):
+        engine.verrou()

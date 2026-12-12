@@ -44,7 +44,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
 
 ### Tests
 
-- **484 collected** (467 passed, 17 skipped). Twenty-six tests accompany the lot, eighteen of
+- **485 collected** (468 passed, 17 skipped). Twenty-seven tests accompany the lot, nineteen of
   which fail without the fix: the scheduled mode opens no dialog, a redirected report stays
   complete, the lock rejects a BOM, a short commit and a wrong size, a tampered pair is refused
   by the network check, the doctor publishes no address, and the task name is checked. The

@@ -47,7 +47,10 @@ def verrou() -> dict:
         # `utf-8-sig` comme tout le reste du dépôt : un verrou réenregistré par le Bloc-notes
         # porte un BOM, et c'est le fichier dont l'absence bloque le démarrage.
         donnees = json.loads(fichier.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
+        # `ValueError` couvre le JSON invalide et les octets non UTF-8 : sans lui, un verrou
+        # binaire faisait remonter `UnicodeDecodeError` jusqu'à la fenêtre « À propos », qui
+        # n'attrape que `RuntimeError`.
         raise RuntimeError(f"verrou illisible : {exc}") from exc
     if not isinstance(donnees, dict):
         raise RuntimeError(

@@ -446,5 +446,5 @@ What must stay on **C:**: only the harness.
 and installed in `D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; both scheduled tasks point at it,
 and `--doctor` answers 11 checks, 0 failure. **Nothing was pushed**: `main` is several commits ahead
 of `origin/main`, and the tag `v1.8.39` is local, with an annotation that says so. Under the
-workspace rule (`AGENTS.md`), a version built this way is local, never "published". Tests: 484
-collected, 467 passed, 17 skipped. The 1.8.38 and 1.8.23 installations are kept for rollback.
+workspace rule (`AGENTS.md`), a version built this way is local, never "published". Tests: 485
+collected, 468 passed, 17 skipped. The 1.8.38 and 1.8.23 installations are kept for rollback.
