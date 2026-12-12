@@ -84,11 +84,12 @@ def test_l_environnement_ne_garde_pas_une_variable_du_moteur(tmp_path, monkeypat
     monkeypatch.setenv("PREVIEW_OUT", "/tmp/ailleurs")
     monkeypatch.setenv("MODE_ALERTE", "1")
     monkeypatch.setenv("PYTHONPATH", "/tmp/ailleurs")
+    monkeypatch.setenv("PYTHONBREAKPOINT", "1")
     monkeypatch.setenv("SSL_CERT_FILE", "/tmp/faux-cacert.pem")
 
     env = runner.environnement(CONFIG, "x", tmp_path)
 
-    for nom in ("FORCE_VEILLE", "PREVIEW_OUT", "MODE_ALERTE", "PYTHONPATH"):
+    for nom in ("FORCE_VEILLE", "PREVIEW_OUT", "MODE_ALERTE", "PYTHONPATH", "PYTHONBREAKPOINT"):
         assert nom not in env, f"{nom} ne doit pas etre heritee"
     assert env.get("SSL_CERT_FILE") != "/tmp/faux-cacert.pem"
 

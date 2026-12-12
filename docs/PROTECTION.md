@@ -137,7 +137,17 @@ looks for it, which is the diagnostic, not a box at start-up.
   imports `veille` before `engine.module()`: the loader refuses that case in a frozen binary, and
   after loading, `sys.modules["veille"]` is the verified module. Removing the hidden import would
   drop `feedparser`, `requests` and the rest from the archive; the guard, not the packaging, is
-  what keeps the promise.
+  what keeps the promise. The property is therefore **impossible to substitute**, not **verified
+  before use**: nothing in the bundle hashes the compiled copy, so nothing claims it was checked —
+  the point is that it cannot be reached before the verified module is registered.
+
+**Portable mode.** With `portable.flag` beside the executable, the data directory travels with the
+program. The permissions do not travel with it: on a FAT or exFAT key there is no POSIX mode, so
+`data/` is readable by anyone who mounts the key. What still protects the password is the storage
+itself — DPAPI on Windows, the desktop keyring or a base64 file in 0600 on Linux — and of those,
+only the keyring keeps the secret out of the file. The DPAPI blob does not open on another account
+or another machine; the base64 file is readable as it is. This is a property of the medium, not a
+setting the program can change.
 - **The run itself.** The pipe keeps the secrets out of the environment the parent builds for the
   child, but the engine reads them from `os.environ` and they stay there for the three to six
   minutes of a run: a dump taken during the run, or a child the engine might spawn, would see

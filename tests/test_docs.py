@@ -12,8 +12,9 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 DOCUMENTS = [RACINE / "README.md", *sorted((RACINE / "docs").glob("*.md"))]
-#: Documents du dépôt moteur, cités par nom mais qui ne vivent pas ici.
-EXTERNES = {"SOURCES.md"}
+#: Documents cités par nom mais qui ne vivent pas ici : `SOURCES.md` dans le dépôt du moteur,
+#: `AGENTS.md` à la racine du workspace (règle de travail, hors des deux dépôts).
+EXTERNES = {"SOURCES.md", "AGENTS.md"}
 
 LIEN = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 CODE_DOCS = re.compile(r"`(docs/[A-Za-z0-9_.-]+\.md)(?::(\d+))?`")

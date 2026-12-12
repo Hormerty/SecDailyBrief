@@ -439,3 +439,12 @@ Everything this project writes lives on **D:**:
   `C:\…\Temp`.
 
 What must stay on **C:**: only the harness.
+
+## 1.8.39, 12 December 2026 — built and installed locally, not published
+
+1.8.39 applies the 11 December audit lot (see `CHANGELOG.md`). It was built on the owner's machine
+and installed in `D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; both scheduled tasks point at it,
+and `--doctor` answers 11 checks, 0 failure. **Nothing was pushed**: `main` is three commits ahead
+of `origin/main`, and the tag `v1.8.39` is local, with an annotation that says so. Under the
+workspace rule (`AGENTS.md`), a version built this way is local, never "published". Tests: 482
+collected, 465 passed, 17 skipped. The 1.8.38 and 1.8.23 installations are kept for rollback.
