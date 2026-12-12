@@ -18,7 +18,7 @@ otherwise.
 |---|---|
 | Two of the six keys arrive by the pipe, not in the environment the parent builds for the child (the child then places them in its own environment for the run) | `test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement` |
 | The six keys of the realistic payload are all set, far below the cap | `test_la_charge_reelle_des_six_secrets_tient_sous_le_plafond` |
-| A key outside the five is ignored — a pipe cannot rewrite `CONFIG_FILE` | `test_le_point_d_entree_n_accepte_que_les_cinq_cles` |
+| A key outside the six is ignored — a pipe cannot rewrite `CONFIG_FILE` | `test_le_point_d_entree_n_accepte_que_les_six_cles` |
 | Invalid JSON sets nothing (the test checks one key; the code returns before assigning any) | `test_le_point_d_entree_ignore_un_json_invalide` |
 | A terminal is not read (reading it would block) | `test_le_point_d_entree_ignore_un_terminal`, `test_un_descripteur_zero_terminal_n_est_pas_lu` |
 | A `--windowed` binary has no `sys.stdin`; the pipe is descriptor 0 | `test_le_binaire_fenetre_lit_le_descripteur_zero_quand_stdin_est_none` |
@@ -58,7 +58,7 @@ otherwise.
 | A perimeter file that is not an object, or is unreadable, is refused or ignored | `tests/test_perimetre.py::test_un_fichier_qui_n_est_pas_un_objet_est_refuse`, `tests/test_core.py::test_un_perimetre_illisible_donne_un_dictionnaire_vide` |
 
 A deliberate exception, written here so nobody takes it for an oversight: the **engine API keys**
-(`nvd_api_key`, `ransomware_api_key`, `github_token`) are kept in clear in `config.json`. They are
+(`nvd_api_key`, `ransomware_api_key`, `github_token`, `vulncheck_api_key`) are kept in clear in `config.json`. They are
 not credentials the project owns, the file is user-only, a warning says so when they are saved,
 and the startup migration moves them to the secret store when it can. `test_config.py`'s
 "no secret in the settings" only proves the **defaults** carry none; the write path is measured by

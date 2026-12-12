@@ -149,7 +149,7 @@ jobs:
             return $p.ExitCode
           }
 
-          $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          $complet = '{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g","VULNCHECK_API_KEY":"v"}'
           $zips = @(Get-ChildItem "${{ runner.temp }}\sortie\dist\*.zip")
           if ($zips.Count -ne 2) {
             throw "2 archives Windows attendues, $($zips.Count) trouvee(s)"
@@ -239,7 +239,7 @@ jobs:
         run: |
           set -uo pipefail
           shopt -s nullglob
-          complet='{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g"}'
+          complet='{"EMAIL_PASSWORD":"x","WEBHOOKS":"[]","NVD_API_KEY":"k","RANSOMWARE_API_KEY":"k","GITHUB_TOKEN":"g","VULNCHECK_API_KEY":"v"}'
           archives=(build/dist/*.tar.gz)
           if [ "${#archives[@]}" -ne 2 ]; then
             echo "2 archives Linux attendues, ${#archives[@]} trouvee(s)" >&2

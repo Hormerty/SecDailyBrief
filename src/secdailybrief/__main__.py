@@ -5,7 +5,7 @@ appelle `--run`, l'aperçu `--preview`, et le mode `--moteur` n'existe que pour
 l'exécutable figé, qui n'a pas d'interpréteur Python séparé à relancer.
 
 `--verifier-tube` n'est pas un mode pour l'utilisateur : il rend un code de sortie qui dit si
-les cinq secrets sont arrivés par le tube, seul moyen d'observer depuis l'extérieur qu'un
+les six secrets sont arrivés par le tube, seul moyen d'observer depuis l'extérieur qu'un
 binaire fenêtré lit son descripteur 0.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from . import engine, logging_setup, paths, runner, secrets
 _CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
                   "RANSOMWARE_API_KEY", "GITHUB_TOKEN", "VULNCHECK_API_KEY")
 
-# Le tube n'est pas un canal general : les cinq secrets tiennent en quelques centaines d'octets.
+# Le tube n'est pas un canal general : les six secrets tiennent en quelques centaines d'octets.
 # La lecture est bornee : au-dela, le JSON lu est tronque, donc invalide, et rien n'est pose.
 # Le plafond borne la lecture, pas la charge — un flux plus long dont les premiers octets forment
 # un document complet serait lu entierement, et c'est sans consequence : le parent n'ecrit qu'un
@@ -66,7 +66,7 @@ def _recevoir_secrets() -> int:
 
     Le parent les écrit sur le tube plutôt que dans l'environnement : celui-ci est lisible par
     un autre processus du même compte (`/proc/<pid>/environ`) et part dans un vidage mémoire.
-    Seules les cinq clés attendues sont posées : un tube non fiable ne doit pas pouvoir
+    Seules les six clés attendues sont posées : un tube non fiable ne doit pas pouvoir
     réécrire `CONFIG_FILE` ou l'ancre TLS. Le lot est posé ensemble ou pas du tout : la charge
     est lue jusqu'à `TAILLE_MAX_TUBE`, et une valeur refusée — plus longue que
     `LONGUEUR_MAX_VALEUR`, comptée en unités UTF-16 comme Windows ; porteuse d'un octet NUL ;
@@ -75,7 +75,7 @@ def _recevoir_secrets() -> int:
 
     Renvoie le nombre de clés posées : zéro quand le tube n'a rien donné, et c'est ce compte
     qui distingue, pour `--verifier-tube`, un tube lu d'un environnement qui portait déjà les
-    cinq noms.
+    six noms.
     """
     entree = sys.stdin
     if entree is not None:
@@ -95,7 +95,7 @@ def _recevoir_secrets() -> int:
         except (OSError, ValueError):
             return 0
     try:
-        brut = flux.read(TAILLE_MAX_TUBE)   # les cinq secrets tiennent largement dedans
+        brut = flux.read(TAILLE_MAX_TUBE)   # les six secrets tiennent largement dedans
     except (OSError, ValueError):
         return 0
     if not brut:
@@ -124,7 +124,7 @@ def _recevoir_secrets() -> int:
 
 
 def _verifier_tube() -> int:
-    """Code de sortie du tube : 0 si les cinq clés sont arrivées, 3 sinon.
+    """Code de sortie du tube : 0 si les six clés sont arrivées, 3 sinon.
 
     Le binaire figé est construit en `--windowed` : `sys.stdin` y vaut `None`, et rien dans le
     programme ne dit si le tube a été lu. La CI lui passe une charge connue sur l'entrée
