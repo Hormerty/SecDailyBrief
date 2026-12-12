@@ -86,7 +86,7 @@ def test_le_point_d_entree_ignore_un_terminal(monkeypatch):
     assert "NVD_API_KEY" not in os.environ
 
 
-def test_le_point_d_entree_n_accepte_que_les_cinq_cles(monkeypatch):
+def test_le_point_d_entree_n_accepte_que_les_six_cles(monkeypatch):
     """Un tube non fiable ne doit pas pouvoir deplacer CONFIG_FILE ni l'ancre TLS."""
 
     class Faux:
@@ -164,7 +164,7 @@ def test_un_descripteur_zero_terminal_n_est_pas_lu(monkeypatch):
 def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
     """Le plafond coupe le JSON au-dela de 64 Kio : tronque, il est invalide, rien n'est pose.
 
-    Les cinq secrets tiennent largement dessous ; le tube n'est pas un canal general. Perdre le
+    Les six secrets tiennent largement dessous ; le tube n'est pas un canal general. Perdre le
     lot est voulu : appliquer la moitie laisserait `EMAIL_PASSWORD` absent avec un `WEBHOOKS`
     pose, sans que rien ne le signale.
     """
@@ -188,7 +188,7 @@ def test_un_tube_de_plus_de_64_kio_perd_tout_plutot_que_la_moitie(monkeypatch):
 
 @pytest.fixture
 def environnement_vide(monkeypatch):
-    """Retire les cinq cles avant le test et apres, pour ne pas salir le poste."""
+    """Retire les six cles avant le test et apres, pour ne pas salir le poste."""
     noms = point_entree._CLES_SECRETES
     for nom in noms:
         monkeypatch.delenv(nom, raising=False)
@@ -369,15 +369,15 @@ def test_le_mode_verification_du_tube_rend_un_code(environnement_vide, monkeypat
     assert (sortie.out, sortie.err) == ("", "")
 
 
-def test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond(monkeypatch):
-    """Le parent envoie cinq cles, quelques centaines d'octets : le cas courant, pas la bombe.
+def test_la_charge_reelle_des_six_secrets_tient_sous_le_plafond(monkeypatch):
+    """Le parent envoie six cles, quelques centaines d'octets : le cas courant, pas la bombe.
 
     Les noms viennent de la liste du point d'entree : les recopier figerait aussi leur ordre,
     et le cliquet de `relire_tests.py` compte les valeurs recopiees.
     """
     noms = point_entree._CLES_SECRETES
     charge = json.dumps({nom: f"valeur-{rang}" for rang, nom in enumerate(noms)}).encode("utf-8")
-    assert len(noms) == 5 and len(charge) < 4096
+    assert len(noms) == 6 and len(charge) < 4096
 
     class Faux:
         def __init__(self, donnees):

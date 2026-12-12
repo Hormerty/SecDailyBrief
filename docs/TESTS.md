@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial** — the ones where the obvious
-path fails — and, for each, the test that fixes it. It is not a map of the suite (485 tests on
-Windows: 468 passed and 17 skipped); it is the short list of cases someone decided were worth a
+path fails — and, for each, the test that fixes it. It is not a map of the suite (486 tests on
+Windows: 469 passed and 17 skipped); it is the short list of cases someone decided were worth a
 test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -16,8 +16,8 @@ otherwise.
 
 | Case | Test |
 |---|---|
-| Two of the five keys arrive by the pipe, not in the environment the parent builds for the child (the child then places them in its own environment for the run) | `test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement` |
-| The five keys of the realistic payload are all set, far below the cap | `test_la_charge_reelle_des_cinq_secrets_tient_sous_le_plafond` |
+| Two of the six keys arrive by the pipe, not in the environment the parent builds for the child (the child then places them in its own environment for the run) | `test_les_secrets_arrivent_par_le_tube_pas_par_l_environnement` |
+| The six keys of the realistic payload are all set, far below the cap | `test_la_charge_reelle_des_six_secrets_tient_sous_le_plafond` |
 | A key outside the five is ignored — a pipe cannot rewrite `CONFIG_FILE` | `test_le_point_d_entree_n_accepte_que_les_cinq_cles` |
 | Invalid JSON sets nothing (the test checks one key; the code returns before assigning any) | `test_le_point_d_entree_ignore_un_json_invalide` |
 | A terminal is not read (reading it would block) | `test_le_point_d_entree_ignore_un_terminal`, `test_un_descripteur_zero_terminal_n_est_pas_lu` |

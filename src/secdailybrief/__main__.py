@@ -20,7 +20,7 @@ from . import engine, logging_setup, paths, runner, secrets
 
 
 _CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
-                  "RANSOMWARE_API_KEY", "GITHUB_TOKEN")
+                  "RANSOMWARE_API_KEY", "GITHUB_TOKEN", "VULNCHECK_API_KEY")
 
 # Le tube n'est pas un canal general : les cinq secrets tiennent en quelques centaines d'octets.
 # La lecture est bornee : au-dela, le JSON lu est tronque, donc invalide, et rien n'est pose.

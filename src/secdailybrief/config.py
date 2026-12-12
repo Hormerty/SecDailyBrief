@@ -209,7 +209,7 @@ def charger(dossier: Path) -> dict:
 #: Clés lues par le moteur, rangées dans le magasin chiffré. Elles ne sont donc pas dans
 #: DEFAUTS, mais `charger()` les rend quand elles ont été écrites à la main dans config.json :
 #: les effacer à la première sauvegarde depuis l'interface faisait disparaître une clé sans un mot.
-CLES_MOTEUR = ("nvd_api_key", "ransomware_api_key", "github_token")
+CLES_MOTEUR = ("nvd_api_key", "ransomware_api_key", "github_token", "vulncheck_api_key")
 
 #: Formes minimales des clés d'API. Elles sont facultatives ; ce qui est refusé, c'est ce qui ne
 #: peut pas être une clé — guillemets collés avec, espace au milieu, valeur tronquée. Une faute
@@ -222,6 +222,10 @@ FORMES_CLES = {
     "github_token": re.compile(r"^(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
                                r"|[0-9a-f]{40})$"),
     "ransomware_api_key": re.compile(r"^[A-Za-z0-9._~+/=-]{16,128}$"),
+    # Jeton Community VulnCheck : chaine opaque d'une soixantaine de caracteres. On n'exige
+    # qu'une forme de credential, comme pour Ransomware.live : le service ne documente pas
+    # de format stable, et une longueur fausse refuserait un jeton valide.
+    "vulncheck_api_key": re.compile(r"^[A-Za-z0-9._~+/=-]{20,200}$"),
 }
 
 

@@ -79,6 +79,8 @@ def test_les_cles_vides_ou_plausibles_sont_acceptees():
     assert config.cle_api_invalide("github_token", "a" * 40) is None
     assert config.cle_api_invalide("ransomware_api_key", "AbC-123_xyz.456~789") is None
     assert config.cle_api_invalide("ransomware_api_key", '"guillemet-colle"') == "cle"
+    assert config.cle_api_invalide("vulncheck_api_key", "a" * 74) is None
+    assert config.cle_api_invalide("vulncheck_api_key", "deux mots") == "cle"
 
 
 def test_perimetre_absent_rend_un_dictionnaire_vide(tmp_path):

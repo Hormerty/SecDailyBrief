@@ -4,6 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.40, 12 December 2026
+
+### Added
+
+- **VulnCheck KEV: the free catalogue that precedes CISA.** The engine gains an eleventh collector
+  (199 sources: 188 feeds and 11 API collectors), re-pinned to engine `1315869`, 304 542 bytes,
+  `sha256 3ae419c1…6793`. It reads the VulnCheck Community catalogue, broader than CISA's
+  (6 353 entries on 12 December) and earlier: CVE-2026-140097 was listed there on 1 December,
+  CISA added it on the 11th. The catalogue arrives as a zip behind a pre-signed URL; the token is
+  sent only to `api.vulncheck.com`, the archive's SHA-256 is checked before reading, and the
+  engine keeps two signals only — seen by the canaries, or known ransomware use — while dropping
+  any CVE CISA already lists. Up to 20 items a run, with a three-day window so an entry dated at
+  midnight is not lost between two 07:00 runs.
+- **A sixth optional key.** Each user creates a free VulnCheck Community account and generates a
+  token; the README says where (console.vulncheck.com → API → Generate token). The key joins the
+  encrypted store like the other four, and the Advanced settings page gains its field. Without it
+  the source stays silent: nothing else changes.
+
 ## 1.8.39, 11 December 2026
 
 ### Fixed

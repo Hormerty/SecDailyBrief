@@ -718,3 +718,9 @@ def test_les_secrets_ne_sont_pas_journalises(tmp_path, monkeypatch):
     assert "SENTINELLE-JETON" not in contenu
     assert "***" in contenu
     assert all("SENTINELLE" not in ligne for ligne in resultat.lignes)
+
+def test_la_cle_vulncheck_part_par_le_tube():
+    """Le jeton VulnCheck suit le meme chemin que les quatre autres cles d'API."""
+    secrets = runner.secrets_enfant(CONFIG, "", {"vulncheck_api_key": "jeton-vulncheck-0123456789"})
+
+    assert secrets["VULNCHECK_API_KEY"] == "jeton-vulncheck-0123456789"

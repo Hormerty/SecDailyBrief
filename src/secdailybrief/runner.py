@@ -209,7 +209,8 @@ def secrets_enfant(config: dict, mot_de_passe: str, jetons: dict[str, str] | Non
         secrets["WEBHOOKS"] = json.dumps(cibles, ensure_ascii=False)
     for cle_config, cle_env in (("nvd_api_key", "NVD_API_KEY"),
                                 ("ransomware_api_key", "RANSOMWARE_API_KEY"),
-                                ("github_token", "GITHUB_TOKEN")):
+                                ("github_token", "GITHUB_TOKEN"),
+                                ("vulncheck_api_key", "VULNCHECK_API_KEY")):
         # Une clé d'API est un secret : elle vit dans le magasin chiffré. La lire dans
         # config.json la laissait en clair sur le disque, alors que le mot de passe SMTP et les
         # webhooks sont rangés ailleurs. L'ancien emplacement reste lu, en le signalant.

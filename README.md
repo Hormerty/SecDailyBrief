@@ -45,7 +45,7 @@
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
-configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/7731d0be33407bb6b1c0cdc1f20b7dccfcbd115c/SOURCES.md)
+configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/13158699308eff40afb737ba1aa0b575205e7389/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then
@@ -68,6 +68,25 @@ You could follow the same feeds in Inoreader or FreshRSS. Three things would be 
 
 A reader shows you everything and lets you decide. This program decides what deserves the first
 screen and says why.
+
+## API keys (all optional)
+
+The brief works without any account. Four keys improve it, all entered in **Settings → Advanced
+settings**, and all kept in the encrypted store — never in `config.json`.
+
+- **NVD**: 30 lookups instead of 10. Free key at
+  [nvd.nist.gov/developers/request-an-api-key](https://nvd.nist.gov/developers/request-an-api-key).
+- **GitHub**: 5 000 advisory requests an hour instead of 60. A personal access token with no
+  scope is enough.
+- **Ransomware.live**: the PRO API instead of the anonymous one.
+- **VulnCheck KEV**: the vulncheck.com Community catalogue of vulnerabilities exploited in the
+  wild, broader than CISA's and earlier — CVE-2026-140097 was listed there on 1 December, ten
+  days before CISA added it. The catalogue is **free**; the terms ask for attribution, which the
+  report gives by naming the source. To get a token: create a free account at
+  [console.vulncheck.com](https://console.vulncheck.com), open **API**, click **Generate token**,
+  and paste it here. Without it the source stays silent and nothing else changes; with it, the
+  brief reports only what the canaries saw or what ransomware already uses, and never repeats a
+  CVE CISA already lists.
 
 ## Installation
 

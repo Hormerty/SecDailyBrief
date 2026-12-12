@@ -488,9 +488,11 @@ class AssistantMixin:
         self.var_nvd = tk.StringVar(value=self.jetons_saisis.get("nvd_api_key", ""))
         self.var_ransomware = tk.StringVar(value=self.jetons_saisis.get("ransomware_api_key", ""))
         self.var_github = tk.StringVar(value=self.jetons_saisis.get("github_token", ""))
+        self.var_vulncheck = tk.StringVar(value=self.jetons_saisis.get("vulncheck_api_key", ""))
         for libelle, variable in (("secrets.nvd", self.var_nvd),
                                   ("secrets.ransomware", self.var_ransomware),
-                                  ("secrets.github", self.var_github)):
+                                  ("secrets.github", self.var_github),
+                                  ("secrets.vulncheck", self.var_vulncheck)):
             rangee = ttk.Frame(cles)
             rangee.pack(fill="x", pady=2)
             ttk.Label(rangee, text=self._texte(libelle), width=30).pack(side="left")
@@ -571,6 +573,7 @@ class AssistantMixin:
         self.jetons_saisis["nvd_api_key"] = self.var_nvd.get().strip()
         self.jetons_saisis["ransomware_api_key"] = self.var_ransomware.get().strip()
         self.jetons_saisis["github_token"] = self.var_github.get().strip()
+        self.jetons_saisis["vulncheck_api_key"] = self.var_vulncheck.get().strip()
 
     def _canaux_invalides(self) -> str | None:
         """Le message a afficher si un canal ne peut pas fonctionner, sinon None."""
@@ -598,7 +601,8 @@ class AssistantMixin:
         for libelle, nom, variable in (
                 ("NVD", "nvd_api_key", self.var_nvd),
                 ("Ransomware.live", "ransomware_api_key", self.var_ransomware),
-                ("GitHub", "github_token", self.var_github)):
+                ("GitHub", "github_token", self.var_github),
+                ("VulnCheck", "vulncheck_api_key", self.var_vulncheck)):
             if configuration.cle_api_invalide(nom, variable.get()):
                 return f"{libelle} : {self._texte('canaux.cle')}"
         return None
@@ -667,6 +671,7 @@ class AssistantMixin:
             "nvd_api_key": self.var_nvd.get().strip(),
             "ransomware_api_key": self.var_ransomware.get().strip(),
             "github_token": self.var_github.get().strip(),
+            "vulncheck_api_key": self.var_vulncheck.get().strip(),
         })
         # L'ordre compte : les secrets d'abord, parce que c'est l'écriture qui échoue pour une
         # raison d'environnement — trousseau verrouillé, disque plein, dossier en lecture seule.
