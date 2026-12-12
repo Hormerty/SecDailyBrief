@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -482,3 +482,52 @@ def test_le_moteur_epingle_score_ses_avis_siemens():
     assert articles and articles[0].score >= veille.SOURCE_WEIGHTS[veille.SOURCE_SIEMENS]
     assert articles[0].severity
     assert articles[0].link.endswith("ssa-1.html")
+
+def test_la_borne_decompressee_du_catalogue_est_dans_le_moteur_epingle(monkeypatch):
+    """Le plafond du telechargement ne borne pas la taille decompressee du zip.
+
+    Meme invariant que le test moteur, mais lu dans les octets que l'application epingle :
+    c'est le moteur livre qui doit refuser un catalogue gonfle.
+    """
+    import hashlib
+    import io
+    import zipfile
+
+    monkeypatch.setenv("VULNCHECK_API_KEY", "jeton-de-test")
+    monkeypatch.setattr(veille, "TAILLE_MAX_VULNCHECK", 200)
+    enregistrements = [{"cve": ["CVE-2026-1"], "date_added": "2026-12-11T00:00:00Z",
+                        "cisa_date_added": None, "knownRansomwareCampaignUse": "Unknown",
+                        "reported_exploited_by_vulncheck_canaries": True}]
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w") as paquet:
+        paquet.writestr(veille.VULNCHECK_FICHIER, json.dumps(enregistrements))
+    archive = tampon.getvalue()
+
+    class Reponse:
+        def __init__(self, contenu: bytes):
+            self._contenu = contenu
+            self.status_code = 200
+            self.headers: dict = {}
+
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, chunk_size: int = 0):
+            yield self._contenu
+
+        def close(self):
+            pass
+
+    class Session:
+        def get(self, url: str, **options):
+            if url == veille.VULNCHECK_URL:
+                return Reponse(json.dumps({"data": [{
+                    "url": "https://stockage.example/kev.zip",
+                    "sha256": hashlib.sha256(archive).hexdigest()}]}).encode())
+            return Reponse(archive)
+
+    articles, erreur = veille.collect_vulncheck_kev(
+        Session(), datetime.now(timezone.utc) - timedelta(days=2))
+
+    assert articles == []
+    assert erreur and veille.SOURCE_VULNCHECK in erreur

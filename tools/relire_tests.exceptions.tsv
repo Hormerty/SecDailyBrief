@@ -33,3 +33,4 @@ test_audit_2026_12_11.py	fe80::1%eth0	adresse refusee, reprise du corpus de test
 test_audit_2026_12_11.py	sha256	nom du champ du verrou, pas un secret
 test_audit_2026_12_11.py	_forcer_utf8	nom de la fonction dont le test verifie le cablage, pas une chaine recopiee
 test_runner.py	VULNCHECK_API_KEY	nom de la variable d'environnement du tube, pas une valeur
+test_engine_compat.py	VULNCHECK_API_KEY	nom de la variable denvironnement du tube, pas une valeur

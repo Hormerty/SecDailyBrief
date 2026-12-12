@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from secdailybrief import __version__, app, config, historique, paths, secrets
+from secdailybrief import __version__, app, config, historique, paths, secrets, theme
 
 pied_attendu = "Developed by Hormerty · © 2026"
 
@@ -1512,5 +1512,13 @@ def test_la_migration_echoue_sans_ouvrir_de_boite(application, monkeypatch):
 def test_la_cle_vulncheck_a_une_aide(application):
     """Le « ? » de la cle VulnCheck : sa procedure ne va pas de soi, les autres si."""
     application.page_planification()
+    aide = application.aide_cle_vulncheck
 
-    assert application.aide_cle_vulncheck.cget("text") == "?"
+    assert aide.cget("text") == "?"
+    assert theme.URL_CLE_VULNCHECK.endswith("#api-keys-all-optional")
+    rangee = aide.master
+    assert any(str(widget.cget("textvariable")) == str(application.var_vulncheck)
+               for widget in rangee.winfo_children() if widget.winfo_class() == "TEntry")
+    # L'ancre du « ? » doit exister dans le README, sinon le clic tombe sur la page nue.
+    assert "## API keys (all optional)" in \
+        (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
