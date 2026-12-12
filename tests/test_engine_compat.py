@@ -494,7 +494,7 @@ def test_la_borne_decompressee_du_catalogue_est_dans_le_moteur_epingle(monkeypat
     import zipfile
 
     monkeypatch.setenv("VULNCHECK_API_KEY", "jeton-de-test")
-    monkeypatch.setattr(veille, "TAILLE_MAX_VULNCHECK", 200)
+    monkeypatch.setattr(veille, "TAILLE_MAX_CATALOGUE", 200)
     enregistrements = [{"cve": ["CVE-2026-1"], "date_added": "2026-12-11T00:00:00Z",
                         "cisa_date_added": None, "knownRansomwareCampaignUse": "Unknown",
                         "reported_exploited_by_vulncheck_canaries": True}]
