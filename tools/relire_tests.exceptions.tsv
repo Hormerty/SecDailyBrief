@@ -1,0 +1,45 @@
+# Cas acceptés de tools/relire_tests.py : fichier<TAB>littéral<TAB>raison.
+# Chaque ligne est une décision relue, pas une exemption automatique. Retirer une
+# ligne dont le cas a disparu : le rapport le signale en « périmé ».
+
+test_app_smoke.py	Developed by Hormerty · © 2026	mention légale : le contrat est qu'elle ne soit jamais traduite
+test_app_smoke.py	SHA256SUMS	nom du fichier publié, contrat de la page de version
+test_app_smoke.py	le fichier doit contenir un objet JSON	message d'erreur montré à l'utilisateur ; le test vérifie qu'il nomme la faute
+test_doctor.py	base64	mot du message (le format de stockage), pas une valeur recopiée
+test_doctor.py	chmod 600	conseil affiché, contrat du message de diagnostic
+test_doctor.py	sha256	clé du verrou engine.json, contrat de format
+test_engine_compat.py	sha256	clé du verrou engine.json, contrat de format
+test_historique.py	WEBHOOKS	nom de variable d'environnement du moteur, contrat
+test_i18n.py	Developed by Hormerty · © 2026	mention légale : le contrat est qu'elle ne soit jamais traduite
+test_perimetre.py	le fichier doit contenir un objet JSON	message d'erreur montré à l'utilisateur ; le test vérifie qu'il nomme la faute
+test_perimetre.py	targets : liste non vide attendue	message d'erreur du validateur de périmètre, contrat
+test_runner.py	GITHUB_TOKEN	nom de variable d'environnement, contrat
+test_runner.py	PYTHONPATH	nom de variable d'environnement, contrat
+test_runner.py	PYTHONUTF8	nom de variable d'environnement, contrat
+test_runner.py	WEBHOOKS	nom de variable d'environnement du moteur, contrat
+test_runner.py	cp1252	nom d'encodage, contrat du décodeur
+test_schedule.py	<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>	contrat du XML : la politique d'instance compte
+test_schedule.py	<StartWhenAvailable>false</StartWhenAvailable>	contrat du XML : le rattrapage manqué compte
+test_schedule.py	<StartWhenAvailable>true</StartWhenAvailable>	contrat du XML : le rattrapage manqué compte
+test_schedule.py	OnBootSec=5min	contrat de l'unité systemd : le délai de démarrage compte
+test_updates.py	v1.2.0	valeur d'entrée du test de numérotation, pas une sortie du code
+test_engine_loader.py	sha256	cle du verrou engine.json, contrat de format
+test_config.py	http://[::1	adresse malformee d entree, pas une valeur produite
+test_canaux.py	http://:8080	URL malformee choisie comme entree du test, pas une valeur recopiee du code
+test_engine_compat.py	http://:8080	URL malformee choisie comme entree du test, pas une valeur recopiee du code
+test_audit_2026_12_11.py	cp1252	page de code du test qui prouve la sortie forcee en UTF-8
+test_audit_2026_12_11.py	fe80::1%eth0	adresse refusee, reprise du corpus de test_engine_compat
+test_audit_2026_12_11.py	sha256	nom du champ du verrou, pas un secret
+test_audit_2026_12_11.py	_forcer_utf8	nom de la fonction dont le test verifie le cablage, pas une chaine recopiee
+test_runner.py	VULNCHECK_API_KEY	nom de la variable d'environnement du tube, pas une valeur
+test_engine_compat.py	VULNCHECK_API_KEY	nom de la variable d'environnement du tube, pas une valeur
+test_app_smoke.py	WEBHOOKS_HTTP	nom de la variable denvironnement de lexception http, pas une valeur
+test_audit_corrections.py	WEBHOOKS_HTTP	nom de la variable denvironnement de lexception http, pas une valeur
+test_canaux.py	WEBHOOKS_HTTP	nom de la variable denvironnement de lexception http, pas une valeur
+test_config.py	WEBHOOKS_HTTP	nom de la variable denvironnement de lexception http, pas une valeur
+test_engine_compat.py	WEBHOOKS_HTTP	nom de la variable denvironnement de lexception http, pas une valeur
+test_secrets_tube.py	WEBHOOKS	nom de variable d'environnement du moteur, contrat
+test_fetch_engine.py	GITHUB_TOKEN	nom de variable d'environnement, pas une valeur
+test_fetch_engine.py	sha256	nom de champ du verrou, contrat
+test_runner.py	WEBHOOKS_HTTP	nom de la variable d'environnement de l'exception http, pas une valeur
+test_audit_2026_12_15.py	WEBHOOKS_HTTP	nom de la variable d'environnement de l'exception http, pas une valeur

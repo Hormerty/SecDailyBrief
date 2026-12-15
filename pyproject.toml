@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secdailybrief"
+version = "1.8.52"
+description = "Daily security brief by e-mail, built for your own stack"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Hormerty" }]
+dependencies = [
+    "requests==2.34.2",
+    "feedparser==6.0.14",
+    "tzdata==2026.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "pyinstaller==6.22.3", "Pillow==13.0.0"]
+
+[project.gui-scripts]
+SecDailyBrief = "secdailybrief.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+# Le perimetre revendique par docs/RELEASE.md : pyflakes, erreurs de syntaxe, bugbear.
+# Sans cette section, `ruff` sans argument applique ses regles par defaut et noie le signal.
+select = ["F", "E9", "B"]

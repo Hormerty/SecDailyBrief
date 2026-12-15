@@ -1,0 +1,959 @@
+# Handover, 15 December 2026 (new public history, 1.8.52)
+
+The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
+here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
+in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
+tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pins
+`d36e4b4`.
+
+State of the two repositories after 1.8.50 went out and was deployed on 14 December: the
+24-finding external audit of 12 December is closed where it could be, the VulnCheck catalogue is
+read again, an HTTP webhook can no longer send its secret in clear, and the state files are
+written under one cross-platform lock. **1.8.39** anchored the engine pin outside the repository,
+**1.8.40** added VulnCheck KEV, **1.8.41** the CIRCL enrichment, and **1.8.42** carries the audit
+corrections. Engine `f1924f1`, 231 tests at that publication. **1.8.43** - the audit's residue,
+engine `87cd33b`, 251 tests - closes S-05, S-07/S-08, S-12, S-15, S-18 and S-21; two readers
+returned `BLOQUANT` on two successive trees, each defect was reproduced and fixed, and the
+correction was re-read before the tag. **1.8.44** - S-17's collector table and S-19's example
+perimeter, engine `73beee0`, 253 tests - was published on 13 December. **1.8.45** - S-17's second half, engine `86d06a6`, 259 tests - was published on 13 December.
+**1.8.46** - the build's `.spec` and the engine's marker docstring, engine `6332d38`, 261 tests
+- was published on 13 December.
+Read this with `docs/RELEASE.md` (the review gate), `docs/PROTECTION.md` (what the pin, the rulesets
+and the password storage do and do not prove) and `docs/AUDIT-COMPLET-2026-12-01.md`. The replayable
+check is `.tmp\suivre_release_param.py <sha>` (it reads the token from the Windows credential
+store) - session scripts, not versioned. The release archives downloaded
+to verify a publication are deleted once the numbers are written down, so the figures below are what
+was measured at publication, not a cache that can be re-read.
+
+## Audit of 15 December 2026 - triaged, engine re-pinned, 1.8.51 prepared locally
+
+The external report on `8631091792a377b4d7983e9ef680f907dafb29fd` and the vendored engine at
+`dbb94aa6c1b6ca70ac1a5563ac1c485dd2edd3b7` was taken by the seven rules. Every active finding
+was reproduced on those bytes before correction; the full answer, with its accepted, accepted
+otherwise and refused lists, is `docs/AUDIT-2026-12-15.md`. The accepted points, in its words:
+
+- **C-1**: `plateforme/linux.py`: `lstat` and `S_ISDIR` before any `chmod`; a `mkdir`/`lstat`
+  error falls back to the XDG directory.
+- **C-2**: engine `collect_vulncheck_kev`: only STORED and DEFLATED; bounded
+  `read(TAILLE_MAX_CATALOGUE + 1)`.
+- **M-1**: `config.py`, `assistant.py`, `runner.py`: `webhooks_http` consent in `config.json`,
+  strictly boolean; the first interactive save reaches the confirmation and persists it; the
+  runner reads it as well as the environment.
+- **M-2**: engine: resolved public hosts, every redirect revalidated, credentials stripped on an
+  origin change or downgrade, 8 candidates from the home page, HTTPS public backup URL.
+- **M-3**: `updates.py`: 2 MiB + 1 ceiling.
+- **M-4**: engine `collect_rss`: a date synthesized on arrival is still checked against `seen`.
+- **M-5**: `schedule.py`: 15 s; `linux.py`: 5 s, `--`, and a `pwd` fallback, both measured.
+- **m-1**: `doctor.py`: accumulate `iter_content` up to 64 KiB (real response 9 072 bytes).
+- **m-2**: `plateforme/linux.py`: `O_NOFOLLOW` when the platform has it.
+- **m-3**: engine `_write_text_atomic`: `mkstemp` in the target directory, `fsync`, `os.replace`.
+- **m-4**: `app.py`: `stats.db-*` in the erasure list.
+- **m-5**: accepted otherwise: `codeql.yml` uses the already reviewed `requirements-pip.lock`
+  with `--require-hashes`; no new lock is needed.
+- **o-1**: refused (already documented): the live-environment exposure is removed after import
+  by the 1.8.43 pipe; the import window and in-memory residue are in `docs/PROTECTION.md`.
+- **o-2**: `AUDIT.md` aligned with its own status table; `tests/test_core.py` imports `etat`.
+
+The report's premises were checked as well: audited commit, engine pin, 188 feeds and 11 API
+collectors, 9 languages and 532 tests at the audited tree. Its corrections to its own brief
+(`SECURITY.md`, `config.example.json`, `AUDIT.md` location and its premise drift) are correct
+and are not findings against the code.
+
+State: engine PR #49 was merged as `93cedc5`, the resolution/redirect follow-up PR #50 as
+`4fb3d5`, and the credential-stripping follow-up PR #51 as
+`d36e4b47257361ad5cf111b64a1090ab575bd5aa`; `main` later took the CodeQL Action 4.39.6 and
+Dependabot grouping change as `2f33454`, 297 tests (296 passed, 1 skipped under Windows; 297
+passed under Ubuntu). Application PR #132 was merged as
+`2c9cfedd42011749bf06d9747810c20f826c8abe` (tree `68bae2ae6`), re-pinned to `d36e4b4`, version
+`1.8.51`; 558 tests (Windows `535 passed, 23 skipped`; Ubuntu `550 passed, 8 skipped`); `ruff`,
+`tools/relire_tests.py --exceptions` and `tools/bump_version.py --check` pass. The nine new
+compatibility tests fail on the old pins and pass on `d36e4b4`; the POSIX symlink test is
+skipped on Windows. Review history: the first head received two BLOQUANT verdicts (M-1
+first-save consent, strict boolean, SSRF by resolution and redirect, rule 6 measurements); the
+second head received one BLOQUANT (the manual redirect loop forwarded the bearer token across
+origins). All blockers were reproduced and corrected; `relecteur-1` and `relecteur-2` returned
+**ALLER** on `83640c0`, and the tag records `relu_sur: 83640c0`, `relu_le:
+2026-12-15T17:21:18Z`, `relu_par: relecteur-1, relecteur-2`, `arbre: 68bae2ae6`.
+
+Measured bounds: VulnCheck doctor 9 072 decoded bytes in two gzip chunks (2.106 s; cap 64 KiB);
+`schtasks /Query /TN` 32-40 ms and full `/Query` 523-534 ms (bound 15 s); `loginctl show-user -p
+Linger` 4.0-4.6 ms over five calls (bound 5 s); GitHub `releases/latest` about 12 Ko (cap 2 MiB);
+redirects keep `requests`' default of 30 hops, with a three-hop public chain test.
+
+Known non-blocking residuals from the review: the pre-check resolution can still be followed by
+a DNS-rebinding answer at connect time; `_get_publique` strips explicit headers but not
+`session.auth` or a default `Authorization` on the session (the production `create_session`
+carries neither); `_doit_retirer_auth` does not strip on an `http` to `https` same-host port
+change where `requests` would (no authenticated caller starts on `http`); and a chain beyond 30
+hops is reported to the user as "adresse non publique" while the log keeps the precise reason.
+
+The local 1.8.51 was rebuilt from final pin `d36e4b4` with PyInstaller 6.22.3:
+`D:\SecDailyBrief-build\dist\SecDailyBrief-1.8.51-win64.zip` (16 259 215 bytes, `sha256
+487b00e4...`) and `SecDailyBrief-1.8.51-win64-portable.zip` (16 259 317 bytes, `sha256
+2beb2996...`); the folder was reinstalled at `D:\SecDailyBrief\SecDailyBrief-1.8.51-win64`
+(1 568 files, `FileVersion 1.8.51.0`). `--doctor --json` on an empty data directory reports the
+engine `ok` at pin `d36e4b4` and the expected missing-configuration failure. The live
+`D:\SecDailyBrief-data` was not touched. The two scheduled tasks now point to the 1.8.51
+executable (migrated headlessly; the previous task XML is saved in `.tmp\taches-avant-1851`).
+No real run was launched from this session; the next scheduled trigger will be the first one.
+
+The tag `v1.8.51` was pushed and release run `49601271986` finished with `revue`, `windows`,
+`linux` and `publier` all successful. The four assets and `SHA256SUMS` were downloaded and
+matched against both the release digests and each other: Linux `17 149 392` bytes
+(`bd2247c3...`), Linux portable `17 152 170` (`2797cd1d...`), Windows `16 897 961`
+(`54693888...`), Windows portable `16 898 063` (`e1b4c0cd...`). The release appears at
+`https://github.com/Hormerty/SecDailyBrief/releases/tag/v1.8.51`.
+
+After the tag, the two Dependabot PRs on the application were merged: #130 (codeql-action
+`4.39.6`, SHA checked against the release tag `819595899d1cfe1cc8699600736abce75d59edb3`) as
+`d139b50`, and #131 (attest-build-provenance `4.2.2`, SHA checked against
+`4d101475d8b20a2381f78447822ac1eab6504dd8`, `subject-path` still supported by `action.yml`)
+as `78062c7`. The release tag stays on `2c9cfed`.
+
+The engine Dependabot PRs #47 and #48 were replaced by grouped PR #52, merged as `2f33454`:
+`github/codeql-action/init` and `analyze` both move to `4.39.6`, and
+`.github/dependabot.yml` now groups minor and patch GitHub-actions updates. #47 and #48 are
+closed. Engine `main` is at `2f33454`.
+
+The CodeQL code-scanning page was then cleaned. PR #133 removed the high-severity
+false-positive assertion in `tests/test_audit_2026_12_11.py` (the masked detail is now
+compared exactly) and replaced eight unnecessary lambdas in `tests/test_schedule.py` with
+direct function references. PR #134 declared `__all__ = ["app", "main"]` in `main.py`, so
+the deliberate PyInstaller import is counted as used. The main scan reports **0 open and 0
+dismissed alerts**. Application `main` is at `3b937c6`.
+
+## What is published
+
+| | Version | Note |
+|---|---|---|
+| `SecDailyBrief` | 1.8.51 | tagged `v1.8.51` on `2c9cfed` (tree `68bae2ae`), `revue: aller` by relecteur-1 and relecteur-2, four archives, `SHA256SUMS`, one attestation per asset |
+| engine `Sec_Daily_report-` | main `2f33454`; 1.8.50 pin `dbb94aa`, 1.8.51 pin `d36e4b4` | 336 606 octets, `sha256 9f50abed...`, 199 sources (188 feeds and 11 API collectors), 297 tests |
+
+## 1.8.50, 14 December 2026 - published
+
+The audit of 14 December 2026 (state 1.8.49; one high, one medium, eleven low findings) was
+taken by the written rule: each claim was reproduced on the current tree before correction.
+Every finding was accepted and fixed in 1.8.50:
+
+- **H-1 (high)**: "Delete all my data" now removes `derniere_veille.json`, `rapport.txt` and
+  `.moteur.verrou`; the marker and lock names are pinned to the engine's own by a
+  compatibility test. The new test fails without the fix.
+- **M-1 (medium)**: the alert failure guard counted 188 feeds + 1 while the alert only reads
+  32 feeds and 11 collectors. The first attempt (8b6fc93) compared `len(errors)` with
+  `len(sources_alerte()) + EXTRA_SOURCES`; relecteur-2 reproduced that it stayed green for the
+  default desktop without a VulnCheck token, where VulnCheck skips without an error (32 + 10
+  possible errors against 43). **dbb94aa** replaces that threshold with the daily report's
+  degradation criterion applied to the alert's own total (no reachable source, more than 30%
+  in error, or CISA KEV unavailable returns 1). Engine test and app compatibility test now
+  simulate that default and fail on 8b6fc93. Engine `dbb94aa` was pushed and re-pinned on
+  14 December: 330 217 bytes, `sha256 9814db66...`, 280 tests.
+- **B-1**: the secret-pipe test clears the six `_CLES_SECRETES` variables before setting its
+  own, so an exported token cannot turn it red.
+- **B-2**: task-name validation (`noms.py`) is called by every function of `schedule` and
+  `planificateur_linux`; tests cover the five entry points and the Linux planner.
+- **B-3 to B-8**: diagnostic counts are 12 Windows / 13 Linux with VulnCheck named; RELEASE.md
+  names both hashed locks; TESTS.md now counts 532 tests (515 passed, 17 skipped); launch.md
+  says 199 sources and its table row is repaired; AUDIT.md statuses 9-12 are updated;
+  PROTECTION.md describes the short-secret masking.
+- **B-9**: the rule "No em dash in prose" is applied by sweeping every app-owned text file
+  outside `vendor/` (365 occurrences, including 67 in CHANGELOG, 7 in build scripts and 5 in
+  workflows that the audit's count omitted). The test-mail subject uses a middle dot; the
+  vendored engine bytes are untouched.
+- **B-10 (engine)**: the HTML silent-source line says `d` (the text already did); the
+  report and alert signatures, and the feed user-agent, say SecDailyBrief. Test added.
+- **B-11**: `FUSEAU_PAR_DEFAUT` lives once in `fuseau.py`; the runner reads
+  `configuration.FUSEAU_PAR_DEFAUT`; erasure uses `logging_setup.SAUVEGARDES`.
+- **Dead code**: `secrets.effacer`, `logging_setup.ligne_horodatee` (and its two tests),
+  `brouillon["perimetre_restaure"]`, `lock.NOM_PAR_DEFAUT` (tests use `None`) and the engine's
+  `WEBHOOKS_BRUT` are removed; the guard is fixed by M-1.
+- **SOURCES.md link** now points at the pinned engine commit.
+- **Observation, not a finding**: the collection has no global deadline in the engine; the
+  application's 20-minute kill remains the bound. No change in this lot.
+
+Refused: none. Two premises were corrected while verifying: the em-dash count omitted
+CHANGELOG, tests, tools, build scripts and workflows; the text version of the silent-source
+banner already used `d`.
+
+Two readers returned `BLOQUANT` on the first head (relecteur-1: the em-dash count; relecteur-2:
+the default VulnCheck case of M-1); both defects were reproduced, fixed, and the final tree
+`5f1f5a6b` was re-read `ALLER` by both.
+
+State: engine `dbb94aa`, 330 217 octets, `sha256 9814db66...`, 280 tests, pushed and verified;
+the application 532 tests (515 passed, 17 skipped). **Published as `v1.8.50`**: annotated tag on
+the merge commit `2c79a88` (tree `5f1f5a6b`), `relu_sur: 09ede42`, `relu_le:
+2026-12-14T15:50:00Z`, `revue: aller` by relecteur-1 and relecteur-2, release run 49326970899
+(revue, windows, linux, publier all successful), four archives and `SHA256SUMS`, one attestation
+per asset; the Windows archive is `sha256
+c1d4a20f7e242b58052f5535298a4f96d17cda929da6b8eaf4507c214cd743bb`, 16 889 165 bytes. The
+installed build is that CI archive (1 616 files, `FileVersion 1.8.50.0`, embedded pin `dbb94aa`):
+`--doctor` answers 12 checks, 0 failure, 0 warning, with `VulnCheck jeton accepte, catalogue
+annonce`, and a preview run finished `code=0` in 138.9 s. `audit_sortie.py` reports four
+historical points (network retries before the token, and eight dormant sources); documentation
+and code do not contradict each other.
+
+## 1.8.43, 13 December 2026 - published
+
+The audit's residue, taken finding by finding with the same rule: reproduce, then fix with a test
+that fails without the correction. **S-07/S-08**: a webhook is posted with three attempts and a
+bounded `Retry-After` (10 s), a `429`/`5xx` is retried, and the POST no longer follows a redirect
+(a revoked Slack webhook answered `302`: the request went to the host the responder chose - the
+`302` turned the POST into a GET, so neither the body nor the webhook URL was sent there, but the
+redirect still took the request and the client's address somewhere the operator never configured).
+**S-12**: the anti-duplicate guard no longer fails open - a `derniere_veille.json` marker is
+written on every send, and the guard blocks if the database *or* the marker says the day. That
+covers the base that is absent, read-only (it accepts a connection, refuses the write and still
+returns yesterday's date) or back with its history after a send made without it; the marker is in
+both CI state lists. **S-15**: `ipv4_only()` takes a non-blocking lock and refuses a nested or
+concurrent entry. **S-18**: the bounded body is returned as bytes (`CorpsLu`) instead of being
+written into `requests`' `_content`/`_content_consumed`, and a home page without a declared charset
+is decoded declared → UTF-8 → cp1252. **S-05**: the secrets leave the child's live environment once
+the engine module is loaded (`SECRETS_RECUS`, `_secret()`); `/proc/<pid>/environ` is the exec-time
+block and never showed them, but the live block carried them for any child process or in-process
+reader, and a dump sees them either way. **S-21**: the lock - whose body runs at `__enter__` - and
+the `Popen` have separate `try` blocks, and a NUL byte in an e-mail address is refused. Two findings
+are set aside with their reason: **S-17** (a collector registry and a side-effect-free import would
+refactor `main()`, too large to mix into this lot) and **S-23** (a hashed lock for the engine's CI
+needs the network to be generated; the engine pins its direct dependencies but not the transitive
+ones with hashes). S-16 stays refused (GIL builds only).
+
+Both independent readers returned **BLOQUANT**, twice, and were right both times. First tree: the
+lock's `try` did not cover `__enter__` (a raising mutex escaped `executer()`), and the marker was
+written only when `open_db()` returned `None`. Second tree: the guard read the marker only when the
+database returned nothing, so a read-only base holding yesterday's date - or a base back with its
+history - reopened it. Each defect was reproduced, fixed, and its test shown red first; the counts
+and four statements of the notes were corrected the same way, and the tree was re-reviewed after
+each correction.
+
+Published on 13 December: merge commit `a92edac` (tree `c9c1411`, the reviewed tree), tag `v1.8.43`
+annotated `revue: aller` by relecteur-1 and relecteur-2 at `2026-12-13T11:15:07Z`, `relu_sur:
+fdaa402`. Release run `49102708274`: `revue`, `windows`, `linux` and `publier` in `success`; four
+archives and `SHA256SUMS`, one attestation per asset. The Windows archive
+(`sha256 3eb0459a…ad30`, 16 878 856 bytes) was checked against `SHA256SUMS` and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.43-win64` (1 616 files, `FileVersion 1.8.43.0`); `--doctor`
+answers **11 checks, 0 failure, 0 warning** with the engine `87cd33b` verified (the embedded lock is
+the published one), and a preview run of the installed binary finished `code=0` in 124.1 s with its
+VulnCheck collector reading the token through `SECRETS_RECUS` ("9 new") - the end-to-end proof that
+the secret pipe works in the shipped bytes.
+
+State: engine pin `87cd33b`, 326 273 octets, `sha256 29e3196c…d58`, 250 tests at that commit (the
+engine's `main` is `27cfb06`, 251 tests - one test added after the pin, `veille.py` unchanged);
+pushed and verified against GitHub (`--verify --reseau`). The application: 499 tests (482 passed,
+17 skipped).
+
+## 1.8.44, 13 December 2026 - published
+
+The two points 1.8.43 left aside, taken while they were fresh. **S-17, first half**: the eleven API
+collectors were copied as eleven `try/except` blocks in `main()` and again in `main_alert()`;
+`COLLECTEURS` now holds the order and the normalised signature, `collecter_apis()` is the single
+reliability boundary, and a test checks the table against `EXTRA_SOURCE_NAMES`, that each entry
+calls exactly one collector, and that both paths go through it. The engine loses 3 871 bytes in all (326 273 → 322 402): 3 782 of copied collector blocks and 89
+of keyword lists. **S-19, the residue**: six site cities were removed from
+`config.example.json` **and** from the engine's default `COUNTRIES` - the vendored copy carried them
+too, which the first fix missed and the second reader caught; the language lists keep their
+capitals, the product keywords stay (a template has to show keywords that match product names),
+and the names are not repeated in these notes. The sample also carried a `_commentaire` key that
+the validator refused: copying it, as the README says, did not load; the key is gone and a test
+now loads and validates the shipped file. The untracked `SecDailyBrief.spec` (absolute venv
+path, `hiddenimports=['veille']`) was removed from the desktop; `build.ps1` regenerates it on every
+local build, which is exactly why it must stay ignored and be removed after one.
+
+What is **not** done, and why: the second half of S-17 (an import without side effects) means
+moving the compilation of ~30 regexes off the module import - a design change that touches every
+test helper which chdirs before importing, not a cleanup; S-23 still needs the network to generate a
+hashed lock. Both stay in "What remains".
+
+Published on 13 December: merge commit `d14b62f` (tree `2da5c73`, the reviewed tree), tag `v1.8.44`
+annotated `revue: aller` by relecteur-1 and relecteur-2 at `2026-12-13T12:16:36Z`, `relu_sur:
+45665e0`. Release run `49108439035`: `revue`, `windows`, `linux` and `publier` in `success`; four
+archives and `SHA256SUMS`, one attestation per asset. The Windows archive (`sha256 589990d8…7fa6`,
+16 877 999 bytes) was checked against `SHA256SUMS` and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.44-win64` (1 616 files, `FileVersion 1.8.44.0`, embedded pin
+`73beee0`). State: engine `73beee0`, 322 402 octets, `sha256 40eb2aac…a9e`, 253 tests, pushed and
+verified against GitHub (`--verify --reseau`); the application 499 tests (482 passed, 17 skipped);
+`--doctor` answers 11 checks, 0 failure, 0 warning, and a preview run of the published binary
+finished `code=0` in 147.7 s with every collector of the table in the journal.
+
+## 1.8.49, 14 December 2026 - published
+
+CVE-2026-93680 a été publiée le 29 octobre (NVD, GitHub), le moteur a tourné le 30 et ne l'a pas
+vue : une seule page de 100 avis, sur une journée à plus de 500. **La collecte s'élargit** - GitHub
+paginé par jour (1 000 collectés, 200 conservés, critiques d'abord), NVD à 10 CVE par éditeur et 100
+au total - et **NVD lit son CVSS** (9,8 → +3), au lieu de ne peser que 2 points. **Deux sources
+fortes suffisent** : seules les sources de poids ≥ 3 comptent (NVD passe à 3), deux donnent +2,
+trois ou plus +3 ; le nombre affiché reste le total des sources.
+
+Le lot clos aussi les petites dettes : le docteur journalise un périmètre qui ne charge pas, les `.toml`
+sont en LF, un build local réussi sort 0, et la date d'ajout au KEV figure dans le détail.
+
+Le magasin de secrets de ce poste n'a pas de jeton GitHub (github_token vide) : la source GitHub reste donc limitee a la voie anonyme. En ajouter un (lecture seule) rend la pagination fiable.
+
+Sans jeton GitHub, le collecteur lit une page par jour plus une requête dédiée aux critiques (limite anonyme de 60/h) ; avec un jeton, dix pages par jour. Une page en échec n'abandonne plus le reste du jour, et un 403/429 arrête proprement.
+
+State: engine `1f85d33`, 329 472 octets, `sha256 c22f98d3…`, 278 tests, pushed and verified;
+the application 521 tests (504 passed, 17 skipped). **Published as `v1.8.49`**: annotated tag on the
+merge commit `e1f3eae` (tree `384e1b857`), `revue: aller` by relecteur-1 and relecteur-2, release
+run 49257382484 (revue, windows, linux, publier all successful), four archives and `SHA256SUMS`,
+one build-provenance attestation per asset; the Windows archive is `sha256
+1e29b5fb64a7467c28996708270e7893b1c47ae1195ae85fec0f73160ee44a27`, 16 888 031 bytes. The installed
+build is that CI archive (1 616 files, `FileVersion 1.8.49.0`, embedded pin `1f85d33`): `--doctor`
+answers **12 checks, 0 failure, 0 warning**, with `VulnCheck  jeton accepte, catalogue annonce`,
+and a preview run finished `code=0` in 130.1 s.
+
+**1.8.48** - the VulnCheck probe in the doctor (local).
+
+## 1.8.48, 14 December 2026 - local, never published (superseded by 1.8.49)
+
+The first question the daily mail raised - "how do I know VulnCheck is actually collected?" - now has
+an answer inside the diagnostic. **The doctor asks VulnCheck whether the key is accepted**: a bounded
+authenticated GET on the catalogue announcement (the small JSON with the pre-signed URL and its
+SHA-256), never the ~24 MB archive. 200 with an announced catalogue is `ok`, a 401/403 is a failure, a
+missing key or network trouble is a warning. It is the twelfth check, and it costs one request:
+measured with the key of this desktop, `VulnCheck  jeton accepte, catalogue annonce`, 12 checks,
+0 failure.
+
+The same lot carries the test that pins the journal masking of webhook URLs (the seventh audit's
+finding, refuted by the code, now frozen by a test) and the paragraph in `docs/PROTECTION.md` that
+states what the masking covers and its limit.
+
+State: engine `c33e1e5` (unchanged), 268 tests; the application 520 tests (503 passed, 17 skipped).
+The build is installed in `D:\SecDailyBrief\SecDailyBrief-1.8.48-win64` (1 568 files,
+`FileVersion 1.8.48.0`, embedded pin `c33e1e5`): `--doctor` answers **12 checks, 0 failure, 0
+warning**, with `VulnCheck  jeton accepte, catalogue annonce`, and a preview run finished `code=0` in
+127.2 s.
+
+**1.8.47** - published on 13 December.
+
+## 1.8.47, 13 December 2026 - published
+
+The residue of six audits in one lot. **The engine pin now checks ancestry**: a pull-request head or
+a fork commit served by `raw.githubusercontent.com` is refused (`sur_main`, `compare` API), in
+`--sha` as well, and the three CI steps carry `GITHUB_TOKEN` for the rate limit - the bypass is
+pinned by a test built on the real PR head `80830d8…` (`diverged`). **Secrets under eight characters
+are masked** (a short SMTP password could reach the journal), and **`pip` itself is installed from
+`requirements-pip.lock`** with `--require-hashes`. On the engine side: the webhook response is no
+longer read (`stream=True`), the VulnCheck cap is 64 000 000 with the measured 24.16 MB in the
+comment and a floor test, truncation says "K kept of N", the state lock closes its file on the error
+path, an invalid webhook channel is logged by position rather than by its raw `type`, the
+`poster_alertes` docstring states the asymmetric fallback, the state token leaves `git push`
+arguments, and the EPSS floor is calibrated on the real 12 994 125-byte file.
+
+Published on 13 December: merge commit `d6d2aa0` (tree `df8ba65`, the reviewed tree), tag `v1.8.47`
+annotated `revue: aller` by relecteur-1 and relecteur-2 at `2026-12-13T21:26:40Z`, `relu_sur:
+736d583`. Release run `49166068104`: `revue`, `windows`, `linux` and `publier` in `success`; four
+archives and `SHA256SUMS`, one attestation per asset. The Windows archive (`sha256 826aef59…89dc`,
+16 883 054 bytes) was checked against `SHA256SUMS` and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.47-win64` (1 616 files, `FileVersion 1.8.47.0`, embedded pin
+`c33e1e5`). State: engine `c33e1e5`, 325 325 octets, `sha256 157baaab…`, 268 tests, pushed and
+verified; the application 515 tests (498 passed, 17 skipped); `--doctor` answers 11 checks, 0
+failure, 0 warning with **11 products**, and a preview run of the published binary finished `code=0`
+in 128.6 s.
+
+## 1.8.46, 13 December 2026 - published
+
+The last two debts 1.8.43 left in writing. **The build no longer leaves its `.spec` in the
+repository:** `build.ps1` passes `--specpath` under the output folder, and the paths that PyInstaller
+resolved from the spec's own directory (`--add-data`, `--icon`, `--version-file`) are absolute now -
+the first two attempts failed exactly there, which is why the build was re-run until the archives
+came out.
+**The engine's marker docstring says what the code does:** a read-only database returns the stored
+date, not `None` (the second reviewer of 1.8.43 reproduced it), and the warning no longer claims the
+guard "holds by the database" when both writes may have failed. No behaviour changed.
+
+Published on 13 December: merge commit `b3a7356` (tree `f3db477`, the reviewed tree), tag `v1.8.46`
+annotated `revue: aller` by relecteur-1 and relecteur-2 at `2026-12-13T15:17:14Z`, `relu_sur:
+49fef51`. Release run `49126746653`: `revue`, `windows`, `linux` and `publier` in `success`; four
+archives and `SHA256SUMS`, one attestation per asset. The Windows archive (`sha256 f578f909…92ee`,
+16 879 340 bytes) was checked against `SHA256SUMS` and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.46-win64` (1 616 files, `FileVersion 1.8.46.0`, embedded pin
+`6332d38`). State: engine `6332d38`, 323 359 octets, `sha256 9ced0a06…c58a`, 261 tests, pushed and
+verified against GitHub (`--verify --reseau`); the application 501 tests (484 passed, 17 skipped);
+`--doctor` answers 11 checks, 0 failure, 0 warning with **11 products**, and a preview run of the
+published binary finished `code=0` in 125.7 s.
+
+**1.8.42** carries the 12 December audit corrections. The VulnCheck decompressed ceiling is 256 MB
+(the 48 MB bound of 1.8.41 refused the real 101 461 412-byte catalogue and silenced the source for
+a day); webhooks require HTTPS, with `WEBHOOKS_HTTP=1` as the explicit exception; a feed title can
+no longer trigger Slack or Discord mentions; `main()` and `main_alert()` take a cross-platform file
+lock around `seen.json` and `alertes_envoyees.json`; a delivery that may have happened is
+distinguished from one that certainly failed (`LivraisonIncertaine`, exit 1, the day stays marked);
+`lire_borne` has a total deadline (`DELAI_TOTAL_REPONSE`, 90 s); `--check-links` streams and
+closes; `smtp_host` is validated and `PYTHONSAFEPATH` reaches the child; an unreadable secret store
+returns 2; quotes and backslashes are refused in `ExecStart`; every workflow sets
+`persist-credentials: false`. Tag `v1.8.42` on `c286cea`, annotated `revue: aller` by relecteur-m
+and relecteur-n at `2026-12-13T08:46:07Z` with `relu_sur: c286cea`; four archives and
+`SHA256SUMS`, one attestation per asset. The Windows archive (`sha256 c2dbaa3e…58d7`, 16.1 MB) was
+checked against `SHA256SUMS` and installed in `D:\SecDailyBrief\SecDailyBrief-1.8.42-win64`
+(1 616 files, `FileVersion 1.8.42.0`); `--doctor` answers **11 checks, 0 failure, 0 warning** with
+the engine `f1924f1` verified. Tests: 492 collected, 475 passed, 17 skipped; engine 231.
+
+The audit of 12 December (24 findings, none critical) was triaged by the written rule: reproduce,
+then sort into accepted / accepted otherwise / refused. Accepted and fixed, each with a test that
+fails without the fix: S-01 (total response deadline), S-02 (masked errors, pre-signed URL out of
+the log), S-03 (non-text `DataClasses`), S-04 (`--check-links` streams), S-06 (SMTP required only
+when used), S-09 (`smtp_host` validated), S-10 (`PYTHONSAFEPATH`), S-11 (corrupt alert state is not
+a first run), S-14 (`mkstemp` + directory fsync), S-19 (the six session scripts are untracked and
+`ssvc_cache.json` is in both state lists - engine `a33eb92`), S-20 (unreadable secret store returns
+2), S-22 (quote and backslash refused in `ExecStart`), S-24 (`persist-credentials: false`).
+Accepted otherwise or deferred, with the reason recorded in the answer: S-05, S-07/S-08,
+S-12/S-13, S-15, S-17, S-18, S-21, S-23. Refused for now: S-16 (GIL builds only).
+
+Two later remarks were accepted and fixed the same way: a feed title could trigger Slack/Discord
+mentions (`_sans_mentions_slack`, Discord `allowed_mentions: {parse: []}`), and `http://` webhooks
+sent their secret and content in clear (`https` is now required; `WEBHOOKS_HTTP=1` is the explicit
+exception, propagated to the child). Both tests were shown red with the fix removed. The engine also
+carries the rule in its `SECURITY.md`.
+
+State before the tag: engine `f1924f1` (231 tests), application `59119b0` (492 collected, 475
+passed, 17 skipped), then `c286cea` for the handover and the notes, which is the commit the review
+names; both pushed and reviewed (ALLER from relecteur-m and relecteur-n); the installed 1.8.41 still
+carried the 48 MB VulnCheck bound, so 1.8.42 was needed.
+
+**1.8.41** adds the CIRCL enrichment: Vulnerability-Lookup's exploitation and public
+proof-of-concept sightings (no key, up to six calls per run) annotate an article's detail line by
+distinct channel - host and first segment on a platform, host alone elsewhere - with the CVE named
+and the last observation date. The "?" beside the VulnCheck key opens the README section that
+explains the free token, now pointing at `console.vulncheck.com/settings/tokens`. The engine is
+re-pinned to `a51765c` (310 837 bytes, `sha256 c5f6b002…883d`), which bounds the decompressed size
+of the VulnCheck catalogue with a test that fails without the guard, and whose `SOURCES.md` records
+`nomi-sec/PoC-in-GitHub` and `@cve` as refused. Tag `v1.8.41` on `17945bf` (tree `232d6504`),
+annotated `revue: aller` by relecteur-k and relecteur-l; four archives and `SHA256SUMS`, the Windows
+one (`sha256 cff60c7b…b3e5`, 16.1 MB) verified and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.41-win64`. `--doctor` answers 11 checks, 0 failure. Tests: 489
+collected, 472 passed, 17 skipped; engine 212.
+
+**1.8.40** adds VulnCheck KEV: the engine (re-pinned to `83500ea`) gains an eleventh collector, 199
+sources, and the application a sixth optional key. Tag `v1.8.40` on `1f290d0`, annotated
+`revue: aller` by relecteur-i and relecteur-j; the release workflow built four archives and
+`SHA256SUMS`, and the Windows archive (`sha256 29971671…34f0`, 16.1 MB) was checked against it and
+installed in `D:\SecDailyBrief\SecDailyBrief-1.8.40-win64`. `--doctor` answers 11 checks, 0
+failure; both scheduled tasks pointed at it. The VulnCheck token is in the encrypted store and its
+plaintext file was removed. Tests: 487 collected, 470 passed, 17 skipped; engine 207.
+
+**1.8.39** applies the 11 December audit lot (see `CHANGELOG.md`; the note is dated 11 December, the
+day the lot was cut, while the tag and the release run are 12 December). The pin is anchored
+outside the repository (`--verify --reseau` compares the vendored bytes with the pinned commit), a
+scheduled run no longer blocks on a modal dialog, `--doctor` redirected to a file stays complete,
+and a POSIX data directory owned by another account or reached through a symlink is refused. Tag
+`v1.8.39` on `3d3523e` (tree `efecd6e4`), annotated `revue: aller` by relecteur-g and relecteur-h;
+four archives and `SHA256SUMS`, the Windows archive (`sha256 8ee46e0f…2e315`, 16.1 MB) verified
+against it and installed in `D:\SecDailyBrief\SecDailyBrief-1.8.39-win64`; `--doctor` answers 11
+checks, 0 failure. Tests: 485 collected, 468 passed, 17 skipped. 1.8.38, 1.8.39 and 1.8.40 were
+later removed from the desktop; 1.8.41 and 1.8.23 remain.
+
+## 1.8.45, 13 December 2026 - published
+
+S-17's second half, the one 1.8.44 left aside. **Importing the engine no longer reads the
+configuration:** the `config.json` read - and its failure modes - moved to
+`charger_perimetre()`, called at the start of `main()`, `main_alert()`, `check_feeds()` and
+`check_country_links()`. An invalid perimeter now fails where the run can report it, not at
+import - three tests pin it, on the engine and on the application side (an import with a broken
+file succeeds; the explicit load raises `ConfigurationError`), and a fourth checks that each of
+the four entry points really calls it. What stays at import is the compilation of the **default**
+perimeter - a pure computation that reads nothing and cannot fail; its lazy version is a possible
+refinement, not a defect, and stays named in "What remains". The move also repaired a latent
+defect: `appliquer_configuration()` updated `STACK_PRODUCTS` without recompiling `RE_STACK`, so a
+stack added after import never reached `detect_stack()`; the three perimeter regexes are
+recompiled now, with a test that applies a perimeter and reads it back. The doctor counts the
+**configured** stack (11 products on this desktop) instead of the default seven.
+
+Published on 13 December: merge commit `1ba0c64` (tree `7ae5239`, the reviewed tree), tag `v1.8.45`
+annotated `revue: aller` by relecteur-1 and relecteur-2 at `2026-12-13T14:12:55Z`, `relu_sur:
+2deb8fd`. Release run `49120016284`: `revue`, `windows`, `linux` and `publier` in `success`; four
+archives and `SHA256SUMS`, one attestation per asset. The Windows archive (`sha256 84ad6e40…50b2`,
+16 879 160 bytes) was checked against `SHA256SUMS` and installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.45-win64` (1 616 files, `FileVersion 1.8.45.0`, embedded pin
+`86d06a6`). State: engine `86d06a6`, 323 329 octets, `sha256 c473e978…8413`, 259 tests, pushed and
+verified against GitHub (`--verify --reseau`); the application 501 tests (484 passed, 17 skipped);
+`--doctor` answers 11 checks, 0 failure, 0 warning with **11 products** (the configured stack), and
+a preview run of the published binary finished `code=0` in 124.6 s.
+
+## Earlier lots, 1.8.29 to 1.8.38
+
+**1.8.38** quietens The DFIR Report (last post 24 August) and Embrace The Red (13 October): both
+stay in the code for their archives, with a one-year cadence, so they no longer sit in the silent
+banner. Their feeds still answer, and --check-feeds keeps showing them as quiet - only the mail
+is silent. They will surface again by themselves a year after their last post.
+
+**1.8.37** fixes the "moved feeds" banner. `_redirect_target` compared the netloc, so a redirect
+that merely added `:443` (AttackIQ) was reported as a move on every run; it compares the hostname
+now. Nine feeds also carry their final address - 0patch, Canadian Centre for Cyber Security,
+Detectify Labs, Lenny Zeltser, RIA (Estonia), Shielder, Splunk, Trail of Bits and TrustedSec -
+each checked (200, valid feed) before being written down. Known limit, accepted: a genuine move to
+another port on the same path would no longer be flagged, and no source uses an explicit port.
+
+**1.8.36** is the source lot. 2 871 feeds were probed across eight curated lists and **67 kept**,
+which takes the brief from 131 to **198 sources** (188 feeds and 10 API collectors). Each candidate
+was checked for life, language, publisher and duplication; the rest was dead, frozen, blocked,
+written in a script the engine cannot translate, or duplicating a source already followed.
+**Siemens ProductCERT** joins as the tenth collector: its RSS answers 403, its CSAF feed answers
+200, so `collect_siemens` reads the JSON, keeps the most recent of `published`/`updated`, scores it
+and links the advisory page. **`CADENCE_SOURCES`** gives 39 sources a cadence at or above their
+category, computed as 1.5× the median interval of their last twenty posts - the banner now reads
+"Objective-See (54 j, cadence 60)" instead of a flat fourteen-day alarm. Three source corrections:
+Citizen Lab moved to its living `/feed/` (the old category feed answered 200 but was frozen since
+September 2025), WeLiveSecurity was removed (its site moved and publishes no RSS), Red Canary became
+"Zscaler ThreatLabz (Red Canary)". **Elastic is read again**: its feed weighs 8.9 MB, above the
+8 MB global cap, so the cap became per source (Elastic 12 MB, every other feed 8).
+Two independent readers returned **ALLER AVEC RÉSERVES**; their reserves - Siemens was collected but
+never scored, `check_feeds` ignored the per-source cap, and the docs over-claimed - were fixed in
+engine PR #44 and both re-read the delta as **ALLER**.
+
+**Deployment** (11 December): 1.8.38 was installed in
+`D:\SecDailyBrief\SecDailyBrief-1.8.38-win64` (1 683 files, `FileVersion 1.8.38.0`), extracted from
+the archive whose sha256 is `3b421b38…d59a` after checking it against `SHA256SUMS`. It was launched
+once so the startup migration rewrote both scheduled tasks (they then pointed at the new
+directory), then closed; `--doctor` answered **11 checks, 0 failure, 0 warning** with engine
+`7731d0b`. 1.8.23 was kept as the previous known-good; 1.8.35, 1.8.36 and 1.8.37 had been removed.
+The first release run failed on GitHub's own attestation service (`500 unexpected result from
+transparency log`); re-running the failed job produced one attestation per asset, and the four
+digests in `SHA256SUMS` each resolve to one attestation.
+
+**1.8.35** closes the audit residue. The diagnostic validates `perimetre.json` (warning when it is
+absent, failure naming the faulty section, `utf-8-sig` for a Notepad BOM) and its network check
+says "sonde temoin" instead of "source joignable"; `ALERTES.md`, the `config.py` docstring and the
+README's `SOURCES.md` link say what is true. The engine requires a real webhook host - DNS labels
+of at most 253 bytes, no `_`, or an IPv6 literal without a zone ID - and a valid port; Unicode IDN
+hosts are refused, punycode is accepted (recorded in `docs/TESTS.md`). That validation took three
+review rounds: `netloc`, then `hostname`, then labels and length; each round found a malformed
+channel that would have skipped the e-mail fallback and lost the alert.
+
+**1.8.34** makes the two alert channels independent where it matters: a failing e-mail no longer
+stops the webhook from delivering, and a configured but unusable webhook no longer cancels the
+e-mail fallback. Two compatibility tests read `vendor/veille.py` and are red on the previous pin.
+The fallback stays **structural**: it applies when no webhook can be *tried*, not when every tried
+webhook fails, and the `poster_alertes` docstring still calls the webhook "a duplicate, never a
+replacement", which the new code contradicts - a debt for the next engine change.
+
+**1.8.33** is the audit lot. The engine carries three corrections: an alert is no longer remembered
+when no channel delivered it (code 1, state untouched), corroboration takes the best-covered CVE's
+source count instead of adding up the sources of different CVEs, and the multi-CVE merge annotates
+every kept article it duplicates. In the application, "Check the links" called
+`module.check_links()`, which the engine never had; it calls `check_country_links()` now, and the
+real contract is pinned in `tests/test_engine_compat.py`. Three compatibility tests read
+`vendor/veille.py` and are red on the previous pin: that is what proves the bytes shipped in the
+archives carry the fixes, not just the engine repository's copy of them.
+
+**1.8.32** logs the preflight's verdict and duration per run
+(`Prevol reseau : joignable|injoignable en 0.0 s`), records the decision to keep the fixed probe
+rather than a strict mode, names the three password-storage cases in `docs/PROTECTION.md`, and
+writes the review rule - a reviewer's finding is a claim to reproduce - into `docs/RELEASE.md`.
+
+**1.8.31** opens **all four** archives before publishing: both Windows zips and both Linux
+tarballs are extracted, their binary is fed a known payload on the pipe (`--verifier-tube`: 0 for
+the full one, 3 for a partial one), then their own `--doctor --json` runs on an empty data
+directory and `tools/verifier_archive.py` requires the embedded engine to verify **and import**, and
+a portable archive to report a portable data directory.
+
+**1.8.30** pinned the pipe's cap at both ends (65 536 bytes accepted whole, 65 537 dropped whole),
+made an oversized or unencodable secret value drop the whole batch instead of half applying it, and
+added `--verifier-tube` plus the release-workflow step that reads its exit code through `.NET`.
+
+**1.8.29** made Safeonweb publish again (`/fr/rss` instead of the frozen `/fr/rss.xml`) and
+re-pinned the engine. **1.8.28** moved the secrets out of the child's environment onto its standard
+input. **1.8.27** asked before saving an http webhook and installed CI from
+`requirements-ci.lock`. **1.8.26** stopped sending API keys to redirect targets, bounded the last
+two collection reads, and attested every published file.
+
+The tags are annotated by `tools/etiqueter.py`:
+
+- `v1.8.42` - `arbre: 56312962`, `relu_sur: c286cea`, `relu_le: 2026-12-13T08:46:07Z`,
+  `revue: aller`, relecteur-m and relecteur-n;
+- `v1.8.41` - `arbre: 232d6504`, `relu_sur: 17945bf`, `relu_le: 2026-12-12T15:24:19Z`,
+  `revue: aller`, relecteur-k and relecteur-l;
+- `v1.8.40` - `arbre: 42c3be74`, `relu_sur: 1f290d0`, `relu_le: 2026-12-12T11:39:23Z`,
+  `revue: aller`, relecteur-i and relecteur-j;
+- `v1.8.39` - `arbre: efecd6e4`, `relu_sur: 3d3523e`, `relu_le: 2026-12-12T09:47:30Z`,
+  `revue: aller`, relecteur-g and relecteur-h; for these four the reviewed commit is the release
+  commit itself, which is what `relu_sur` names;
+- `v1.8.38` - `arbre: 460cc892`, `relu_sur: ca12a3f`, `relu_le: 2026-12-11T15:10:00Z`;
+- `v1.8.37` - `arbre: f42c7db3`, `relu_sur: 2c06e30`, `relu_le: 2026-12-11T14:25:00Z`;
+- `v1.8.36` - `arbre: 61f43569`, `relu_sur: 04c8ec8`, `relu_le: 2026-12-11T13:45:00Z`;
+- `v1.8.35` - `arbre: 5ee20d53`, `relu_sur: 55ddf42`, `relu_le: 2026-12-10T20:00:00Z`,
+  `revue: aller`, two independent readers; three rounds on the host validation (netloc, hostname,
+  labels and length), and the IDN reserve written into `docs/TESTS.md` after one reader refused to
+  let it stay in a commit message only;
+- `v1.8.34` - `arbre: b08b60e9`, `relu_sur: 0bf614f`, `relu_le: 2026-12-10T18:40:00Z`,
+  `revue: aller`, two independent readers; the second added seven non-blocking remarks (docstring
+  of `poster_alertes`, fallback decided on shape rather than delivery, a test that does not count
+  the e-mail attempt, `http://` accepted without a host) - the first three fixed in 1.8.35;
+- `v1.8.33` - `arbre: 890680ce`, `relu_sur: 5b55fc6`, `relu_le: 2026-12-10T17:02:00Z`,
+  `revue: aller`, two independent readers; the first reading was `BLOQUANT` (the note named
+  `dff4a03`, the branch head, while the lock held `ff14acf`, and the "replayed on the vendored
+  bytes" claim had no test behind it), both points reproduced and corrected before the tag;
+- `v1.8.32` - `arbre: 8845eff2`, `relu_sur: d7ece7f`, `relu_le: 2026-12-10T14:45:00Z`,
+  `revue: aller`, two independent readers;
+- `v1.8.31` - `arbre: 61d70808`, `relu_sur: c78cbc7`, `relu_le: 2026-12-10T12:20:00Z`;
+- `v1.8.30` - `arbre: f3d3f5cb`, `relu_sur: d353a1d`;
+- `v1.8.29` - `arbre: e32e864b`, `relu_sur: c96dcbb`; `v1.8.28` - `arbre: f259a148`,
+  `relu_sur: 59c2329`.
+
+`main` advanced by documentation merges after the `v1.8.42` tag (`d686862`, commit `c286cea`) -
+this consolidation is one of them - the same shape as 1.8.29: the tag does not move, and the tag's
+tree is the tree that was read.
+
+After publication, for each version:
+
+- the four hashes match `SHA256SUMS`, recomputed on the downloaded files; every archive carries its
+  README at the right version, the `CHANGELOG` with its section, `LICENSE`, and either the `.exe`
+  plus `uninstall.ps1` or the binary plus `uninstall.sh`;
+- the release verification reports **0 écart** and the API reports one build-provenance
+  attestation per asset (five). 1.8.33 carries **two per asset**: the `publier` job ran a second
+  time after GitHub answered `HTTP 500` at release creation, and each run attests; both sets bind
+  the same bytes to the same commit, and attestations cannot be deleted. 1.8.34 is back to one, and
+  so are 1.8.35 to 1.8.42;
+- `release.yml` finished its four jobs (`revue`, `windows`, `linux`, `publier`) in `success`;
+- CI on the tagged commit: `tests` (Windows and Linux) and `CodeQL` green; on the engine,
+  `contrôles` and `CodeQL` green on the pinned commit.
+
+## The 1.8.32 day
+
+| PR | What it delivered |
+|---|---|
+| app #99 | the review rule: a reviewer's finding is a claim, reproduce it, then decide |
+| app #100 | 1.8.32: the preflight logs its verdict and duration (issue #93) |
+| app #101 | the three password-storage cases in `docs/PROTECTION.md`, no consent dialog (issue #92) |
+| app #102 | the notes corrected against the real preflight measurements |
+| app #103 | issue #95 (tag signing) closed as cosmetic, with its reopening condition |
+
+## The 1.8.33 day
+
+| PR | What it delivered |
+|---|---|
+| app #107 | the four fixes: `check_country_links`, engine re-pin `dff4a03`, three compatibility tests written red first |
+| engine #36 | an undelivered alert is not remembered, corroboration per CVE, multi-CVE merge annotates every target |
+| app #108 | 1.8.33: version, note, re-pin to the merge commit `ff14acf`, and the two review corrections |
+
+## The 1.8.34 day
+
+| PR | What it delivered |
+|---|---|
+| engine #37 | a failing e-mail no longer stops the webhook; an unusable webhook no longer cancels the e-mail fallback; shared `_cible_utilisable` |
+| app #111 | 1.8.34: version, note, re-pin to `5c76198`, two compatibility tests red on the previous pin |
+
+## The 1.8.35 day
+
+| PR | What it delivered |
+|---|---|
+| engine #38 | a real `hostname`, the `poster_alertes` docstring, a bounded e-mail exception, the `SOURCES.md` licence |
+| engine #39 | a `netloc` is not a hostname: `http://:8080` is not a channel |
+| engine #40 | a host is DNS labels or an IPv6 literal, not any string with a letter in it |
+| engine #41 | DNS length (253 bytes), no `_`, no IPv6 zone ID |
+| app #113 | 1.8.35: A5, T2, D1, D2, the engine pin and the review corrections |
+
+The audit document (PR #106) was **closed, not merged**, and its branch deleted: everything it
+described that could be fixed is in 1.8.24–1.8.35, and what remains is the list under "What
+remains". The PR stays readable as the record of the audit and its triage.
+
+`docs/TESTS.md` gained the adversarial inventory (issue #94, closed with 1.8.31): each case the
+suite defends against, the test that fixes it, the deliberate exceptions - the engine API keys in
+clear in `config.json` - and what is not covered.
+
+Tests at that point: **458 collected**; Windows **441 passed, 17 skipped**; Linux (WSL) through CI;
+`ruff --select F,E9,B` clean; the literal ratchet **26/26, 0 new**; the engine **197**. The 1.8.42
+figures are under *What is published*.
+
+## Repository state
+
+```
+SecDailyBrief      main: the v1.8.50 tag on 2c79a88 (tree 5f1f5a6b), the merge of PR #129;
+                   tags v1.8.29 (5c6fd82) to v1.8.50 (annotated, commit 2c79a88); 532 tests,
+                   515 passed and 17 skipped on Windows; no issue open, as recorded on
+                   13 December
+Sec_Daily_report-  main at dbb94aa, pin dbb94aa; 280 tests and _check_veille.py
+                   OK; no pull request open - PR #20 (Heise Alerts) was closed on 11 December, its
+                   measurement kept in the closed PR's history
+```
+
+The tag `v1.8.50` is annotated and the release run built from it; `main` is the merge commit it
+points at, which is the usual shape: the tag does not move, and its tree is the tree that was read.
+Re-checking "no issue, no pull request" needs the network.
+
+## Desktop state
+
+**1.8.50 is installed** in `D:\SecDailyBrief\SecDailyBrief-1.8.50-win64` (1 616 files,
+`FileVersion 1.8.50.0`) - the CI archive from the release, `sha256 c1d4a20f…cd743bb`, carrying
+the pin `dbb94aa`. `--doctor` answers **12 checks, 0 failure, 0 warning**, with `VulnCheck  jeton
+accepte, catalogue annonce`, and a preview run finished `code=0` in 138.9 s. The two tasks point
+at it:
+
+- `SecDailyBrief` - `--run --planifie`, next run **15 December 07:00** (last run 14 December 08:00,
+  result 0);
+- `SecDailyBrief-Alerte` - `--alerte --planifie`, every three hours: the **12:17** and **15:17**
+  passes ran on 1.8.49 (both result **0**, e-mail and Discord sent; 73.7 s and 83.1 s; GitHub
+  Advisory 71 new at 12:17 with the token of the desktop, no 403); the task was moved to 1.8.50
+  at installation and **17:17 ran on 1.8.50** (result **0**, `Moteur termine ... mode=alerte`,
+  81.2 s, 6 majors, e-mail and Discord sent); **20:17 is the next**. The task then recorded a
+  refused attempt at 18:35:17 (`0x800710E0`, no engine line in the journal) outside its
+  three-hour slots.
+
+`D:\SecDailyBrief-data` is shared, so a rollback loses no history. Three installs remain:
+`SecDailyBrief-1.8.50-win64` (current), `SecDailyBrief-1.8.49-win64` (the previous published
+version, known-good) and `SecDailyBrief-1.8.23-win64` (the owner's long-standing fallback);
+1.8.47 was removed after this deployment, and 1.8.38 to 1.8.48 were removed after the previous
+deployments. The 1.8.42 instance that was open was closed before the 1.8.43 one was launched once
+for the task migration, then closed; 1.8.44 was launched once for the same migration, then closed
+too; 1.8.50 was launched once for its task migration, then closed: no lock is held while the
+application idles, but a run in the panel does hold it, which is what the trap below is about.
+
+One record from the 1.8.29 deployment (10 December). **1.8.29 was installed at 07:23** and its
+first real run was the 08:17 alert: `code=0` in 334.4 s, and `stats.db` then held Safeonweb at
+`dernier_article = 2026-12-08`, where the frozen feed had kept the source at 470 days. The journal
+line still said `0 new`, and that was correct - the alert window is 8 hours and the newest article
+was two days old. **The freshness line, not the article count, is the signal that a repointed
+source is alive.** That morning's daily report had left at 07:15, before the deployment, so it was
+produced by 1.8.28.
+
+The task `Veille cyber - declenchement quotidien` was deleted: its script
+`D:\DeepSeek\veille-trigger\declencher-veille.ps1` no longer existed and it failed every morning at
+06:00. Its XML is saved outside the repositories, in
+`D:\Security Code GitHub\.tmp\tache-veille-cyber.xml`.
+
+## What remains
+
+1. **The audit's residue.** S-05, S-07/S-08, S-12, S-15, S-18 and S-21 are fixed in 1.8.43, each
+   with a test shown red first; **S-17** is closed by 1.8.44 (the collector table) and 1.8.45 (an
+   import that reads nothing, and the perimeter regexes recompiled after a configuration); **S-23**
+   is closed on the engine side (13 December, engine `6f3cdde`): `requirements-ci.lock` and
+   `requirements-dev.lock` pin every transitive package with SHA-256, the four workflows install
+   them with `--require-hashes` - the two that hold `EMAIL_PASSWORD` and a write-scoped
+   `GITHUB_TOKEN` first - and `tests/test_dependances.py` fails if a workflow goes back to
+   `-r requirements.txt` or a lock entry loses its hashes. One refinement is left, named rather
+   than hidden: the **default** perimeter is still compiled at import; moving that compilation
+   behind a first use would remove the last import-time work but changes every `RE_*` consumer, for
+   no behavioural gain. **S-13** keeps its own limit: a CI job killed between the send and the
+   state push cannot publish a marker, so the duplicate is bounded by the 20-minute timeout, not
+   eliminated. S-16 stays refused (GIL builds only).
+2. **S-19 is closed, with one decision written down.** The six session scripts are untracked,
+   `ssvc_cache.json` is in both state lists (engine `a33eb92`), the six site cities left
+   `config.example.json` and the engine's default `COUNTRIES` in 1.8.44, the example loads as the
+   README says it should, and the `.spec` no longer lands in the repository: 1.8.46 passes
+   `--specpath` under the output folder, so `build.ps1` never writes it there again (the
+   absolute paths of `--add-data`, `--icon` and `--version-file` follow from that move).
+   The example keeps its product keywords (Box, QRadar, Avigilon…) on purpose: a template must show
+   keywords that match product names, and a generic list would teach nothing. That is the decision;
+   it is not a promise that the keywords are harmless, only that they are the template's content.
+3. **The alert fallback is structural, not delivery-based** (known limit, 1.8.34): a webhook that
+   can be tried but fails does not trigger the e-mail fallback; the alert stays unremembered and is
+   retried at the next three-hour slot. Changing that is a product decision. 1.8.42 adds the other
+   half: a delivery that may have happened is uncertain now, not retried; 1.8.43 makes each webhook
+   retry a 429 or a 5xx three times before giving up.
+4. **What the host validation deliberately refuses**, recorded so it is not rediscovered: an IDN
+   host in Unicode (its punycode form works), an IPv6 zone ID (`fe80::1%eth0`), `_` in a label, a
+   DNS name longer than 253 bytes, and IPvFuture literals. Each is a fail-closed choice: an
+   unusable channel would skip the e-mail fallback, which is the defect the 1.8.34/1.8.35 rounds
+   kept finding.
+5. **The small debts named in earlier passes are closed by 1.8.49**: the doctor journals a
+   perimeter that does not load, the `.toml` files stay LF, a local build exits 0, and the KEV
+   date is in the detail. Nothing blocking remains here.
+6. **Watch the first runs on the 1.8.50 line**: the **17:17 alert ran on 1.8.50** (result 0,
+   81.2 s, 6 majors, e-mail and Discord sent); **20:17 is the next**, after the refused attempt
+   recorded at 18:35 (result `0x800710E0`, with no engine line). The report of 15 December
+   07:00 is the first daily one. The journal must still carry
+   `Prevol reseau : joignable|injoignable en N s` and the collectors' lines (VulnCheck among them
+   - it proves the secrets still reach the engine), and a fresh **date** in `stats.db` - not a
+   count - is the signal a repointed source is alive.
+7. **The Heise record is closed.** PR #20 was closed on 11 December at the owner's request and its
+   branch deleted; the 2 December measurement stays readable in the closed PR, which is the only
+   written record of that refusal. The decision itself is unchanged: it takes a new measurement or
+   a real translation to reopen it.
+8. **The 1.8.23 fallback** is kept on the owner's instruction; nothing says when it should go.
+9. **Nothing is open in the application repository** - no issue, no pull request, as recorded on
+   13 December. The four review tickets of 10 December are closed with their decisions written
+   down: #92 (Linux plaintext fallback - documented, no consent dialog), #93 (preflight - fixed
+   probe, measured false negative), #94 (archive smoke tests - in the release workflow), #95 (tag
+   signing - cosmetic, to be reopened only with a hardware or off-machine key). The audit document
+   (PR #106) is closed with its triage, and its branch deleted.
+
+## Traps the 1.8.31 to 1.8.35 lots added
+
+- **A source can be blocked on one network and fine on another.** Substack answers **403** to the
+  GitHub runners for `it4sec.substack.com/feed`, and **200** from the owner's machine (verified with
+  both user agents, and the 14:59 preview pulled "1 new"). The CI report therefore lists it as
+  `blocked`, with its own failure counter, while the desktop report carries it. Kept anyway, on the
+  owner's decision: the desktop is the product, the CI mail is a mirror. Do not "fix" it by removing
+  the source unless the desktop stops reading it too.
+- **A host is not a string that contains a letter.** Four rounds: `netloc` (accepts `:8080`),
+  `hostname` (accepts `ho st`), labels (accept `_` and 319 bytes), length and zone IDs. Each
+  accepted a channel that could not deliver, and each time the e-mail fallback was skipped. When a
+  reviewer finds one, fix the **family**, not the example.
+- **A docstring can lag the behaviour.** `poster_alertes` still says the webhook is "a duplicate,
+  never a replacement"; `main_alert` now uses it as the fallback when the e-mail fails. The code is
+  right, the sentence is not, and it will be the next engine change.
+- **A fallback decided on shape is not decided on delivery.** `_cible_utilisable` answers "can this
+  channel be tried", not "will it deliver". The two questions give different code paths and
+  different limits; say which one the code uses.
+- **A compatibility test written after the re-pin proves nothing.** The suite was still green on the
+  old pin: the changelog's "replayed on the vendored bytes" had no test behind it until three
+  compatibility tests were added **and watched red on `8e3ab36`**. `docs/RELEASE.md` says to write
+  them before the re-pin; the readers caught that it had not been done.
+- **The note names the lock, not the branch head.** `dff4a03` and `ff14acf` carry the same bytes,
+  but the lock held `ff14acf` and the note said `dff4a03`: false even when the code is identical.
+- **GitHub can answer `HTTP 500` on a merge or a release creation** while the PR is
+  `mergeable_state: clean` and every check is green. The merge was pushed as a local merge commit
+  whose tree is identical to the reviewed one (verified), and the `publier` job was re-run.
+- **Re-running `publier` attests again.** 1.8.33 carries two attestations per asset, both binding
+  the same bytes and commit; they cannot be deleted. Say so rather than claim "one per asset".
+
+- **GitHub runs bash steps with `-e`.** A step that expects a non-zero exit code must capture it
+  with `|| code=$?`; otherwise the shell leaves on that code before the test. The first 1.8.31
+  release failed exactly there: `--verifier-tube` answers 3 on the partial payload, and the Linux
+  job stopped with `exit code 3` before comparing anything. `set -uo pipefail` inside the script
+  does not undo the runner's `-e`.
+- **`$LASTEXITCODE` says nothing about a graphical binary.** A `--windowed` executable at the end
+  of a PowerShell pipeline is started in the background and leaves the variable unset - `$null -ne
+  0` is true, so the guard always throws. Read `ExitCode` through `System.Diagnostics.Process`.
+- **`2>&1` into a JSON file is a trap.** A single urllib3 warning on stderr corrupts the report and
+  the verifier fails for a reason that is not the archive. `2>$null` on Windows, `2>/dev/null` on
+  Linux.
+- **A measurement must exercise the real call path.** The documented preflight false negative came
+  from a probe with *one* dead witness, while `reseau_disponible()` asks two and accepts one answer
+  - one dead witness costs nothing. The real measurement needs both, and `runner._sonde` (headers
+  only), not a full GET: the 0.4 s first quoted was a body download the preflight never does.
+- **A test derived from the constant it is meant to pin proves nothing.** The value-bound tests
+  took 32 000 from `LONGUEUR_MAX_VALEUR` and stayed green at 32 749, where `RANSOMWARE_API_KEY`
+  raises on Windows and leaves `WEBHOOKS` set. Write the boundary values as literals.
+- **Two refusals can hide each other.** A 64 KiB payload whose values exceed the value bound is
+  refused for the wrong reason; keep every value at or below the other bound, or the cap is never
+  tested.
+- **`surrogatepass` moves a failure, it does not remove it.** Measuring with it let the assignment
+  loop raise on Linux after the first key was set - the very half-batch 1.8.30 closes. Validate
+  before assigning.
+- **Windows counts UTF-16 units, not code points.** 16 001 emoji are 32 002 units; a bound counted
+  in characters passes a value the system then refuses.
+- **A number in a changelog is recomputed from the payload**, and a measurement that depends on a
+  resolver cache is given as a range, not as a tenth.
+- **After a merge through the API, sync before naming a commit.** Two reviewers were handed a SHA
+  the local clone did not have, because `main` had not been fetched; they reviewed the branch head
+  instead, and both said so.
+
+## Traps from earlier sessions, still true
+
+- **A silent witness set is not a dead network.** The preflight asks two fixed URLs
+  (`cert.cyber.gouv.fr/feed/` and the CISA KEV JSON) - both sources of the report, but always the
+  same two, never the user's perimeter - and one answer is enough. Measured on 10 December 2026
+  (`runner._sonde`, headers only): the CERT-FR probe answers `True` in 0.109 s, the CISA one in
+  0.281 s, and `reseau_disponible()` returns in 0.094 s because the first witness replies. One dead
+  witness does not postpone the run - the other answers; a witness that **hangs** costs up to one
+  5 s timeout first. **Both** must fail for the preflight to say no: two hosts that do not resolve
+  answer `False` at once (0.0–0.1 s depending on the resolver's cache), and two that swallow every
+  attempt cost up to 20 s. The run is then postponed - the process exits 1, and both platforms
+  retry every 15 minutes for two hours (the daily task's repetition on Windows,
+  `Restart=on-failure` on Linux), which leaves the block two hours to lift without covering a
+  permanent one. A strict mode was refused (issue #93).
+- **A 200 is not proof of life.** `/fr/rss.xml` answered 200 with six entries frozen at
+  26 August 2025; the staleness signal came from `stats.db`, not from the network probe.
+- **The statistic that `audit_sortie` reads is written by the collection only.** Repointing a URL
+  does not clear the "days without a new article" line; only a real run does.
+- **A changelog bullet is verified against the diff, word by word.** Several were false across
+  1.8.29 to 1.8.32 - a fallback dated a version early, a test count one short, a cap range
+  recomputed wrongly, a probe described as "not the sources" - and the readers caught each one.
+- **The literal ratchet's regex matches `GITHUB_TOKEN`** (`GIT` + `H`). Derive the names from
+  `point_entree._CLES_SECRETES`, or add the exception with its reason.
+- **`gh.py merge` does not append `/merge`.** The endpoint is
+  `PUT /repos/<depot>/pulls/<n>/merge`; `/pulls/<n>` answers 404 and merges nothing.
+- **`ref: ${{ github.sha }}` removes the tags from the checkout.** `build.ps1` reads
+  `git describe --tags --exact-match`; the build checkouts keep `fetch-depth: 0`.
+- **A failed tag run can be re-tagged only before publication.** Once a release exists, a moved
+  tag becomes a draft, not a new version. 1.8.31 was re-tagged exactly that way, after the `linux`
+  job failed and `publier` never ran.
+- **The audit requires `### Changed` and `### Fixed`** and counts the bullets. Moving one bullet
+  changes the tree: re-confirm the review, and `relu_sur` follows the commit.
+- **The pipe bounds the read, not the payload.** A longer stream whose first 64 KiB form a
+  complete document is read whole; the parent writes one document and closes, so this is harmless
+  - but the cap does not prove a payload was small.
+- **Do not rewrite UTF-8 files with `Set-Content`** in Windows PowerShell 5.1: accents become
+  mojibake. Check the bytes, not the console.
+- **`fetch_engine --expect` wants the blob hash**, not the CRLF working file's.
+- **WSL without systemd** has no `/run/user/1000`; run the Linux suite with
+  `XDG_RUNTIME_DIR=/tmp/xdg-1000`.
+- **The child's `putenv` is not the inherited environment.** `os.environ[...]` after exec is
+  invisible in `/proc/<pid>/environ`; the secrets still live in memory.
+- **The audit blocks the tag, not a finished release.**
+- **A tag sits mid-history**; the notes must cover everything since the previous tag - including a
+  documentation pull request that merged after the cut of the previous number.
+- **A suite green on Windows says nothing about the release job**, which runs the same suite on
+  Linux.
+- **A freshly extracted install can fail `--doctor` twice and pass on the next run.** Seen on
+  1.8.44, 1.8.45 and 1.8.46: the first run right after `Expand-Archive` reported two failures and
+  one warning, a second run answered 11/0/0 with nothing changed - the antivirus was still scanning
+  the new files. On 1.8.46 the first run also counted 7 products instead of 11: the perimeter load
+  hit the same window and its `except` fell back to the defaults. Read the detail before believing
+  a failure, and run the doctor twice after an install.
+- **A test that takes the machine's real instance lock fails when a scheduled run is live**;
+  neutralise the lock in the fixture. Seen again on 13 December: `tests/test_audit_2026_12_11.py`
+  had forgotten it, and the suite went red once while the application was open - reproduced by
+  holding the mutex, then fixed with the same `_verrou_libre` stub `test_engine_compat.py` uses.
+  The count to quote is the one from a run where the lock was free.
+- **A test that forces a platform branch must patch `sys.platform`.**
+- **The console lies about UTF-8**; read files with a UTF-8 decoder.
+- **`git push` prints `Bypassed rule violations`** on this machine - the admin bypass is expected,
+  which is why the local suite and the local Linux run are the real gate before a tag.
+- **`gh` is not installed.** The token lives in the Windows credential store, read by `.tmp\gh.py`.
+- **`_check_veille.py` is not run by pytest**; it is a separate check.
+- **`head_sha` filters need the full SHA.**
+- **D: is synchronised with pCloud.** Everything written there leaves the machine; tokens never go
+  into a file.
+- **`git reset --hard` discards uncommitted edits.** It was used once after editing a document and
+  the edit was lost; fetch and reset *before* opening the editor, not after.
+- **pytest's `tmp_path` lands in `%TEMP%`.** On this machine the owner's antivirus reacts to files
+  created under `C:\…\Temp`: keep `TEMP`/`TMP`/`TMPDIR` and `--basetemp` on **D:**, and take a
+  fresh basetemp per run - a reused one can stay locked by the scanner.
+
+## How we got here
+
+The 1.8.0 lot merged as thirteen pull requests on 2 December. Then 1.8.1 and 1.8.2 fixed the
+released-tree audit and a duplicate feed; 1.8.21 the startup migration that an update in a new
+folder exposed; 1.8.22 removed Horizon3.ai and fixed the frozen `dernier_article` column; 1.8.23
+added IBM Security and ASEC/AhnLab (131 = 122 + 9); 1.8.24 was the security lot of the 9 December
+review; 1.8.25 the documentation and output-audit lot. 1.8.26 → 1.8.29 continued that review and
+four external passes: redirects and API keys, the pipe and provenance, the dependency lock, and the
+feed that had moved. 1.8.30 is the pipe lot - what a test could not prove, proven on the artifact.
+1.8.31 opens every archive before publishing it, and 1.8.32 closes the last four review tickets of
+the external audit, two of them by correcting their premise rather than their content.
+
+## The review gate, now in force
+
+- Work on a branch and open a pull request; `main` only moves by merge. The version bump and the
+  changelog cut belong to the same PR, so the merge commit is the release commit.
+- A reviewer reads the PR head and gives `ALLER` / `BLOQUANT`. The record lives in the tag
+  annotation: `revue`, `arbre`, `relu_le`, `relu_sur`, `relu_par`.
+- `tools/verifier_revue.py` checks the five fields, the verdict, the declared tree against the
+  tag's tree, the review after the reviewed commit, that commit's tree against the declared tree,
+  the reviewed commit as an ancestor of the tag, the tag on `main`, and no future date.
+  `tools/etiqueter.py` checks the tree, the branch, the version and the tag's absence, then
+  self-verifies and removes the tag if the check fails.
+- `--relu-le` records the real review time; it must follow the reviewed commit's committer date.
+- `release.yml` runs the verifier, the test suite and the literal ratchet in a `revue` job;
+  `windows`, `linux` and `publier` depend on it. A tag without a valid annotation builds and
+  publishes nothing.
+- **A reviewer's finding is a claim, not an instruction.** Reproduce it before correcting
+  anything - a measurement, a failing test, a command that shows the defect - and write the refusal
+  down when it does not reproduce. A claim that reproduces but costs more than it is worth becomes
+  a documented exception, not another round. The verdict in the tag is the owner's decision,
+  informed by readers: their reports have been wrong - a replay run without the runner's `-e`, a
+  failure predicted on a job that passed - and a `BLOQUANT` is not a veto.
+- **Nothing changes after the review.** The annotation certifies a tree, not a SHA: one added line
+  invalidates it, and the readers must re-confirm the new tree.
+- **If the review is not back, the release waits.**
+
+## Where the work lives
+
+Everything this project writes lives on **D:**:
+
+- repositories and virtualenvs: `D:\Security Code GitHub\…` (both virtualenvs live inside
+  `SecDailyBrief`);
+- release archives downloaded for verification: `.tmp\release-180` held every version from 1.8.0
+  to 1.8.32 (about 950 MB) and was deleted once the numbers were written down; a new verification
+  downloads into `.tmp` again - never extract into `%TEMP%`;
+- replayable checks and session scripts: `.tmp\suivre_release.py` (a tag, then its run and its
+  assets), `.tmp\tache-veille-cyber.xml` (not versioned). `.tmp\verifier_release_180.py` and
+  `.tmp\attestations_1830.py` went with the archives they checked;
+- application data: `D:\SecDailyBrief-data`, selected by `SECDailyBrief_DATA`;
+- WSL distribution and its disk: `D:\WSL\Ubuntu`;
+- temporary files: `.tmp\temp` and `.tmp\pip` - `TEMP`, `TMP` and `TMPDIR` must point at
+  `.tmp\temp` for the test suite, and `pytest --basetemp` takes a fresh directory under `.tmp` on
+  every run, because the owner's antivirus reacts to files created under `C:\…\Temp`. The
+  `env.ps1` that used to export that is gone: set the three variables by hand before running the
+  suite.
+
+What must stay on **C:**: only the harness.

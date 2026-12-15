@@ -1,0 +1,74 @@
+name: tests
+
+# Le depot est public : une modification qui casse les tests doit se voir avant la fusion,
+# pas apres la publication. La matrice couvre Windows et Linux : le jour ou l'application
+# sera portee, la CI doit deja savoir ce qui casse, et ou.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # tkinter n'est pas dans l'image Ubuntu : sans ce paquet, les tests d'interface
+      # echouent a l'import. xvfb fournit l'affichage que X reclame.
+      - name: Dependances systeme (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb
+
+      - name: Installer les dependances
+        run: |
+          python -m pip install --require-hashes -r requirements-pip.lock
+          python -m pip install --require-hashes -r requirements-ci.lock
+          python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Verifier l'empreinte du moteur
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/fetch_engine.py --verify --reseau
+
+      # Le cliquet : la liste versionnee fige les cas deja classes, et seul un nouveau
+      # litteral recopie fait echouer. Tourne une fois, sans dependance : il ne lit que
+      # l'arbre.
+      - name: Relire les tests (cliquet des litteraux)
+        if: runner.os == 'Linux'
+        run: python tools/relire_tests.py --exceptions tools/relire_tests.exceptions.tsv
+
+      - name: Tests (Windows)
+        if: runner.os != 'Linux'
+        env:
+          PYTHONUTF8: "1"
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
+        run: python -m pytest -q
+
+      - name: Tests (Linux, avec affichage)
+        if: runner.os == 'Linux'
+        env:
+          PYTHONUTF8: "1"
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
+        run: xvfb-run -a python -m pytest -q
