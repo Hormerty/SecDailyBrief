@@ -72,8 +72,9 @@ costs a version number that can never be reused.
 ## After every change: code scanning
 
 Every change - code, test, dependency or documentation - is followed by a review of the
-repository's code scanning alerts at
-<https://github.com/Hormerty/SecDailyBrief/security/code-scanning>.
+code scanning alerts of both repositories: the application at
+<https://github.com/Hormerty/SecDailyBrief/security/code-scanning> and the engine at
+<https://github.com/Hormerty/Sec_Daily_report-/security/code-scanning>.
 
 Wait for the scan of the commit that carries the change to finish. For every new or reopened
 alert, reproduce the finding; then correct it with a test that would fail without the fix, or
