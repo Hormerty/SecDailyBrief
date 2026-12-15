@@ -6,6 +6,26 @@ in the private archive `Hormerty/SecDailyBrief-archive`. References below to old
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pins
 `d36e4b4`.
 
+## Third-party audit of 14 December 2026 - triaged on 15 December, local only
+
+The report targeted `3c5d854` (branch `arena/...`, engine `1f85d335`, 1.8.49). It was triaged
+against `main` at `229b52c` with engine `d36e4b4`.
+
+- *Refused, already corrected*: H-1 (erase leaves `rapport.txt`, `derniere_veille.json`,
+  `.moteur.verrou`: listed in `_effacer_fichiers`, tests in `test_app_smoke.py` and
+  `test_engine_compat.py`); M-1 (alert failure guard: `degradation_reason` now applied in
+  `_main_alert_sous_verrou`); B-1, B-2, B-3, B-4, B-5, B-6, B-8, B-9, B-10, B-11 and the dead
+  code list (each absent from the current tree).
+- *Accepted*: B-7 (`AUDIT.md` row 12 now resolved) and a stale count in a `doctor.py`
+  comment (now twelve on Windows, thirteen on Linux). Documentary only: no automated check
+  covers either; `git branch -a` shows only `main`.
+- *Not verifiable by the reporter*: `--verify --reseau`. Replayed here: OK for `d36e4b4`.
+- Checks: full suite 535 passed, 23 skipped before the two edits; `test_docs.py` and
+  `test_doctor.py` rerun after them (46 passed). Code Scanning on both repositories: no open
+  alert, as reported by the owner (not read through the API, which answers 401 without a token).
+- The two edits are local commit `826e952`, **not pushed**: `origin/main` does not carry it
+  and no tag is implied.
+
 ## 1.8.52 published on the new public history
 
 Release v1.8.52 was published on 15 December 2026 from the root commit
