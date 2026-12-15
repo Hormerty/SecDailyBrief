@@ -6,6 +6,36 @@ in the private archive `Hormerty/SecDailyBrief-archive`. References below to old
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pins
 `d36e4b4`.
 
+## 1.8.52 published on the new public history
+
+Release v1.8.52 was published on 15 December 2026 from the root commit
+`cca67d75658037d70b3b0cc06d9e5b57d52b071f` (tree
+`d01be8afe7f434534d107c6281aa04b2d8028b58`). The annotated tag `v1.8.52` records
+`revue: aller`, `relu_sur` equal to that root commit, `relu_par: relecteur-1, relecteur-2`
+and `relu_le: 2026-12-15T19:26:46Z`. Release run `49627311863` finished with the four jobs
+`revue`, `windows`, `linux` and `publier` in `success`:
+`https://github.com/Hormerty/SecDailyBrief/releases/tag/v1.8.52`.
+
+The assets were downloaded and checked against the API digests and `SHA256SUMS`:
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `SecDailyBrief-1.8.52-linux-x86_64.tar.gz` | 17 151 288 | `949a5d3924b0281c125d097e756d26d08869281d69a811a08473b0026617874f` |
+| `SecDailyBrief-1.8.52-linux-x86_64-portable.tar.gz` | 17 151 679 | `8e616b5addb7835d943af7a7a1a9fc2fad3d909abe812983562d71c99fa147a2` |
+| `SecDailyBrief-1.8.52-win64.zip` | 16 898 612 | `ef6ae527922a9be78c80406818ef54ac254ee878f3666e93f815f3d409d127bb` |
+| `SecDailyBrief-1.8.52-win64-portable.zip` | 16 898 714 | `5aa5f0086d3ef42c04e11fb6a4e13ed76213bc42af4aa9c07328abe5c711980c` |
+| `SHA256SUMS` | 426 | `73f943460a56b08a7f056b1f0680bde2e69e249a286ab8ca7b5847c4104ff18a` |
+
+Each archive has one attestation. The new public repository has one branch (`main`), one
+commit, one tag and one release. The old 87 branches, 61 tags and 60 releases remain only in
+the private archive; do not make it public.
+
+The local installation `D:\SecDailyBrief\SecDailyBrief-1.8.52-win64` was extracted from the
+published Windows archive (1 616 files, FileVersion 1.8.52.0); `--doctor --json` on an empty
+data directory reports engine `ok` at pin `d36e4b4` and the expected missing-configuration
+failures. Both scheduled tasks point to that executable. The local clone contains only the
+root commit and the tag `v1.8.52`; no real run was launched from this session.
+
 State of the two repositories after 1.8.50 went out and was deployed on 14 December: the
 24-finding external audit of 12 December is closed where it could be, the VulnCheck catalogue is
 read again, an HTTP webhook can no longer send its secret in clear, and the state files are
