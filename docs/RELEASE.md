@@ -69,6 +69,21 @@ predicted on a job that passed - and a `BLOQUANT` is not a veto.
 **If the review is not back, the release waits.** A late review costs a day; a tag before it
 costs a version number that can never be reused.
 
+## After every change: code scanning
+
+Every change - code, test, dependency or documentation - is followed by a review of the
+repository's code scanning alerts at
+<https://github.com/Hormerty/SecDailyBrief/security/code-scanning>.
+
+Wait for the scan of the commit that carries the change to finish. For every new or reopened
+alert, reproduce the finding; then correct it with a test that would fail without the fix, or
+record a reasoned dismissal. Do not leave an alert open without a decision. Check the default
+branch after the push or merge as well: the pull-request scan does not replace the post-merge
+scan.
+
+This does not replace the review gate: the gate reads the change, code scanning watches what a
+mechanical analyser can see.
+
 ## An external pull request arrives
 
 A report, an audit or a suggested fix from outside is triaged the same way every time, and the
