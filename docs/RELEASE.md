@@ -274,6 +274,35 @@ bigger commit and a slower loop, not a safer one.
 - **The three tool rules** from the section below: code never travels through a shell string, an
   anchor must be unique, verification follows the edit instead of ending the session.
 
+## A new surface is reviewed before the commit
+
+The pass 3 audit of 16 December 2026 found defects in code added with 1.8.54, not only in old
+routines. Before a feature, or any change that adds a network destination, a persisted file, a
+parser or a limit, answer these questions in the PR or commit message:
+
+1. **Network**: which destinations, schemes and redirects? Does every HTTP call go through the
+   single policy helper (`_get_publique`)? Are the validated DNS addresses pinned for the
+   request? Are IPv4-mapped, NAT64, 6to4, Teredo and compatible IPv6 addresses classified by
+   the IPv4 they carry? Do proxies keep working without a local DNS?
+2. **Secrets**: which credentials go out, in which header? On a redirect, are all
+   authentication headers stripped or the redirect refused? An `apiKey`, an `X-Api-Key` or
+   another custom header is as sensitive as `Authorization`.
+3. **Bounds**: is every external response read as a bounded stream, and is every limit
+   justified by a measurement on a real payload with a floor test? No unbounded `.json()` or
+   `.content` on an external response.
+4. **Validation**: are versions, CPE values and input fields validated at every entry point
+   (form, JSON file, CLI, API), not only in the UI? Is the version comparator tested on
+   suffixes and pre-releases?
+5. **Persistence**: is every new file in the erase registry and covered by a test? A multi-step
+   write (secret then config) either restores the old state or does not report success wrongly
+   after an irreversible `os.replace` or a refused directory `fsync`.
+6. **Failure paths**: does an error after replacement, a redirect, an unsupported fsync, a bad
+   font or a concurrent caller leave a coherent state, with a test that is red without the fix?
+
+The lessons of the pass 3 audit, including refused and accepted-otherwise items, live in
+`docs/AUDIT-2026-12-16-passe3.md`; the open security debt is at the top of `docs/HANDOVER.md`.
+A future session starts from these files and `AGENTS.md`, not from model memory.
+
 ## Tool discipline
 
 Six failures produced by the tools themselves, not by the code. Each has one rule that removes it.

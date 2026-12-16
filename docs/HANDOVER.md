@@ -4,7 +4,33 @@ The public repository was recreated from the clean tree for 1.8.52. Its Git hist
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
-`d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`.
+`d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`. After the pass 3 audit merged on 16 December 2026,
+main pins `1980c338` (see below).
+
+## Sécurité : mémoire de l'audit passe 3 et dette restante
+
+Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :
+`AGENTS.md` (racine du workspace), la section « A new surface is reviewed before the commit »
+de `docs/RELEASE.md`, ce handover, puis `docs/AUDIT-2026-12-16-passe3.md`. Le moteur corrigé est
+fusionné en `1980c338` et l'application ré-épinglée sur ce commit ; `1.8.54` reste la version
+publiée.
+
+Dette de sécurité acceptée autrement, à reprendre par petits lots avec test rouge puis vert :
+
+- **M-2** : 18 appels directs `session.get` restent hors de la politique HTTP commune ; ils
+  visent des constantes HTTPS fixes. Les migrer vers un client unique, avec règles d'en-têtes
+  et de redirections par API.
+- **o-2** : la requête CPE utilise encore `keywordSearch` ; `cpeMatchString` n'a pas été mesuré
+  sur l'API réelle. Le repli `approximatif=True` reste conservateur.
+- **o-5** : 11 clés `panneau.versions` / `versions.*` n'existent qu'en français et en anglais ;
+  les sept autres langues retombent sur l'anglais, ce qui est documenté.
+- **Contrôles externes non rejoués** : audit OSV/PyPI, `bandit` (absent du venv), graphe
+  PyInstaller complet, règles GitHub et actifs distants de la release. À refaire lors d'une
+  publication.
+
+Toute nouvelle leçon d'audit se consigne dans `docs/RELEASE.md` (règle), dans ce handover
+(reprise) et, si elle est mécanisable, dans un test. Ne pas compter sur la mémoire de
+conversation.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
