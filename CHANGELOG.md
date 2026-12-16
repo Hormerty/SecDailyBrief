@@ -22,6 +22,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   claims, correct in the same pass, work on HEAD, keep the trace, counters follow the fix,
   scan for private data before any push). The three briefs of 16 December have their
   triage record: `docs/AUDIT-2026-12-16-A.md`, `-B.md`, `-C.md`; no finding was accepted.
+- `docs/RELEASE.md`: "After every change: code scanning" (check the alerts of both
+  repositories after any change, wait for the scan, decide on every new alert).
 
 ### Tests
 
