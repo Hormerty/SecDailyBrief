@@ -289,6 +289,9 @@ def ligne_cve(cve: dict) -> str:
         morceaux.append(cve["severity"])
     if cve.get("kev"):
         morceaux.append("KEV" + (f" avant le {cve['kev_due']}" if cve.get("kev_due") else ""))
+    if cve.get("ssvc"):
+        morceaux.append("SSVC " + ", ".join(
+            f"{k}={v}" for k, v in cve["ssvc"].items()))
     if cve.get("fixed_in"):
         morceaux.append("corrigee dans " + " ou ".join(cve["fixed_in"]))
     else:
