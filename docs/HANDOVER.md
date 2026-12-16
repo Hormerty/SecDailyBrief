@@ -16,7 +16,8 @@ le moteur, `2b490568`.
 Le moteur a été corrigé dans la branche `audit-passe3-2026-12-16` (PR #55) et fusionné dans
 `main` par le merge commit `1980c33838c6a4b468a2986746f11669abae7d1f`. L'application a été
 corrigée dans la branche du même nom (PR #11 ; correctifs `04f876b`, `55dfeae`, `de556a0`,
-ré-épinglage `9e21c99`). `vendor/veille.py` est maintenant les 341 750 octets du commit moteur
+ré-épinglage `9e21c99`) et fusionnée dans `main` par le merge commit
+`1cd4f421ae3f6ee274ad59d6871a7f7a1896886f`. `vendor/veille.py` est maintenant les 341 750 octets du commit moteur
 `1980c338`, SHA-256 `b00aee631c904e5cf58993c826e80d3a6493a8aed992001efbd9b483c842f71b` :
 `fetch_engine.py --sha 1980c338…`, `--verify` et `--verify --reseau` passent, et les octets
 sont identiques a `git show 1980c338:veille.py`. Aucun tag ni release n'a été créé ; la
@@ -72,6 +73,14 @@ ré-épinglage. Les règles suivies sont les neuf règles unifiées de `docs/REL
 - **Accepted otherwise** : appels directs des collecteurs en M-2, requête CPE en o-2,
   traductions en o-5.
 - **Mesure M-1 faite** : voir la ligne M-1. Aucun plafond non mesuré ne reste.
+- **Contrôles avant fusion** : PR moteur #55, `controles`, `analyser` et CodeQL verts ; PR
+  application #11, `pytest (ubuntu-22.04)`, `pytest (windows-latest)`, `analyser` et CodeQL
+  verts (la première analyse d'application avait signalé une sonde de test en
+  `py/incomplete-url-substring-sanitization`, corrigée par `de556a0`).
+- **Contrôles après fusion** : sur `1980c338` et sur `1cd4f421`, les workflows `CodeQL`,
+  `tests`/`Vérifier` sont en succès ; l'analyse CodeQL de chaque commit rapporte 0 résultat,
+  172 règles, aucune erreur, et l'API Code Scanning donne 0 alerte ouverte sur chacun des
+  deux dépôts. Aucun tag ni release n'a été créé.
 
 ### Prémisses et contrôles vérifiés
 
