@@ -311,12 +311,16 @@ shapes. Check the shape itself, not only the six questions above.
 - **A filter tested on its easy case is not a filter.** SSRF was first fixed for `127.0.0.1`
   spellings, then a public hostname resolving to loopback, then DNS rebinding and IPv6
   transitions (15 December M-2; pass 3 C-1). Test alternate encodings, transition addresses,
-  every redirect hop, proxy mode and the second DNS lookup. A guard must also keep legitimate
+  every redirect hop, proxy mode and the second DNS lookup. Alert-channel host validation took
+  three review rounds (`netloc`, then `hostname`, then DNS labels and length), each finding a
+  malformed channel that skipped the mail fallback (1.8.35). A guard must also keep legitimate
   use working: a proxy without local DNS broke after the first SSRF fix (pass 3 M-3).
 - **Never rely on a client library to protect a custom secret.** `requests` strips
   `Authorization` on an origin change, not `apiKey` (pass 3 M-1); webhook POSTs followed
-  redirects (12 December S-08). Control redirects, strip every auth header or refuse the
-  redirect, and never log a presigned URL or a raw exception that carries it (S-02).
+  redirects (12 December S-08). A mask that only recognised long tokens let short secrets
+  reach the journal, and the state token sat in `git push` arguments (1.8.47). Control
+  redirects, strip every auth header or refuse the redirect, never pass a secret on a command
+  line, and never log a presigned URL or a raw exception that carries it (S-02).
 - **A bound is a measured claim, for time and decompressed bytes too.** An 8 MB cap rejected
   the 12.7 MB EPSS CSV (3 December follow-up); a 48 MB ceiling silenced VulnCheck whose
   catalogue was 101 MB; the pass 3 NVD ceiling was measured at 4.26 MB against 64 MiB. A
@@ -340,8 +344,10 @@ shapes. Check the shape itself, not only the six questions above.
 - **The gate itself can be the defect.** A docs test accepted `198` near `sources` (A15-L8);
   the review timestamp measured the tag time (1 December); a workflow test passed because
   another line in the same file contained `--require-hashes` (pass 3 C-2); a stray colon made
-  a workflow YAML invalid during the fix. Make the check able to fail, check every line or
-  file, and validate workflows with a parser or actionlint.
+  a workflow YAML invalid during the fix; `--sha` accepted a pull-request head or a fork
+  commit until ancestry was checked (1.8.47). Make the check able to fail, check every line or
+  file, check what the object is (not only its name), and validate workflows with a parser or
+  actionlint.
 - **A blocking step before the timeout is still a missing timeout.** A write to a child that
   did not read its stdin blocked before `wait(timeout=...)` started (A15-L1); the subprocess
   wrappers had no deadline (15 December M-5); two NVD callers read and wrote the same
@@ -350,8 +356,10 @@ shapes. Check the shape itself, not only the six questions above.
 - **Tests must exercise the real path.** The first-run consent checkbox never wrote its state
   (1 December); `WEBHOOKS_HTTP` was not persisted for the scheduled run (15 December M-1);
   tests that swallowed an exception stayed green when the guard was removed (1 December
-  note). Test the widget, the file and the child, not only leaf helpers; prove the test red by
-  removing the guard, and assert that the forbidden event did not happen.
+  note); the application called `check_links()`, a method the engine never exposed, until a
+  compatibility test read the vendored bytes (1.8.33). Test the widget, the file and the child,
+  not only leaf helpers; prove the test red by removing the guard, and assert that the
+  forbidden event did not happen.
 
 ## Tool discipline
 

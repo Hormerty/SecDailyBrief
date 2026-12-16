@@ -26,6 +26,13 @@ accepté), et `AUDIT-2026-12-16-passe3.md`, ainsi que des rapports racine hors d
 AUDIT-REPRISE-2026-12-03.md, AUDIT-SECURITE-2026-12-12.md et du brief BRIEF-Mode-A-2026-12-15.md
 (brief, sans constat).
 
+L'archive privée `Hormerty/SecDailyBrief-archive` reste accessible et contient l'historique
+antérieur à la recréation du dépôt public : remises 1.8.32 à 1.8.51 et leçons acceptées plus
+anciennes (contrat `check_links` en 1.8.33, trois tours de validation des hôtes en 1.8.35,
+ascendance de l'épingle, masquage des petits secrets et plancher EPSS en 1.8.47). La consulter
+en lecture seule pour les notes qui précèdent 1.8.52 ; ne jamais la rendre publique ni y pousser
+de travail courant.
+
 Dette de sécurité acceptée autrement, à reprendre par petits lots avec test rouge puis vert :
 
 - **M-2** : 18 appels directs `session.get` restent hors de la politique HTTP commune ; ils
