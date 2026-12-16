@@ -352,7 +352,8 @@ def test_eol_true_est_une_fin_de_vie_sans_date():
                                  aujourd_hui="2026-12-16")
 
     assert infos["en_fin_de_vie"] is True and infos["eol_sans_date"] is True
-    assert exposition.niveau_exposition(_resultat(cves=[], eol=infos))["niveau"] == "élevé"
+    verdict = exposition.niveau_exposition(_resultat(cves=[], eol=infos))
+    assert verdict["niveau"] == "élevé" and "None" not in verdict["raison"]
 
 
 def test_donnees_incompletes_ne_concluent_pas_faible():
@@ -403,3 +404,32 @@ def test_la_temporisation_nvd_sans_cle_est_effective(monkeypatch):
     exposition._attendre_nvd("")
 
     assert gestes == [6.5]
+
+
+def test_un_cpe_saisi_a_la_main_est_verifie_et_doit_correspondre_a_la_version():
+    def repond(url, params):
+        if params.get("cpeMatchString"):
+            return _Reponse({"totalResults": 1})
+        return _Reponse({"totalResults": 0, "vulnerabilities": []})
+
+    resultat = exposition.analyser(_Session(repond), {
+        "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+        "version": "9.0.85", "cpe": CPE}, avec_eol=False)
+    assert resultat["cpe"] == CPE
+
+    with pytest.raises(exposition.ErreurExposition) as leve:
+        exposition.analyser(_Session(lambda url, params: _Reponse({})), {
+            "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+            "version": "9.0.85",
+            "cpe": "cpe:2.3:a:apache:tomcat:9.0.86:*:*:*:*:*:*:*"}, avec_eol=False)
+    assert "porte la version" in str(leve.value)
+
+    def absent(url, params):
+        return _Reponse({"totalResults": 0})
+
+    with pytest.raises(exposition.ErreurExposition) as leve:
+        exposition.analyser(_Session(absent), {
+            "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+            "version": "9.0.9999",
+            "cpe": "cpe:2.3:a:apache:tomcat:9.0.9999:*:*:*:*:*:*:*"}, avec_eol=False)
+    assert "absente" in str(leve.value)

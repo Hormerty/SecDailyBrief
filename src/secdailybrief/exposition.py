@@ -458,10 +458,19 @@ def analyser(session, actif: dict, *, avec_eol: bool = True, cle_api: str = "") 
                 + ", ".join(prefixes))
         else:
             cpe = cpe_pour_version(prefixes[0], actif["version"])
-            if not version_existe(session, cpe, cle_api=cle_api):
-                raise ErreurExposition(
-                    f"version {actif['version']} absente du dictionnaire CPE NVD pour "
-                    f"{actif['editeur']} {actif['produit']} : verifier la version")
+    if not approximatif:
+        morceaux_cpe = cpe.split(":")
+        if (len(morceaux_cpe) != 13 or morceaux_cpe[0] != "cpe"
+                or morceaux_cpe[1] != "2.3"):
+            raise ErreurExposition("le CPE fourni n'est pas un CPE 2.3 complet")
+        if morceaux_cpe[5].casefold() != actif["version"].casefold():
+            raise ErreurExposition(
+                f"le CPE porte la version {morceaux_cpe[5]}, pas {actif['version']} ; "
+                "corriger le CPE ou le champ version")
+        if not version_existe(session, cpe, cle_api=cle_api):
+            raise ErreurExposition(
+                f"version {actif['version']} absente du dictionnaire CPE NVD pour "
+                f"{actif['editeur']} {actif['produit']} : verifier la version")
     if approximatif:
         cves, total = cves_par_mots_cles(session, actif["produit"], cle_api=cle_api)
         resultat = {**actif, "cpe": None, "total": total, "cves": cves,
@@ -527,8 +536,9 @@ def niveau_exposition(resultat: dict) -> dict:
         return {"niveau": "critique",
                 "raison": f"{len(kev)} CVE de cette version sont dans le CISA KEV{suite}"}
     if eol.get("en_fin_de_vie"):
+        quand = (f" depuis le {eol.get('eol')}" if eol.get("eol") else " (sans date)")
         return {"niveau": "élevé",
-                "raison": f"cycle {eol.get('cycle')} en fin de vie depuis le {eol.get('eol')}"
+                "raison": f"cycle {eol.get('cycle')} en fin de vie{quand}"
                           f" ; {len(cves)} CVE connue(s)"}
     if critiques:
         return {"niveau": "élevé", "raison": f"{len(critiques)} CVE de score CVSS 9.0 ou plus"}
