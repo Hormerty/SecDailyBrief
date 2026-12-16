@@ -32,7 +32,7 @@ def _sans_attente_nvd(monkeypatch):
     monkeypatch.setattr(exposition, "PAUSE_NVD_SANS_CLE", 0)
     monkeypatch.setattr(exposition, "PAUSE_NVD_AVEC_CLE", 0)
     monkeypatch.setattr(exposition, "PAUSE_NVD_429", 0)
-    monkeypatch.setattr(exposition, "_DERNIER_APPEL_NVD", 0.0)
+    monkeypatch.setattr(exposition, "_ETAT_NVD", {"dernier": 0.0})
 
 
 def _cve_entree():
@@ -399,7 +399,7 @@ def test_la_temporisation_nvd_sans_cle_est_effective(monkeypatch):
     monkeypatch.setattr(exposition, "PAUSE_NVD_SANS_CLE", 6.5)
     monkeypatch.setattr(exposition.time, "sleep", lambda secondes: gestes.append(secondes))
     monkeypatch.setattr(exposition.time, "monotonic", lambda: 100.0)
-    exposition._DERNIER_APPEL_NVD = 100.0
+    exposition._ETAT_NVD["dernier"] = 100.0
 
     exposition._attendre_nvd("")
 

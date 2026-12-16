@@ -13,6 +13,7 @@ import re
 import time
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 from . import stockage
 
@@ -30,7 +31,7 @@ FENETRE_MOTS_CLES_JOURS = 90
 PAUSE_NVD_SANS_CLE = 6.5
 PAUSE_NVD_AVEC_CLE = 0.7
 PAUSE_NVD_429 = 30.0
-_DERNIER_APPEL_NVD = 0.0
+_ETAT_NVD = {"dernier": 0.0}
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
 CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
@@ -107,19 +108,18 @@ def enregistrer_actifs(dossier: Path, actifs: list[dict]) -> None:
 
 def _attendre_nvd(cle_api: str = "") -> None:
     """Espace les appels NVD pour respecter le quota public (5) ou avec cle (50) par 30 s."""
-    global _DERNIER_APPEL_NVD
     delai = PAUSE_NVD_AVEC_CLE if cle_api else PAUSE_NVD_SANS_CLE
     if delai <= 0:
         return
     maintenant = time.monotonic()
-    reste = delai - (maintenant - _DERNIER_APPEL_NVD)
-    if _DERNIER_APPEL_NVD and reste > 0:
+    reste = delai - (maintenant - _ETAT_NVD["dernier"])
+    if _ETAT_NVD["dernier"] and reste > 0:
         time.sleep(reste)
-    _DERNIER_APPEL_NVD = time.monotonic()
+    _ETAT_NVD["dernier"] = time.monotonic()
 
 
 def _get_json(session, url: str, params: dict, nom: str = "NVD", cle_api: str = ""):
-    est_nvd = "nvd.nist.gov" in url
+    est_nvd = (urlparse(url).hostname or "").lower() == "services.nvd.nist.gov"
     entetes = {"apiKey": cle_api} if est_nvd and cle_api else {}
     for essai in range(3):
         if est_nvd:
