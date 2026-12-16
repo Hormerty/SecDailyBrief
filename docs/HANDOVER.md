@@ -6,6 +6,18 @@ in the private archive `Hormerty/SecDailyBrief-archive`. References below to old
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
 `d36e4b4`, and 1.8.53 pins `2b49056`.
 
+## 1.8.53 published on 16 December 2026
+
+Release v1.8.53 was published from merge commit `b8c280a07f7a5c4ae5c7f9f9cc836f3bcde0ac07`
+(tree `5da9b8c52d61b5f7f9aa9a1a4839b36d2d1ae89b`), PR #7. The annotated tag `v1.8.53` records
+`revue: aller`, `arbre: 5da9b8c52`, `relu_le: 2026-12-16T08:57:14Z`,
+`relu_sur: 0d6c1e33d689b34a5a75fa8263f1e1caf5f87bb7` and `relu_par: relecteur-1, relecteur-2`.
+Release run `49758537705` finished with the four jobs `revue`, `windows`, `linux` and
+`publier` in `success`: `https://github.com/Hormerty/SecDailyBrief/releases/tag/v1.8.53`.
+Five assets are published: the four archives and `SHA256SUMS`. Code Scanning on the merge
+commit `b8c280a` reported 0 results and 0 open alert on both repositories. The release is
+not installed locally.
+
 ## Triage briefs of 16 December 2026 (A, B, C)
 
 Three briefs were triaged against `main` `6100a78` and 1.8.52 (engine `2b49056`). No finding
