@@ -7,13 +7,24 @@ tags and releases point to that archive. The engine repository is unchanged; 1.8
 `d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`. After the pass 3 audit merged on 16 December 2026,
 main pins `1980c338` (see below).
 
-## Sécurité : mémoire de l'audit passe 3 et dette restante
+## Sécurité : mémoire des audits de décembre et dette restante
 
 Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :
-`AGENTS.md` (racine du workspace), la section « A new surface is reviewed before the commit »
-de `docs/RELEASE.md`, ce handover, puis `docs/AUDIT-2026-12-16-passe3.md`. Le moteur corrigé est
-fusionné en `1980c338` et l'application ré-épinglée sur ce commit ; `1.8.54` reste la version
-publiée.
+`AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
+et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
+cours. Le moteur corrigé est fusionné en `1980c338` et l'application ré-épinglée sur ce
+commit ; `1.8.54` reste la version publiée.
+
+Les neuf motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
+audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
+au comportement par défaut d'une bibliothèque, borne non mesurée (temps et octets
+décompressés), chemins d'échec et restaurations, liste manuelle des fichiers persistés,
+validateur dupliqué, porte de contrôle incapable d'échouer, attente bloquante avant le délai,
+test hors du chemin réel. Ils viennent de la relecture de `AUDIT-COMPLET-2026-12-01.md`,
+`AUDIT-2026-12-15.md`, `AUDIT-2026-12-16.md` et ses annexes `-A`, `-B`, `-C` (sans point
+accepté), et `AUDIT-2026-12-16-passe3.md`, ainsi que des rapports racine hors dépôt
+AUDIT-REPRISE-2026-12-03.md, AUDIT-SECURITE-2026-12-12.md et du brief BRIEF-Mode-A-2026-12-15.md
+(brief, sans constat).
 
 Dette de sécurité acceptée autrement, à reprendre par petits lots avec test rouge puis vert :
 
