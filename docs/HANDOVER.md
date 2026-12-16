@@ -47,8 +47,9 @@ The verdicts and probes are in `docs/AUDIT-2026-12-16.md`.
 - The report's premise that no length ceiling exists (A15-L1) is false: `__main__.py` sets
   `LONGUEUR_MAX_VALEUR = 32_000`. Its attribution of the missing directory fsync to S-14
   (A15-L2) is also wrong: S-14 was the engine `_write_json_atomic`.
-- Checks: 542 passed, 23 skipped (Windows) after the fixes; `ruff`, `relire_tests.py` and
-  `bump_version.py --check` pass. Code Scanning was not read through the API (401).
+- Checks: 542 passed, 23 skipped (Windows) and 557 passed, 8 skipped (Linux) after the fixes;
+  `ruff`, `relire_tests.py` and `bump_version.py --check` pass. Code Scanning was not read
+  through the API (401).
 
 ## 1.8.52 published on the new public history
 
