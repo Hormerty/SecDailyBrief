@@ -21,6 +21,11 @@ Changes accumulate here between two versions. When one is cut, this section beco
   When NVD returns no CPE for the product, the check falls back to a 90-day keyword search
   (`keywordSearch`), explicitly marked approximate: no exposure verdict is drawn from it.
 
+### Tests
+
+- 600 tests: 577 passed, 23 skipped on Windows; 592 passed, 8 skipped under Linux. `reportlab`
+  5.1.3 is declared in `pyproject.toml`, `requirements.txt` and the CI lock with its hashes.
+
 ## 1.8.53, 16 December 2026
 
 ### Fixed

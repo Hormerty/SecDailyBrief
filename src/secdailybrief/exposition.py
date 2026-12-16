@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -25,6 +26,11 @@ URL_EOL = "https://endoflife.date/api/{slug}.json"
 MAX_ACTIFS = 100
 MAX_CVE_AFFICHEES = 15
 FENETRE_MOTS_CLES_JOURS = 90
+#: NVD public : 5 requetes / 30 s ; avec cle : 50 / 30 s. On espace un peu plus large.
+PAUSE_NVD_SANS_CLE = 6.5
+PAUSE_NVD_AVEC_CLE = 0.7
+PAUSE_NVD_429 = 30.0
+_DERNIER_APPEL_NVD = 0.0
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
 CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
@@ -99,18 +105,40 @@ def enregistrer_actifs(dossier: Path, actifs: list[dict]) -> None:
     stockage.ecrire_atomique(chemin, json.dumps(propres, indent=2, ensure_ascii=False) + "\n")
 
 
-def _get_json(session, url: str, params: dict, nom: str = "NVD"):
-    try:
-        reponse = session.get(url, params=params, timeout=60)
-    except Exception as exc:             # noqa: BLE001 - requests comme les sessions de test
-        raise ErreurExposition(f"{nom} injoignable : {exc}") from exc
-    code = getattr(reponse, "status_code", 200)
-    if code != 200:
-        raise ErreurExposition(f"{nom} a répondu {code}")
-    try:
-        return reponse.json()
-    except ValueError as exc:
-        raise ErreurExposition(f"{nom} : réponse JSON illisible") from exc
+def _attendre_nvd(cle_api: str = "") -> None:
+    """Espace les appels NVD pour respecter le quota public (5) ou avec cle (50) par 30 s."""
+    global _DERNIER_APPEL_NVD
+    delai = PAUSE_NVD_AVEC_CLE if cle_api else PAUSE_NVD_SANS_CLE
+    if delai <= 0:
+        return
+    maintenant = time.monotonic()
+    reste = delai - (maintenant - _DERNIER_APPEL_NVD)
+    if _DERNIER_APPEL_NVD and reste > 0:
+        time.sleep(reste)
+    _DERNIER_APPEL_NVD = time.monotonic()
+
+
+def _get_json(session, url: str, params: dict, nom: str = "NVD", cle_api: str = ""):
+    est_nvd = "nvd.nist.gov" in url
+    entetes = {"apiKey": cle_api} if est_nvd and cle_api else {}
+    for essai in range(3):
+        if est_nvd:
+            _attendre_nvd(cle_api)
+        try:
+            reponse = session.get(url, params=params, timeout=60, headers=entetes)
+        except Exception as exc:         # noqa: BLE001 - requests comme les sessions de test
+            raise ErreurExposition(f"{nom} injoignable : {exc}") from exc
+        code = getattr(reponse, "status_code", 200)
+        if code == 429 and essai < 2:
+            time.sleep(PAUSE_NVD_429)
+            continue
+        if code != 200:
+            raise ErreurExposition(f"{nom} a répondu {code}")
+        try:
+            return reponse.json()
+        except ValueError as exc:
+            raise ErreurExposition(f"{nom} : réponse JSON illisible") from exc
+    raise ErreurExposition(f"{nom} a répondu 429 trois fois")
 
 
 def _normalise_nom(valeur: str) -> str:
@@ -129,10 +157,10 @@ def cpe_pour_version(prefixe: str, version: str) -> str:
     return f"{prefixe}:{version}:*:*:*:*:*:*:*"
 
 
-def trouver_cpes(session, editeur: str, produit: str) -> list[str]:
+def trouver_cpes(session, editeur: str, produit: str, cle_api: str = "") -> list[str]:
     """Les préfixes CPE NVD dont le vendeur et le produit sont exactement ceux demandés."""
     donnees = _get_json(session, URL_CPES, {
-        "keywordSearch": f"{editeur} {produit}", "resultsPerPage": 100})
+        "keywordSearch": f"{editeur} {produit}", "resultsPerPage": 100}, cle_api=cle_api)
     vendu, prod = _normalise_nom(editeur), _normalise_nom(produit)
     prefixes: set[str] = set()
     for element in donnees.get("products") or []:
@@ -148,6 +176,13 @@ def trouver_cpes(session, editeur: str, produit: str) -> list[str]:
             continue
         prefixes.add(prefixe_cpe(cpe) or ":".join(morceaux[:5]))
     return sorted(prefixes)
+
+
+def version_existe(session, cpe: str, cle_api: str = "") -> bool:
+    """Vrai si le dictionnaire CPE du NVD connait ce CPE exact, version comprise."""
+    donnees = _get_json(session, URL_CPES,
+                        {"cpeMatchString": cpe, "resultsPerPage": 1}, cle_api=cle_api)
+    return int(donnees.get("totalResults") or 0) > 0
 
 
 def _version_cle(valeur: str) -> tuple:
@@ -209,39 +244,74 @@ def infos_eol(session, actif: dict, aujourd_hui: str | None = None) -> dict:
     eol = cycle.get("eol")
     eol_date = eol if isinstance(eol, str) else None
     jour = aujourd_hui or date.today().isoformat()
+    en_fin_de_vie = True if eol is True else bool(eol_date and eol_date < jour)
     return {
         "slug": slug,
         "cycle": str(cycle.get("cycle") or ""),
         "derniere_version": cycle.get("latest"),
         "date_derniere_version": cycle.get("latestReleaseDate"),
         "eol": eol_date,
-        "en_fin_de_vie": bool(eol_date and eol_date < jour),
+        "eol_sans_date": eol is True,
+        "en_fin_de_vie": en_fin_de_vie,
         "retard": retard_de_patch(actif.get("version") or "", cycle),
     }
 
 
 def versions_corrigees(entree: dict, cpe: str) -> list[str]:
-    """Les bornes `versionEndExcluding` des configurations qui visent ce produit.
+    """Bornes qui corrigent LA version déclarée (pas les autres branches du même produit).
 
-    La borne est la version qui corrige : NVD dit « affected before X ». On retire celles
-    qui ne concernent pas le CPE du produit déclaré (autre vendeur, autre produit).
+    Une entrée NVD peut décrire plusieurs plages (8.5, 9.0, 10.1 pour Tomcat). On ne garde
+    qu'une plage qui contient le numéro de version du CPE, avec `vulnerable` non faux, en
+    parcourant aussi les nœuds `children`. La borne `versionEndExcluding` est la première
+    version corrigée ; elle doit être plus récente que la version déclarée.
     """
-    prefixe = prefixe_cpe(cpe)
-    if not prefixe:
+    morceaux_cpe = cpe.split(":")
+    if len(morceaux_cpe) != 13 or morceaux_cpe[5] in ("", "*", "-"):
         return []
-    cible = prefixe.lower()
+    cible = ":".join(morceaux_cpe[:5]).lower()
+    version = morceaux_cpe[5]
+
+    def comparer(a: str, b: str) -> int:
+        ka, kb = _version_cle(a), _version_cle(b)
+        return (ka > kb) - (ka < kb)
+
+    def dans_plage(m: dict) -> bool:
+        debut_incl = m.get("versionStartIncluding")
+        debut_excl = m.get("versionStartExcluding")
+        fin_incl = m.get("versionEndIncluding")
+        fin_excl = m.get("versionEndExcluding")
+        if isinstance(debut_incl, str) and comparer(version, debut_incl) < 0:
+            return False
+        if isinstance(debut_excl, str) and comparer(version, debut_excl) <= 0:
+            return False
+        if isinstance(fin_incl, str) and comparer(version, fin_incl) > 0:
+            return False
+        if isinstance(fin_excl, str) and comparer(version, fin_excl) >= 0:
+            return False
+        return True
+
     bornes: set[str] = set()
+
+    def parcourir(noeud: dict) -> None:
+        for morceau in (noeud or {}).get("cpeMatch") or []:
+            if not isinstance(morceau, dict) or morceau.get("vulnerable") is False:
+                continue
+            critere = str(morceau.get("criteria") or "").lower()
+            if not critere.startswith(cible + ":"):
+                continue
+            if not dans_plage(morceau):
+                continue
+            fin = morceau.get("versionEndExcluding")
+            if isinstance(fin, str) and fin.strip() and comparer(fin, version) > 0:
+                bornes.add(fin.strip())
+        for enfant in (noeud or {}).get("children") or []:
+            if isinstance(enfant, dict):
+                parcourir(enfant)
+
     for configuration in entree.get("configurations") or []:
         for noeud in (configuration or {}).get("nodes") or []:
-            for morceau in (noeud or {}).get("cpeMatch") or []:
-                if not isinstance(morceau, dict):
-                    continue
-                critere = str(morceau.get("criteria") or "").lower()
-                if not critere.startswith(cible + ":"):
-                    continue
-                fin = morceau.get("versionEndExcluding")
-                if isinstance(fin, str) and fin.strip():
-                    bornes.add(fin.strip())
+            if isinstance(noeud, dict):
+                parcourir(noeud)
     return sorted(bornes, key=_version_cle)
 
 
@@ -265,6 +335,8 @@ def _cvss(metriques: dict) -> tuple[float | None, str | None]:
 def _ssvc(metriques: dict) -> dict[str, str] | None:
     """La décision SSVC que NVD reprend du CISA (bloc `ssvcV203`), à plat."""
     bloc = metriques.get("ssvcV203")
+    if isinstance(bloc, list):
+        bloc = next((element for element in bloc if isinstance(element, dict)), None)
     if not isinstance(bloc, dict):
         return None
     options = (bloc.get("ssvcData") or {}).get("options") or []
@@ -311,7 +383,7 @@ def normaliser_cve(entree: dict, cpe: str) -> dict:
     }
 
 
-def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
+def cves_de_la_version(session, cpe: str, cle_api: str = "") -> tuple[list[dict], int]:
     """Toutes les CVE qui touchent ce CPE via `cpeName`, paginées."""
     params = {"cpeName": cpe, "resultsPerPage": 2000}
     entrees: list[dict] = []
@@ -319,7 +391,7 @@ def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
     total = 0
     for _ in range(20):
         params["startIndex"] = debut
-        donnees = _get_json(session, URL_CVES, params)
+        donnees = _get_json(session, URL_CVES, params, cle_api=cle_api)
         total = int(donnees.get("totalResults") or 0)
         lot = donnees.get("vulnerabilities") or []
         if not lot:
@@ -335,7 +407,8 @@ def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
 
 
 def cves_par_mots_cles(session, produit: str, jours: int = FENETRE_MOTS_CLES_JOURS,
-                       aujourd_hui: date | None = None) -> tuple[list[dict], int]:
+                       aujourd_hui: date | None = None,
+                       cle_api: str = "") -> tuple[list[dict], int]:
     """Filet quand aucun CPE n'existe : `keywordSearch` sur les `jours` derniers jours.
 
     Le résultat n'est PAS une exposition : la requête peut ramener des CVE d'un autre produit
@@ -355,7 +428,7 @@ def cves_par_mots_cles(session, produit: str, jours: int = FENETRE_MOTS_CLES_JOU
     index = 0
     for _ in range(20):
         params["startIndex"] = index
-        donnees = _get_json(session, URL_CVES, params)
+        donnees = _get_json(session, URL_CVES, params, cle_api=cle_api)
         total = int(donnees.get("totalResults") or 0)
         lot = donnees.get("vulnerabilities") or []
         if not lot:
@@ -370,13 +443,13 @@ def cves_par_mots_cles(session, produit: str, jours: int = FENETRE_MOTS_CLES_JOU
     return entrees, total
 
 
-def analyser(session, actif: dict, *, avec_eol: bool = True) -> dict:
+def analyser(session, actif: dict, *, avec_eol: bool = True, cle_api: str = "") -> dict:
     """Résout le CPE, interroge NVD par CPE ou, si aucun CPE, par mots-clés (approximatif)."""
     actif = _actif_propre(actif)
     cpe = actif.get("cpe")
     approximatif = False
     if not cpe:
-        prefixes = trouver_cpes(session, actif["editeur"], actif["produit"])
+        prefixes = trouver_cpes(session, actif["editeur"], actif["produit"], cle_api=cle_api)
         if not prefixes:
             approximatif = True
         elif len(prefixes) > 1:
@@ -385,14 +458,18 @@ def analyser(session, actif: dict, *, avec_eol: bool = True) -> dict:
                 + ", ".join(prefixes))
         else:
             cpe = cpe_pour_version(prefixes[0], actif["version"])
+            if not version_existe(session, cpe, cle_api=cle_api):
+                raise ErreurExposition(
+                    f"version {actif['version']} absente du dictionnaire CPE NVD pour "
+                    f"{actif['editeur']} {actif['produit']} : verifier la version")
     if approximatif:
-        cves, total = cves_par_mots_cles(session, actif["produit"])
+        cves, total = cves_par_mots_cles(session, actif["produit"], cle_api=cle_api)
         resultat = {**actif, "cpe": None, "total": total, "cves": cves,
                     "approximatif": True,
                     "recherche": {"mots_cles": actif["produit"],
                                   "fenetre_jours": FENETRE_MOTS_CLES_JOURS}}
     else:
-        cves, total = cves_de_la_version(session, cpe)
+        cves, total = cves_de_la_version(session, cpe, cle_api=cle_api)
         resultat = {**actif, "cpe": cpe, "total": total, "cves": cves,
                     "approximatif": False}
     if avec_eol:
@@ -457,6 +534,17 @@ def niveau_exposition(resultat: dict) -> dict:
         return {"niveau": "élevé", "raison": f"{len(critiques)} CVE de score CVSS 9.0 ou plus"}
     if graves:
         return {"niveau": "moyen", "raison": f"{len(graves)} CVE de score CVSS 7.0 ou plus"}
+    manques: list[str] = []
+    if eol.get("erreur"):
+        manques.append("endoflife.date indisponible")
+    elif eol.get("raison") or not eol.get("cycle"):
+        manques.append("fin de vie non déterminée")
+    sans_score = sum(1 for c in cves if c.get("cvss") is None)
+    if sans_score:
+        manques.append(f"{sans_score} CVE sans CVSS")
+    if manques:
+        return {"niveau": "non évalué",
+                "raison": "données incomplètes : " + ", ".join(manques)}
     if cves:
         return {"niveau": "faible",
                 "raison": f"{len(cves)} CVE, aucune de score élevé ou critique"}
@@ -483,8 +571,9 @@ def recommandations(resultat: dict) -> list[str]:
     version = str(resultat.get("version") or "")
     if eol.get("en_fin_de_vie"):
         dernier = eol.get("derniere_version")
+        quand = f" ({eol.get('eol')})" if eol.get("eol") else " (sans date)"
         actions.append(
-            f"Le cycle {eol.get('cycle')} est en fin de vie ({eol.get('eol')}) : migrer vers un "
+            f"Le cycle {eol.get('cycle')} est en fin de vie{quand} : migrer vers un "
             "cycle soutenu" + (f" (derniere version : {dernier})." if dernier else "."))
     elif eol.get("derniere_version") and str(eol["derniere_version"]) != version:
         retard = eol.get("retard")
@@ -496,7 +585,11 @@ def recommandations(resultat: dict) -> list[str]:
         if fixes:
             actions.append("Mettre a jour vers une version corrigee : " + ", ".join(fixes) + ".")
     if not actions:
-        actions.append("Aucune action prioritaire sur la base NVD et endoflife.date.")
+        if (eol.get("erreur") or eol.get("raison") or not eol.get("cycle")):
+            actions.append("Fin de vie non déterminée : vérifier manuellement sur "
+                           "endoflife.date ou auprès de l'éditeur.")
+        else:
+            actions.append("Aucune action prioritaire sur la base NVD et endoflife.date.")
     return actions
 
 
@@ -530,6 +623,8 @@ def resume_executif(resultat: dict) -> str:
     if eol.get("eol"):
         phrases.append(f"Fin de vie du cycle : {eol['eol']}"
                        + (" (dépassée)." if eol.get("en_fin_de_vie") else "."))
+    elif eol.get("en_fin_de_vie"):
+        phrases.append(f"Fin de vie du cycle {eol.get('cycle')} (sans date).")
     actions = recommandations(resultat)
     if actions:
         phrases.append("Priorite : " + actions[0])
@@ -592,6 +687,8 @@ def rendre_texte(resultat: dict) -> str:
         if eol.get("eol"):
             etat = "FIN DE VIE" if eol.get("en_fin_de_vie") else "fin de vie annoncee"
             lignes.append(f"  {etat} : {eol['eol']}")
+        elif eol.get("eol_sans_date"):
+            lignes.append("  FIN DE VIE (sans date)")
         elif eol.get("cycle"):
             lignes.append("  Fin de vie : aucune date annoncee")
         if eol.get("raison"):
@@ -617,12 +714,20 @@ def rendre_texte(resultat: dict) -> str:
     return "\n".join(lignes)
 
 
-def executer_cli(dossier: Path, session=None) -> int:
+def executer_cli(dossier: Path, session=None, cle_api: str | None = None) -> int:
     """Mode `--exposition` : lit actifs.json, interroge NVD et imprime le compte rendu."""
     if session is None:
         import requests
 
         session = requests.Session()
+    if cle_api is None:
+        try:
+            from . import secrets as _secrets
+
+            cle_api = _secrets.charger_jetons(Path(dossier) / "secret.dpapi").get(
+                "nvd_api_key", "")
+        except Exception:                 # noqa: BLE001 - sans cle, le quota public s'applique
+            cle_api = ""
     try:
         actifs = charger_actifs(dossier)
     except ErreurExposition as exc:
@@ -634,7 +739,7 @@ def executer_cli(dossier: Path, session=None) -> int:
     echecs = 0
     for actif in actifs:
         try:
-            resultat = analyser(session, actif)
+            resultat = analyser(session, actif, cle_api=cle_api)
         except ErreurExposition as exc:
             echecs += 1
             print(f"{actif.get('nom') or actif.get('produit')} : ECHEC - {exc}")

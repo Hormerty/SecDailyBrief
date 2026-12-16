@@ -732,7 +732,8 @@ class Application(AssistantMixin, ThemeMixin):
                 blocs = []
                 for actif in etat["actifs"]:
                     try:
-                        blocs.append(exposition.rendre_texte(exposition.analyser(session, actif)))
+                        blocs.append(exposition.rendre_texte(exposition.analyser(
+                            session, actif, cle_api=self.jetons.get("nvd_api_key", ""))))
                     except exposition.ErreurExposition as exc:
                         blocs.append(f"{actif.get('nom') or actif.get('produit')} : {exc}")
                 return "\n\n".join(blocs)

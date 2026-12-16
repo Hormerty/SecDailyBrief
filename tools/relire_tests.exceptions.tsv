@@ -45,3 +45,4 @@ test_runner.py	WEBHOOKS_HTTP	nom de la variable d'environnement de l'exception h
 test_audit_2026_12_15.py	WEBHOOKS_HTTP	nom de la variable d'environnement de l'exception http, pas une valeur
 test_exposition.py	cvssMetricV31	cle de protocole NVD lue par le parseur, contrat
 test_exposition.py	ssvcV203	cle de protocole NVD reprise du CISA, contrat
+test_exposition.py	PAUSE_NVD_429	constante de temporisation du client NVD, contrat
