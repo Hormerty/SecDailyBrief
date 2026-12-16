@@ -130,6 +130,12 @@ down so that no one has to ask for it.
     documents concerned in the same lot, then replays the Windows and Linux suites, `ruff`,
     `tools/relire_tests.py` and `tools/bump_version.py --check`.
 
+11. **Scan for private data before any push.** Before pushing, scan the tracked files and the Git
+    history for e-mail addresses, IP addresses, user or host paths, tokens and private keys.
+    Fixtures and examples use documentation values (RFC 2606 domains, loopback and reserved
+    test addresses), never a real personal address. A test that needs a provider domain says
+    why next to it. Record the scan and its result in the handover or the audit answer.
+
 Two habits this came from:
 
 - **A reported bug can hide a better one.** A third-pass report was right about a validation gap
