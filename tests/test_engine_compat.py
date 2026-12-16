@@ -7,8 +7,10 @@ casse se produit à la compilation, pas chez un utilisateur.
 """
 from __future__ import annotations
 
+import errno
 import inspect
 import json
+import os
 import sys
 
 import pytest
@@ -968,3 +970,113 @@ def test_la_copie_vendorisee_retire_l_authentification_sur_une_redirection():
 
         assert vus[0].get("Authorization") == "Bearer secret"
         assert "Authorization" not in vus[1], destination
+
+
+def test_c1_la_copie_vendorisee_refuse_les_ipv6_de_transition():
+    """C-1 (passe 3) : l'application embarque aussi le filtre SSRF corrige."""
+    for url in (
+        "http://[64:ff9b::a9fe:a9fe]/latest/meta-data/",
+        "http://[64:ff9b::7f00:1]:8080/admin",
+        "http://[::169.254.169.254]/latest/meta-data/",
+        "http://[::127.0.0.1]/secret",
+    ):
+        assert veille._url_publique(url) is False, url
+
+
+def test_m2_la_copie_vendorisee_refuse_une_redirection_vulncheck_http():
+    """M-2 (passe 3) : https_seulement refuse la baisse de schema a chaque saut."""
+    vus: list[str] = []
+
+    class Reponse:
+        status_code = 302
+        headers = {"Location": "http://public.example/kev.zip"}
+
+        def close(self):
+            pass
+
+    class Session:
+        def get(self, url, **options):
+            vus.append(url)
+            return Reponse()
+
+    with pytest.raises(veille.AdresseRefusee):
+        veille._get_publique(Session(), "https://vulncheck.example/api",
+                             https_seulement=True)
+    assert vus == ["https://vulncheck.example/api"]
+
+
+def test_m3_la_copie_vendorisee_accepte_un_nom_derriere_proxy_sans_dns_local(monkeypatch):
+    """M-3 (passe 3) : le nom est laisse au proxy quand le DNS local ne repond pas."""
+    for cle in ("NO_PROXY", "no_proxy", "HTTP_PROXY", "http_proxy",
+                "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(cle, raising=False)
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.interne.local:3128")
+    monkeypatch.setattr(veille, "_resoudre_adresses", lambda hote: set())
+
+    class Reponse:
+        status_code = 200
+        headers: dict[str, str] = {}
+
+        def close(self):
+            pass
+
+    class Session:
+        proxies: dict[str, str] = {}
+        trust_env = True
+
+        def get(self, url, **options):
+            return Reponse()
+
+    assert veille._get_publique(Session(), "https://public.example/feed").status_code == 200
+    with pytest.raises(veille.AdresseRefusee):
+        veille._get_publique(Session(), "http://169.254.169.254/latest/meta-data/")
+
+
+def test_m4_la_copie_vendorisee_tolere_un_fsync_de_dossier_refuse(tmp_path, monkeypatch):
+    """M-4 (passe 3) : un remplacement deja fait ne devient pas un echec."""
+    cible = tmp_path / "seen.json"
+    vrai_open, vrai_fsync, vrai_close = os.open, os.fsync, os.close
+    sentinelle = 987654321
+
+    def faux_open(chemin, drapeaux, *args, **kwargs):
+        if str(chemin) == str(tmp_path):
+            return sentinelle
+        return vrai_open(chemin, drapeaux, *args, **kwargs)
+
+    def faux_fsync(fd):
+        if fd == sentinelle:
+            raise OSError(errno.EINVAL, "fsync de dossier refuse")
+        return vrai_fsync(fd)
+
+    def faux_close(fd):
+        if fd == sentinelle:
+            return None
+        return vrai_close(fd)
+
+    class OsPosix:
+        name = "posix"
+        open = staticmethod(faux_open)
+        fsync = staticmethod(faux_fsync)
+        close = staticmethod(faux_close)
+
+        def __getattr__(self, nom):
+            return getattr(os, nom)
+
+    monkeypatch.setattr(veille, "os", OsPosix())
+
+    assert veille._write_json_atomic(cible, ["https://example.test/1"]) is True
+    assert cible.read_text(encoding="utf-8") == '["https://example.test/1"]'
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="O_NOFOLLOW absent")
+def test_m2_la_copie_vendorisee_ne_suit_pas_un_lien_symbolique_de_verrou(tmp_path):
+    """m-2 (passe 3) : le verrou d'etat vendorise ouvre avec O_NOFOLLOW."""
+    cible = tmp_path / "cible_vide.txt"
+    cible.write_bytes(b"")
+    lien = tmp_path / ".moteur.verrou"
+    lien.symlink_to(cible)
+
+    with veille.verrou_etat(str(lien)):
+        pass
+
+    assert cible.read_bytes() == b""
