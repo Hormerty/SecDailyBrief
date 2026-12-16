@@ -4,6 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- External audit of 16 December 2026, pass 3. Application: the NVD key no longer follows a
+  redirect, the JSON reply is read as a bounded stream, the endoflife slug is validated, the
+  version order handles suffixes and pre-releases, CPE wildcards are refused, the local erase
+  removes `actifs.json`, the PDF font fallback continues after a bad font, secrets are restored
+  after a failed settings write, email addresses are ASCII, the VulnCheck doctor does not
+  follow redirects and the NVD rate limit is locked across threads. PDF failure stays non
+  blocking and keyword exposure stays explicitly approximate.
+- Engine: merged as `1980c338` (PR #55) and re-pinned with the compatibility tests that fail
+  on the old copy: IPv6 transition and DNS-rebinding protection, proxy use without local DNS,
+  HTTPS-only VulnCheck backups, directory-fsync tolerance, `O_NOFOLLOW` lock, hashed-only
+  workflow installs. `vendor/veille.py` now matches `1980c338` (341 750 bytes).
+
+### Tests
+
+- 620 tests: 596 passed, 24 skipped on Windows; 612 passed, 8 skipped under Linux.
+
 ## 1.8.54, 16 December 2026
 
 ### Added

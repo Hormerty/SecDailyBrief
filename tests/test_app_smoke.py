@@ -13,10 +13,13 @@ from __future__ import annotations
 import json
 import os
 import sys
-import tkinter as tk
 from pathlib import Path
 
 import pytest
+
+if not os.environ.get("CI"):
+    pytest.importorskip("tkinter")
+import tkinter as tk   # noqa: E402
 
 from secdailybrief import __version__, app, config, historique, paths, secrets, theme
 
@@ -1606,3 +1609,55 @@ def test_la_fenetre_mes_versions_liste_les_actifs(application):
     assert len(lignes) == 1
     assert table.item(lignes[0], "values")[0] == "Tomcat prod"
     fenetre.destroy()
+
+
+def test_effacer_donnees_retire_l_inventaire_actifs(application, monkeypatch):
+    """m-1 (audit passe 3) : « Effacer toutes les donnees locales » oubliait actifs.json."""
+    from secdailybrief import exposition
+
+    exposition.enregistrer_actifs(application.dossier, [{
+        "nom": "Serveur interne", "editeur": "apache", "produit": "tomcat",
+        "version": "9.0.85"}])
+    chemin = exposition.chemin_actifs(application.dossier)
+    assert chemin.exists()
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_fichiers()
+
+    assert not chemin.exists()
+
+
+def test_un_echec_apres_ecriture_des_secrets_restaure_les_anciens_jetons(application,
+                                                                          monkeypatch):
+    """m-3 (audit passe 3) : l'echec de config.json laissait le nouveau magasin de secrets."""
+    monkeypatch.setattr(application, "_programmer", lambda: None)
+    magasin = {"smtp_password": "OLD_PASSWORD",
+               "nvd_api_key": "00000000-0000-0000-0000-000000000000"}
+    anciens = dict(magasin)
+    application.jetons = dict(anciens)
+    application.jetons_saisis = dict(anciens)
+
+    def enregistrer(chemin, jetons):
+        magasin.clear()
+        magasin.update(jetons)
+
+    def refuse(*a, **k):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(app.secrets, "enregistrer_jetons", enregistrer)
+    monkeypatch.setattr(app.configuration, "enregistrer", refuse)
+    application.page_courriel()
+    application.var_expediteur.set("bot@example.com")
+    application.var_destinataire.set("bot@example.com")
+    application.var_mot_de_passe.set("abcd efgh ijkl mnop")
+    application._courriel_suivant()
+    application.page_planification()
+    application.var_heure.set("06:00")
+    application.var_fenetre.set("27")
+    application.var_fuseau.set("Europe/Brussels")
+    application.brouillon["consentement"] = True
+
+    application._terminer()
+
+    assert magasin == anciens

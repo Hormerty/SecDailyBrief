@@ -44,7 +44,6 @@ def _police() -> str:
                 return _POLICE
             except Exception as exc:       # noqa: BLE001 - police illisible : on essaie la suivante
                 log.info("Police PDF ignorée (%s) : %s", chemin, exc)
-            break
     _POLICE = "Helvetica"
     return _POLICE
 

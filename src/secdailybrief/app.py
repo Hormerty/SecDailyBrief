@@ -869,6 +869,8 @@ class Application(AssistantMixin, ThemeMixin):
                                  f"{type(exc).__name__} : {exc}")
 
     def _effacer_fichiers(self) -> None:
+        from . import exposition
+
         # Une remise a zero qui laisse l historique, les articles deja vus et les statistiques
         # n est pas une remise a zero : le programme repartirait en croyant tout connaitre.
         journal = paths.chemin_journal()
@@ -881,7 +883,8 @@ class Application(AssistantMixin, ThemeMixin):
         logging_setup.fermer()
         restants: list[str] = []
         for chemin in (paths.chemin_config(), paths.chemin_secret(),
-                       configuration.chemin_perimetre(self.dossier), journal,
+                       configuration.chemin_perimetre(self.dossier),
+                       exposition.chemin_actifs(self.dossier), journal,
                        paths.chemin_etat("historique.json"),
                        # Le verrou et le provisoire de l'historique : deux fichiers voisins que
                        # la remise à zéro laissait derrière elle.

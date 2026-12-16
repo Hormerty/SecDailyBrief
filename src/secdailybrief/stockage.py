@@ -60,11 +60,10 @@ def ecrire_atomique(destination: Path, donnees: str | bytes) -> None:
             # A15-L2 : le `fsync` du provisoire ne rend pas durable le renommage lui-meme.
             # Sans cette synchronisation du dossier, une coupure juste apres `os.replace`
             # peut laisser l'ancien nom. Le moteur fait deja ce geste (`_write_json_atomic`).
-            try:
+            # Un systeme de fichiers qui refuse le fsync d'un dossier (CIFS, FUSE, 9p) ne
+            # doit pas transformer un remplacement deja effectue en echec : le nom est a jour.
+            with contextlib.suppress(OSError):
                 dossier = os.open(destination.parent, os.O_RDONLY)
-            except OSError:
-                dossier = None
-            if dossier is not None:
                 try:
                     os.fsync(dossier)
                 finally:

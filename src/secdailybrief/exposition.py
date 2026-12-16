@@ -7,9 +7,11 @@ SSVC que NVD reprend du CISA, puis déduit la version corrigée des bornes CPE.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
+import threading
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -32,6 +34,10 @@ PAUSE_NVD_SANS_CLE = 6.5
 PAUSE_NVD_AVEC_CLE = 0.7
 PAUSE_NVD_429 = 30.0
 _ETAT_NVD = {"dernier": 0.0}
+_VERROU_NVD = threading.Lock()
+#: Plafond de lecture d'une reponse JSON NVD ou endoflife (64 MiB).
+TAILLE_MAX_JSON = 64 * 1024 * 1024
+_SLUG_EOL = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
 CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
@@ -55,8 +61,13 @@ def valider_actif(actif) -> list[str]:
         return ["actif : objet attendu"]
     problemes = []
     for champ in CHAMPS_ACTIF:
-        if _texte_vide(actif.get(champ)):
+        valeur = actif.get(champ)
+        if _texte_vide(valeur):
             problemes.append(f"{champ} : texte non vide attendu")
+        elif champ != "nom" and (
+                str(valeur).strip() in ("*", "-")
+                or any(c in str(valeur) for c in ":*?\r\n\x00")):
+            problemes.append(f"{champ} : joker ou separateur interdit")
     cpe = actif.get("cpe")
     if cpe not in (None, ""):
         if not isinstance(cpe, str) or not cpe.startswith("cpe:2.3:") or cpe.count(":") != 12:
@@ -111,33 +122,57 @@ def _attendre_nvd(cle_api: str = "") -> None:
     delai = PAUSE_NVD_AVEC_CLE if cle_api else PAUSE_NVD_SANS_CLE
     if delai <= 0:
         return
-    maintenant = time.monotonic()
-    reste = delai - (maintenant - _ETAT_NVD["dernier"])
-    if _ETAT_NVD["dernier"] and reste > 0:
-        time.sleep(reste)
-    _ETAT_NVD["dernier"] = time.monotonic()
+    with _VERROU_NVD:
+        maintenant = time.monotonic()
+        reste = delai - (maintenant - _ETAT_NVD["dernier"])
+        if _ETAT_NVD["dernier"] and reste > 0:
+            time.sleep(reste)
+        _ETAT_NVD["dernier"] = time.monotonic()
 
 
 def _get_json(session, url: str, params: dict, nom: str = "NVD", cle_api: str = ""):
+    import requests as _requests
+
     est_nvd = (urlparse(url).hostname or "").lower() == "services.nvd.nist.gov"
     entetes = {"apiKey": cle_api} if est_nvd and cle_api else {}
+    session_requests = isinstance(session, _requests.Session)
+    # Avec une cle, aucune redirection n'est suivie : requests ne retire jamais un
+    # en-tete personnalise comme apiKey. Le flux borne evite de lire une reponse
+    # arbitrairement grande en memoire dans le processus graphique.
+    options = ({"allow_redirects": not bool(entetes), "stream": True}
+               if session_requests else {})
     for essai in range(3):
         if est_nvd:
             _attendre_nvd(cle_api)
         try:
-            reponse = session.get(url, params=params, timeout=60, headers=entetes)
+            reponse = session.get(url, params=params, timeout=60, headers=entetes, **options)
         except Exception as exc:         # noqa: BLE001 - requests comme les sessions de test
             raise ErreurExposition(f"{nom} injoignable : {exc}") from exc
-        code = getattr(reponse, "status_code", 200)
-        if code == 429 and essai < 2:
-            time.sleep(PAUSE_NVD_429)
-            continue
-        if code != 200:
-            raise ErreurExposition(f"{nom} a répondu {code}")
         try:
-            return reponse.json()
-        except ValueError as exc:
-            raise ErreurExposition(f"{nom} : réponse JSON illisible") from exc
+            code = getattr(reponse, "status_code", 200)
+            if code == 429 and essai < 2:
+                time.sleep(PAUSE_NVD_429)
+                continue
+            if code != 200:
+                raise ErreurExposition(f"{nom} a répondu {code}")
+            try:
+                if session_requests:
+                    tampon = bytearray()
+                    for bloc in reponse.iter_content(65536):
+                        if not bloc:
+                            continue
+                        tampon.extend(bloc)
+                        if len(tampon) > TAILLE_MAX_JSON:
+                            raise ErreurExposition(f"{nom} : reponse trop volumineuse")
+                    return json.loads(tampon.decode("utf-8"))
+                return reponse.json()
+            except ValueError as exc:
+                raise ErreurExposition(f"{nom} : réponse JSON illisible") from exc
+        finally:
+            fermer = getattr(reponse, "close", None)
+            if callable(fermer):
+                with contextlib.suppress(OSError):
+                    fermer()
     raise ErreurExposition(f"{nom} a répondu 429 trois fois")
 
 
@@ -186,19 +221,43 @@ def version_existe(session, cpe: str, cle_api: str = "") -> bool:
 
 
 def _version_cle(valeur: str) -> tuple:
-    morceaux = re.split(r"[.\-_+ ]+", str(valeur).strip().lower())
-    return tuple((0, int(m)) if m.isdigit() else (1, m) for m in morceaux if m)
+    """Cle d'ordre des versions : nombres, suffixes (9.8p1) et pre-versions (rc1)."""
+    brut = str(valeur).strip().lower()
+    if len(brut) > 1 and brut[0] == "v" and brut[1].isdigit():
+        brut = brut[1:]
+    morceaux = re.findall(r"\d+|[a-z]+", brut)
+
+    def jetons(liste: list[str]) -> tuple:
+        return tuple((0, int(m)) if m.isdigit() else (1, m) for m in liste)
+
+    # alpha, beta, rc, pre, dev et jalon M1 passent avant la version finale.
+    # Une lettre de correctif comme le p de 9.8p1 n'est pas une pre-version.
+    rangs = {"dev": 0, "alpha": 1, "beta": 2, "pre": 3, "preview": 3, "rc": 4,
+             "a": 1, "b": 2, "m": 5, "milestone": 5}
+    for position, morceau in enumerate(morceaux):
+        if morceau not in rangs:
+            continue
+        if morceau in ("a", "b", "m") and (
+                position + 1 >= len(morceaux) or not morceaux[position + 1].isdigit()):
+            continue
+        return (jetons(morceaux[:position]), 0, rangs[morceau],
+                jetons(morceaux[position + 1:]))
+    return (jetons(morceaux), 1, 0, ())
 
 
 def chercher_slug_eol(session, produit: str) -> str | None:
     """Le slug endoflife.date du produit, s'il est sans ambiguïté."""
     cible = produit.strip().lower().replace("_", "-").replace(" ", "-")
+    if not _SLUG_EOL.fullmatch(cible):
+        return None
     donnees = _get_json(session, URL_EOL_ALL, {}, nom="endoflife.date")
     if not isinstance(donnees, list):
         raise ErreurExposition("endoflife.date : liste attendue")
-    slugs = [str(s) for s in donnees]
+    slugs = [s for s in (str(x) for x in donnees) if _SLUG_EOL.fullmatch(s)]
     if cible in slugs:
         return cible
+    if len(cible) < 2:
+        return None
     candidats = [s for s in slugs if cible in s or s in cible]
     return candidats[0] if len(candidats) == 1 else None
 
@@ -446,6 +505,9 @@ def cves_par_mots_cles(session, produit: str, jours: int = FENETRE_MOTS_CLES_JOU
 def analyser(session, actif: dict, *, avec_eol: bool = True, cle_api: str = "") -> dict:
     """Résout le CPE, interroge NVD par CPE ou, si aucun CPE, par mots-clés (approximatif)."""
     actif = _actif_propre(actif)
+    problemes = valider_actif(actif)
+    if problemes:
+        raise ErreurExposition("actif invalide : " + " ; ".join(problemes))
     cpe = actif.get("cpe")
     approximatif = False
     if not cpe:
