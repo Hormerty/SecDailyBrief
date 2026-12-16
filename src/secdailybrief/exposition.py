@@ -23,6 +23,7 @@ URL_CVES = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 URL_EOL_ALL = "https://endoflife.date/api/all.json"
 URL_EOL = "https://endoflife.date/api/{slug}.json"
 MAX_ACTIFS = 100
+MAX_CVE_AFFICHEES = 15
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
 CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
@@ -376,14 +377,126 @@ def ligne_cve(cve: dict) -> str:
     return " | ".join(morceaux) + (f" | {resume}" if resume else "")
 
 
+def classer_cves(cves: list[dict]) -> list[dict]:
+    """KEV d'abord, puis CVSS décroissant, puis l'identifiant pour un ordre stable."""
+    return sorted(cves, key=lambda c: (not c.get("kev"), -(c.get("cvss") or 0),
+                                       str(c.get("id") or "")))
+
+
+def niveau_exposition(resultat: dict) -> dict:
+    """Niveau et raison, dérivés de faits explicites (pas d'avis libre).
+
+    Règle lisible : KEV sur la version -> critique ; cycle en fin de vie, ou CVE de score
+    9.0 ou plus -> élevé ; CVE de score 7.0 ou plus -> moyen ; sinon faible.
+    """
+    cves = resultat.get("cves") or []
+    eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
+    kev = [c for c in cves if c.get("kev")]
+    critiques = [c for c in cves if (c.get("cvss") or 0) >= 9.0]
+    graves = [c for c in cves if (c.get("cvss") or 0) >= 7.0]
+    if kev:
+        echeances = sorted(str(c["kev_due"]) for c in kev if c.get("kev_due"))
+        suite = f", échéance CISA la plus proche {echeances[0]}" if echeances else ""
+        return {"niveau": "critique",
+                "raison": f"{len(kev)} CVE de cette version sont dans le CISA KEV{suite}"}
+    if eol.get("en_fin_de_vie"):
+        return {"niveau": "élevé",
+                "raison": f"cycle {eol.get('cycle')} en fin de vie depuis le {eol.get('eol')}"
+                          f" ; {len(cves)} CVE connue(s)"}
+    if critiques:
+        return {"niveau": "élevé", "raison": f"{len(critiques)} CVE de score CVSS 9.0 ou plus"}
+    if graves:
+        return {"niveau": "moyen", "raison": f"{len(graves)} CVE de score CVSS 7.0 ou plus"}
+    if cves:
+        return {"niveau": "faible",
+                "raison": f"{len(cves)} CVE, aucune de score élevé ou critique"}
+    return {"niveau": "faible", "raison": "aucune CVE NVD ne vise cette version"}
+
+
+def recommandations(resultat: dict) -> list[str]:
+    """Actions tirées des faits : KEV, fin de vie, dernière version, corrections connues."""
+    actions: list[str] = []
+    cves = resultat.get("cves") or []
+    eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
+    kev = [c for c in cves if c.get("kev")]
+    if kev:
+        echeances = sorted(str(c["kev_due"]) for c in kev if c.get("kev_due"))
+        quand = f" avant le {echeances[0]}" if echeances else ""
+        actions.append(f"Traiter les {len(kev)} CVE CISA KEV{quand}.")
+    version = str(resultat.get("version") or "")
+    if eol.get("en_fin_de_vie"):
+        dernier = eol.get("derniere_version")
+        actions.append(
+            f"Le cycle {eol.get('cycle')} est en fin de vie ({eol.get('eol')}) : migrer vers un "
+            "cycle soutenu" + (f" (derniere version : {dernier})." if dernier else "."))
+    elif eol.get("derniere_version") and str(eol["derniere_version"]) != version:
+        retard = eol.get("retard")
+        suite = f" ({retard} versions de retard)" if retard is not None else ""
+        actions.append(f"Mettre a jour vers {eol['derniere_version']}, derniere version du "
+                       f"cycle {eol.get('cycle')}{suite}.")
+    if not actions:
+        fixes = sorted({f for c in cves for f in (c.get("fixed_in") or [])}, key=_version_cle)
+        if fixes:
+            actions.append("Mettre a jour vers une version corrigee : " + ", ".join(fixes) + ".")
+    if not actions:
+        actions.append("Aucune action prioritaire sur la base NVD et endoflife.date.")
+    return actions
+
+
+def resume_executif(resultat: dict) -> str:
+    """Quatre à cinq phrases, sans jargon inutile, qui commencent par le constat décisif."""
+    verdict = niveau_exposition(resultat)
+    nom = resultat.get("nom") or resultat.get("produit") or "actif"
+    cves = resultat.get("cves") or []
+    kev = sum(1 for c in cves if c.get("kev"))
+    phrases = [f"{nom} ({resultat.get('produit')} {resultat.get('version')}) : "
+               f"niveau d'exposition {verdict['niveau']}, {verdict['raison']}."]
+    if cves:
+        phrases.append(f"NVD compte {resultat.get('total', len(cves))} CVE pour cette version, "
+                       f"dont {kev} dans le CISA KEV.")
+    eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
+    if eol.get("derniere_version"):
+        phrases.append(f"La derniere version du cycle {eol.get('cycle')} est "
+                       f"{eol['derniere_version']}"
+                       + (f", soit {eol['retard']} versions de retard." if eol.get("retard")
+                          else "."))
+    if eol.get("eol"):
+        phrases.append(f"Fin de vie du cycle : {eol['eol']}"
+                       + (" (dépassée)." if eol.get("en_fin_de_vie") else "."))
+    actions = recommandations(resultat)
+    if actions:
+        phrases.append("Priorite : " + actions[0])
+    return " ".join(phrases)
+
+
+def sources_et_methode(resultat: dict) -> list[str]:
+    """Les requêtes qui établissent le résultat, pour qu'un lecteur puisse le rejouer."""
+    cpe = resultat.get("cpe") or ""
+    lignes = [f"NVD : {URL_CVES}?cpeName={cpe} "
+              f"({resultat.get('total', 0)} resultats, pagine jusqu'au total)"]
+    eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
+    if eol.get("slug"):
+        lignes.append(f"endoflife.date : {URL_EOL.format(slug=eol['slug'])} "
+                      f"(cycle {eol.get('cycle') or '?'})")
+    lignes.append("KEV et SSVC : champs cisaExploitAdd, cisaActionDue et ssvcV203 de NVD")
+    if eol.get("erreur"):
+        lignes.append("endoflife.date indisponible : " + str(eol["erreur"]))
+    if eol.get("raison"):
+        lignes.append("endoflife.date : " + str(eol["raison"]))
+    return lignes
+
+
 def rendre_texte(resultat: dict) -> str:
     """Le compte rendu lisible d'un actif analysé."""
+    verdict = niveau_exposition(resultat)
     lignes = [
         f"{resultat.get('nom') or resultat.get('produit')} : "
         f"{resultat.get('editeur')} {resultat.get('produit')} {resultat.get('version')}",
         f"  CPE : {resultat.get('cpe')}",
         f"  {resultat.get('total', 0)} CVE, dont "
         f"{sum(1 for c in resultat.get('cves', []) if c.get('kev'))} dans CISA KEV",
+        f"  Exposition : {verdict['niveau'].upper()} - {verdict['raison']}",
+        "  Resume : " + resume_executif(resultat),
     ]
     eol = resultat.get("eol")
     if isinstance(eol, dict) and not eol.get("erreur"):
@@ -402,11 +515,22 @@ def rendre_texte(resultat: dict) -> str:
             lignes.append(f"  Fin de vie : {eol['raison']}")
     elif isinstance(eol, dict) and eol.get("erreur"):
         lignes.append(f"  Fin de vie : indisponible ({eol['erreur']})")
-    for cve in sorted(resultat.get("cves", []),
-                      key=lambda c: (not c.get("kev"), -(c.get("cvss") or 0))):
+    lignes.append("  Actions recommandees :")
+    for numero, action in enumerate(recommandations(resultat), 1):
+        lignes.append(f"    {numero}. {action}")
+    tous = classer_cves(resultat.get("cves", []))
+    affiches = tous[:MAX_CVE_AFFICHEES]
+    lignes.append(f"  CVE (top {len(affiches)} sur {len(tous)}, KEV puis CVSS) :")
+    for cve in affiches:
         lignes.append("  " + ligne_cve(cve))
         for avis in cve.get("vendor_advisories", [])[:3]:
             lignes.append("      avis editeur : " + str(avis.get("url")))
+    if len(tous) > len(affiches):
+        lignes.append(f"    ... et {len(tous) - len(affiches)} autres CVE non affichees "
+                      f"(total {len(tous)}).")
+    lignes.append("  Methode et sources :")
+    for ligne in sources_et_methode(resultat):
+        lignes.append("    " + ligne)
     return "\n".join(lignes)
 
 

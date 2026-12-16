@@ -13,6 +13,9 @@ Changes accumulate here between two versions. When one is cut, this section beco
   CVE query on the exact-version CPE, KEV, SSVC, fixed version and vendor-advisory links.
   endoflife.date supplies the latest version of the cycle, the end-of-life date and the patch
   lag. Available from `--exposition` and from the "My versions" panel (add, delete, check).
+  The report gives a motivated exposure level, a short executive summary, actions taken from
+  the facts (KEV deadlines, end of life, latest version), the top 15 CVEs with the total, and
+  the NVD and endoflife.date requests behind the result.
 
 ## 1.8.53, 16 December 2026
 

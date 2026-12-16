@@ -208,3 +208,68 @@ def test_analyser_ajoute_les_infos_eol():
 
     assert resultat["eol"]["derniere_version"] == "9.0.125"
     assert "Derniere version du cycle 9.0" in exposition.rendre_texte(resultat)
+
+
+def _resultat(cves=None, eol=None, total=None):
+    return {"nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+            "version": "9.0.85", "cpe": CPE, "total": total if total is not None
+            else len(cves or []), "cves": cves or [], "eol": eol or {}}
+
+
+def test_le_niveau_est_critique_des_qu_une_cve_kev_touche_la_version():
+    verdict = exposition.niveau_exposition(_resultat(cves=[
+        {"id": "CVE-2024-1", "kev": True, "cvss": 6.3, "kev_due": "2024-03-22"}]))
+
+    assert verdict["niveau"] == "critique"
+    assert "CISA KEV" in verdict["raison"] and "2024-03-22" in verdict["raison"]
+
+
+def test_le_niveau_suit_les_regles_eol_et_cvss():
+    eleve = exposition.niveau_exposition(_resultat(
+        cves=[{"id": "CVE-1", "kev": False, "cvss": 9.8}], eol={}))
+    moyen = exposition.niveau_exposition(_resultat(
+        cves=[{"id": "CVE-1", "kev": False, "cvss": 8.0}], eol={}))
+    faible = exposition.niveau_exposition(_resultat(cves=[]))
+    eol = exposition.niveau_exposition(_resultat(
+        cves=[], eol={"en_fin_de_vie": True, "cycle": "8.5", "eol": "2024-03-31"}))
+
+    assert eleve["niveau"] == "élevé"
+    assert moyen["niveau"] == "moyen"
+    assert faible["niveau"] == "faible"
+    assert eol["niveau"] == "élevé"
+
+
+def test_les_recommandations_viennent_des_faits_kev_eol_et_version():
+    resultat = _resultat(cves=[{
+        "id": "CVE-1", "kev": True, "kev_due": "2024-03-22", "cvss": 9.8}],
+        eol={"derniere_version": "9.0.125", "cycle": "9.0", "retard": 40})
+
+    actions = exposition.recommandations(resultat)
+
+    assert "CISA KEV" in actions[0] and "2024-03-22" in actions[0]
+    assert any("9.0.125" in a and "40" in a for a in actions)
+    assert "niveau d'exposition" in exposition.resume_executif(resultat)
+
+
+def test_les_cves_sont_triees_et_limitees_a_quinze_avec_le_total():
+    cves = [{"id": f"CVE-2026-{i:04d}", "kev": False, "cvss": float(i)}
+            for i in range(1, 21)]
+    cves[7]["kev"] = True
+    cves[7]["kev_due"] = "2026-12-31"
+
+    texte = exposition.rendre_texte(_resultat(cves=cves, total=20))
+    lignes = [l.strip() for l in texte.splitlines() if l.strip().startswith("CVE-")]
+
+    assert len(lignes) == 15
+    assert lignes[0].startswith("CVE-2026-0008")  # KEV d'abord
+    assert "et 5 autres CVE non affichees (total 20)" in texte
+    assert "Actions recommandees" in texte and "Resume :" in texte
+
+
+def test_la_methode_nomme_les_requetes_nvd_et_endoflife():
+    lignes = exposition.sources_et_methode(_resultat(
+        eol={"slug": "tomcat", "cycle": "9.0"}))
+
+    assert any("cpeName=" in l and CPE in l for l in lignes)
+    assert any("endoflife.date/api/tomcat.json" in l for l in lignes)
+    assert any("ssvcV203" in l for l in lignes)
