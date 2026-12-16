@@ -1,10 +1,25 @@
-# Handover, 16 December 2026 (1.8.53 on the public history started 15 December 2026)
+# Handover, 16 December 2026 (1.8.54 on the public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
-`d36e4b4`, and 1.8.53 pins `2b49056`.
+`d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`.
+
+## 1.8.54 published on 16 December 2026
+
+Release v1.8.54 was published from merge commit
+`e21f53bbcc02157bdf856b378b0a0b4912decd50` (tree
+`df45b543adb6aba553d26a8816dda0f65ca08463`), PR #9. The annotated tag `v1.8.54` records
+`revue: aller`, `arbre: df45b543adb6aba553d26a8816dda0f65ca08463`,
+`relu_le: 2026-12-16T16:06:31Z`, `relu_sur: 878f4fa4a306ce4ffcad7e942d605ddf154d1761` and
+`relu_par: revue-1, revue-2`. Release run `49841564267` finished with the four jobs `revue`,
+`windows`, `linux` and `publier` in `success`:
+`https://github.com/Hormerty/SecDailyBrief/releases/tag/v1.8.54`.
+Five assets are published: the four archives and `SHA256SUMS`. Code Scanning on the merge
+commit `e21f53b` reported 0 results and 0 open alert. The release is not installed locally.
+It adds the per-version exposure check (NVD CPE, KEV, SSVC, fixed version, endoflife.date,
+vendor advisories, keyword fallback), the text/PDF report setting and its PDF attachment.
 
 ## 1.8.53 published on 16 December 2026
 
