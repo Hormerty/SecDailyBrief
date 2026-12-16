@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.54, 16 December 2026
+
 ### Added
 
 - Optional PDF attachment for the daily e-mail: `format_rapport` = `texte` (default) or `pdf`.

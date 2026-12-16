@@ -1583,3 +1583,26 @@ def test_la_cle_vulncheck_a_une_aide(application):
     # L'ancre du « ? » doit exister dans le README, sinon le clic tombe sur la page nue.
     assert "## API keys (all optional)" in \
         (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+
+
+def test_la_fenetre_mes_versions_liste_les_actifs(application):
+    """La page « Mes versions » se construit et relit actifs.json sans erreur."""
+    from secdailybrief import exposition
+
+    exposition.enregistrer_actifs(application.dossier, [{
+        "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+        "version": "9.0.85"}])
+    application._ouvrir_versions()
+    fenetres = [w for w in application.racine.winfo_children() if isinstance(w, tk.Toplevel)]
+    fenetre = next(w for w in fenetres if w.title() == application._texte("panneau.versions"))
+
+    def descendants(widget):
+        for enfant in widget.winfo_children():
+            yield enfant
+            yield from descendants(enfant)
+
+    table = next(w for w in descendants(fenetre) if w.winfo_class() == "Treeview")
+    lignes = table.get_children()
+    assert len(lignes) == 1
+    assert table.item(lignes[0], "values")[0] == "Tomcat prod"
+    fenetre.destroy()
