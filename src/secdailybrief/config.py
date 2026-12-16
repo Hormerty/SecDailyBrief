@@ -44,6 +44,7 @@ HOTE_DNS = re.compile(
 ADRESSE_VALIDE = re.compile(r"[^@\s,;:]+@[^@\s,;:]+\.[^@\s,;:]{2,}")
 HEURE_VALIDE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SECURITES_SMTP = ("ssl", "starttls")
+FORMATS_RAPPORT = ("texte", "pdf")
 SECTIONS_PERIMETRE = ("countries", "stack", "targets")
 
 
@@ -99,6 +100,12 @@ def _heure_valide(valeur) -> bool:
 
 def _securite_valide(valeur) -> bool:
     return str(valeur or "").lower() in SECURITES_SMTP
+
+
+def _format_valide(valeur) -> bool:
+    # `None` est l'absence du champ dans un brouillon ou un ancien fichier : le defaut s'applique.
+    return valeur is None or (isinstance(valeur, str)
+                              and valeur.strip().lower() in FORMATS_RAPPORT)
 
 
 def _booleen(valeur) -> bool:
@@ -157,6 +164,8 @@ CHAMPS: tuple[Champ, ...] = (
     Champ("timezone", FUSEAU_PAR_DEFAUT, _fuseau_valide, "planif.fuseau"),
     Champ("smtp_host", "smtp.gmail.com",
           lambda v: v in (None, "") or _hote_valide(str(v).strip()), "courriel.serveur"),
+    # Le format du rapport quotidien : le courriel texte actuel, ou le meme rapport en PDF joint.
+    Champ("format_rapport", "texte", _format_valide, "courriel.format"),
     # Alerte immédiate toutes les trois heures, en plus du rapport quotidien.
     Champ("alertes_immediates", True),
     # Canaux de l'alerte : le courriel par défaut, les discussions sur demande.

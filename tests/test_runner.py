@@ -80,6 +80,13 @@ def test_environnement_ne_porte_pas_les_secrets_et_ecarte_le_shell(tmp_path, mon
     assert env["PYTHONUTF8"] == "1"
 
 
+def test_format_pdf_est_transmis_au_moteur(tmp_path):
+    """Le choix texte/pdf de la configuration arrive au sous-processus par REPORT_FORMAT."""
+    env = runner.environnement(dict(CONFIG, format_rapport="pdf"), "x", tmp_path)
+
+    assert env["REPORT_FORMAT"] == "pdf"
+
+
 def test_l_environnement_ne_garde_pas_une_variable_du_moteur(tmp_path, monkeypatch):
     """Une variable heritee ne doit pas changer le run ni l'ancre TLS."""
     monkeypatch.setenv("FORCE_VEILLE", "1")

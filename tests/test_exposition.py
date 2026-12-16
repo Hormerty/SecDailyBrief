@@ -1,0 +1,138 @@
+"""Tests du diagnostic d'exposition par version."""
+from __future__ import annotations
+
+import pytest
+
+from secdailybrief import exposition
+
+CPE = "cpe:2.3:a:apache:tomcat:9.0.85:*:*:*:*:*:*:*"
+PREFIXE = "cpe:2.3:a:apache:tomcat"
+
+
+class _Reponse:
+    def __init__(self, donnees, code=200):
+        self._donnees, self.status_code = donnees, code
+
+    def json(self):
+        return self._donnees
+
+
+class _Session:
+    def __init__(self, repond):
+        self.repond, self.appels = repond, []
+
+    def get(self, url, params=None, timeout=None):
+        self.appels.append((url, dict(params or {})))
+        return self.repond(url, params or {})
+
+
+def _cve_entree():
+    return {
+        "id": "CVE-2024-23672",
+        "published": "2024-02-29T00:00:00.000",
+        "descriptions": [{"lang": "en", "value": "Une description."}],
+        "metrics": {
+            "cvssMetricV31": [{"type": "Primary", "cvssData": {
+                "baseScore": 6.3, "baseSeverity": "MEDIUM"}}],
+            "ssvcV203": {"ssvcData": {"options": [
+                {"exploitation": "none"}, {"automatable": "no"},
+                {"technicalImpact": "partial"}]}},
+        },
+        "cisaExploitAdd": "2024-03-01",
+        "cisaActionDue": "2024-03-22",
+        "references": [
+            {"url": "https://lists.apache.org/thread/x", "source": "security@apache.org",
+             "tags": ["Vendor Advisory"]},
+            {"url": "https://example.test/autre", "source": "x", "tags": ["Third Party Advisory"]},
+        ],
+        "configurations": [{"nodes": [{"cpeMatch": [{
+            "vulnerable": True,
+            "criteria": "cpe:2.3:a:apache:tomcat:*:*:*:*:*:*:*:*",
+            "versionStartIncluding": "9.0.0", "versionEndExcluding": "9.0.86",
+        }]}]}],
+    }
+
+
+def test_un_actif_valide_et_un_actif_incomplet():
+    assert exposition.valider_actif(
+        {"nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+         "version": "9.0.85"}) == []
+    problemes = exposition.valider_actif({"nom": "x", "editeur": "apache"})
+    assert any("produit" in p for p in problemes)
+    assert any("version" in p for p in problemes)
+
+
+def test_aller_retour_actifs(tmp_path):
+    actifs = [{"nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+               "version": "9.0.85"}]
+    exposition.enregistrer_actifs(tmp_path, actifs)
+
+    assert exposition.charger_actifs(tmp_path)[0]["version"] == "9.0.85"
+    assert exposition.charger_actifs(tmp_path / "autre") == []
+
+
+def test_enregistrer_refuse_un_actif_invalide(tmp_path):
+    with pytest.raises(ValueError):
+        exposition.enregistrer_actifs(tmp_path, [{"nom": "x"}])
+
+
+def test_le_cpe_pour_la_version_a_treize_champs():
+    cpe = exposition.cpe_pour_version(PREFIXE, "9.0.85")
+
+    assert cpe == CPE
+    assert len(cpe.split(":")) == 13
+
+
+def test_trouver_cpes_ne_garde_que_le_vendeur_et_le_produit_exacts():
+    donnees = {"products": [
+        {"cpe": {"cpeName": CPE}},
+        {"cpe": {"cpeName": "cpe:2.3:a:apache:tomcat-coyote:9:*:*:*:*:*:*:*"}},
+        {"cpe": {"cpeName": "cpe:2.3:a:other:tomcat:9:*:*:*:*:*:*:*"}},
+    ]}
+    session = _Session(lambda url, params: _Reponse(donnees))
+
+    assert exposition.trouver_cpes(session, "Apache", "Tomcat") == [PREFIXE]
+
+
+def test_versions_corrigees_lit_la_borne_de_la_configuration():
+    entree = _cve_entree()
+
+    assert exposition.versions_corrigees(entree, CPE) == ["9.0.86"]
+
+
+def test_normaliser_cve_garde_kev_ssvc_et_avis_editeur():
+    resultat = exposition.normaliser_cve(_cve_entree(), CPE)
+
+    assert resultat["id"] == "CVE-2024-23672"
+    assert resultat["cvss"] == 6.3 and resultat["severity"] == "MEDIUM"
+    assert resultat["kev"] is True and resultat["kev_due"] == "2024-03-22"
+    assert resultat["fixed_in"] == ["9.0.86"]
+    assert resultat["ssvc"]["exploitation"] == "none"
+    assert [a["url"] for a in resultat["vendor_advisories"]] == [
+        "https://lists.apache.org/thread/x"]
+
+
+def test_analyser_interroge_le_nvd_sur_le_cpe_de_la_version():
+    def repond(url, params):
+        if "/cpes/" in url:
+            return _Reponse({"products": [{"cpe": {"cpeName": CPE}}]})
+        assert params["cpeName"] == CPE
+        return _Reponse({"totalResults": 1, "vulnerabilities": [{"cve": _cve_entree()}]})
+
+    session = _Session(repond)
+    resultat = exposition.analyser(session, {
+        "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+        "version": "9.0.85"})
+
+    assert resultat["cpe"] == CPE
+    assert resultat["total"] == 1 and resultat["cves"][0]["id"] == "CVE-2024-23672"
+
+
+def test_une_panne_nvd_devient_une_erreur_lisible():
+    def repond(url, params):
+        return _Reponse({}, code=503)
+
+    with pytest.raises(exposition.ErreurExposition) as leve:
+        exposition.trouver_cpes(_Session(repond), "apache", "tomcat")
+
+    assert "503" in str(leve.value)

@@ -423,6 +423,16 @@ class AssistantMixin:
         ttk.Label(cadre, text=self._texte("planif.fuseau.aide"), foreground="#555").grid(
             row=4, column=0, columnspan=2, sticky="w")
 
+        format_cadre = ttk.Frame(page)
+        format_cadre.pack(fill="x", padx=14, pady=(10, 0))
+        self.var_format = tk.StringVar(value=self.brouillon.get("format_rapport", "texte"))
+        ttk.Label(format_cadre, text=self._texte("courriel.format"),
+                  font=self._titre(10)).pack(anchor="w")
+        ttk.Radiobutton(format_cadre, text=self._texte("courriel.format.texte"),
+                        variable=self.var_format, value="texte").pack(side="left")
+        ttk.Radiobutton(format_cadre, text=self._texte("courriel.format.pdf"),
+                        variable=self.var_format, value="pdf").pack(side="left", padx=(12, 0))
+
         self.var_alertes = tk.BooleanVar(
             value=bool(self.brouillon.get("alertes_immediates", True)))
         ttk.Checkbutton(cadre, text=self._texte("planif.alertes"),
@@ -583,6 +593,7 @@ class AssistantMixin:
         self.brouillon["alerte_slack"] = bool(self.var_slack_on.get())
         self.brouillon["alerte_discord"] = bool(self.var_discord_on.get())
         self.brouillon["alerte_telegram"] = bool(self.var_telegram_on.get())
+        self.brouillon["format_rapport"] = self.var_format.get()
         self.jetons_saisis["slack_webhook"] = self.var_slack.get().strip()
         self.jetons_saisis["discord_webhook"] = self.var_discord.get().strip()
         self.jetons_saisis["telegram_token"] = self.var_telegram_token.get().strip()

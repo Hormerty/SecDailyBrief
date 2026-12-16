@@ -16,6 +16,18 @@ def test_defauts_appliques_quand_rien_n_est_enregistre(tmp_path):
     assert lue["heure"] == "06:00"
 
 
+def test_le_format_du_rapport_accepte_texte_ou_pdf(tmp_path):
+    for valeur in ("texte", "pdf"):
+        config.enregistrer(tmp_path, {"email_user": "bot@example.com",
+                                      "format_rapport": valeur})
+        assert config.charger(tmp_path)["format_rapport"] == valeur
+
+    problemes = config.valider(dict(config.DEFAUTS, email_user="bot@example.com",
+                                    format_rapport="docx"))
+
+    assert "courriel.format" in problemes
+
+
 def test_aller_retour(tmp_path):
     config.enregistrer(tmp_path, {"email_user": "bot@example.com", "heure": "07:30"})
     lue = config.charger(tmp_path)

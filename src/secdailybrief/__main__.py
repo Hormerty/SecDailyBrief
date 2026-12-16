@@ -175,6 +175,11 @@ def executer_moteur(mode: str = "rapport") -> int:
     """
     try:
         module = engine.module()
+        if (mode == "rapport"
+                and os.environ.get("REPORT_FORMAT", "").strip().lower() == "pdf"):
+            from . import pdf_rapport
+
+            pdf_rapport.installer(module)
         # Les secrets ont ete poses dans l'environnement pour l'import ; le moteur les reprend
         # ici et l'environnement est nettoye avant la premiere seconde de collecte (S-05).
         _deplacer_secrets(module)
@@ -318,6 +323,8 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--preview", action="store_true", help="ecrire un apercu sans envoyer")
     parseur.add_argument("--moteur", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--doctor", action="store_true", help="diagnostic complet")
+    parseur.add_argument("--exposition", action="store_true",
+                         help="verifier les versions declarees dans actifs.json")
     parseur.add_argument("--json", action="store_true",
                          help="sortie JSON, avec --doctor (script, SSH, CI)")
     # Les deux vérifications du moteur, atteignables depuis le panneau. Sans ces arguments,
@@ -353,6 +360,11 @@ def _main(argv: list[str] | None = None) -> int:
         from . import doctor
 
         return doctor.executer(en_json=arguments.json)
+    if arguments.exposition:
+        from . import exposition
+        from . import paths as chemins
+
+        return exposition.executer_cli(chemins.s_assurer_dossier())
     if arguments.alerte:
         return _executer("alerte", "planificateur" if arguments.planifie else "ligne de commande")
     if arguments.preview:

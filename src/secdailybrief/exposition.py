@@ -1,0 +1,343 @@
+"""Mode exposition : une version déclarée face aux CVE du NVD.
+
+L'inventaire vit dans `actifs.json`, séparé de `perimetre.json` (le moteur refuse toute
+section qu'il ne connaît pas). Pour chaque actif, l'application résout le CPE par l'API
+NVD, interroge les CVE de cette version exacte (`cpeName`), lit le statut KEV et la décision
+SSVC que NVD reprend du CISA, puis déduit la version corrigée des bornes CPE.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from pathlib import Path
+
+from . import stockage
+
+log = logging.getLogger(__name__)
+
+NOM_ACTIFS = "actifs.json"
+URL_CPES = "https://services.nvd.nist.gov/rest/json/cpes/2.0"
+URL_CVES = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+MAX_ACTIFS = 100
+
+#: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
+CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
+
+
+class ErreurExposition(RuntimeError):
+    """Une panne ou une réponse inattendue de l'API NVD."""
+
+
+def chemin_actifs(dossier: Path) -> Path:
+    return Path(dossier) / NOM_ACTIFS
+
+
+def _texte_vide(valeur) -> bool:
+    return not isinstance(valeur, str) or not valeur.strip()
+
+
+def valider_actif(actif) -> list[str]:
+    """Les problèmes d'un actif, dans l'ordre des champs. Vide = acceptable."""
+    if not isinstance(actif, dict):
+        return ["actif : objet attendu"]
+    problemes = []
+    for champ in CHAMPS_ACTIF:
+        if _texte_vide(actif.get(champ)):
+            problemes.append(f"{champ} : texte non vide attendu")
+    cpe = actif.get("cpe")
+    if cpe not in (None, ""):
+        if not isinstance(cpe, str) or not cpe.startswith("cpe:2.3:") or cpe.count(":") != 12:
+            problemes.append("cpe : un CPE 2.3 complet est attendu")
+    return problemes
+
+
+def _actif_propre(actif: dict) -> dict:
+    propre = {champ: str(actif.get(champ) or "").strip() for champ in CHAMPS_ACTIF}
+    cpe = actif.get("cpe")
+    propre["cpe"] = str(cpe).strip() if isinstance(cpe, str) and cpe.strip() else None
+    return propre
+
+
+def valider_actifs(actifs) -> list[str]:
+    if not isinstance(actifs, list):
+        return ["actifs : liste attendue"]
+    if len(actifs) > MAX_ACTIFS:
+        return [f"actifs : {MAX_ACTIFS} au plus"]
+    problemes: list[str] = []
+    for position, actif in enumerate(actifs):
+        for souci in valider_actif(actif):
+            problemes.append(f"actifs[{position}] : {souci}")
+    return problemes
+
+
+def charger_actifs(dossier: Path) -> list[dict]:
+    chemin = chemin_actifs(dossier)
+    try:
+        brut = json.loads(chemin.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise ErreurExposition(f"actifs.json illisible : {exc}") from exc
+    if not isinstance(brut, list):
+        raise ErreurExposition("actifs.json : liste attendue")
+    return [_actif_propre(a) for a in brut if isinstance(a, dict)]
+
+
+def enregistrer_actifs(dossier: Path, actifs: list[dict]) -> None:
+    problemes = valider_actifs(actifs)
+    if problemes:
+        raise ValueError(" ; ".join(problemes))
+    propres = [_actif_propre(a) for a in actifs]
+    chemin = chemin_actifs(dossier)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    stockage.ecrire_atomique(chemin, json.dumps(propres, indent=2, ensure_ascii=False) + "\n")
+
+
+def _get_json(session, url: str, params: dict):
+    try:
+        reponse = session.get(url, params=params, timeout=60)
+    except Exception as exc:             # noqa: BLE001 - requests comme les sessions de test
+        raise ErreurExposition(f"NVD injoignable : {exc}") from exc
+    code = getattr(reponse, "status_code", 200)
+    if code != 200:
+        raise ErreurExposition(f"NVD a répondu {code}")
+    try:
+        return reponse.json()
+    except ValueError as exc:
+        raise ErreurExposition("NVD : réponse JSON illisible") from exc
+
+
+def _normalise_nom(valeur: str) -> str:
+    return valeur.strip().lower().replace(" ", "_")
+
+
+def prefixe_cpe(nom: str) -> str | None:
+    """Les cinq premiers champs d'un CPE 2.3 (`cpe:2.3:part:vendor:product`)."""
+    morceaux = (nom or "").split(":")
+    if len(morceaux) != 13 or morceaux[0] != "cpe" or morceaux[1] != "2.3":
+        return None
+    return ":".join(morceaux[:5])
+
+
+def cpe_pour_version(prefixe: str, version: str) -> str:
+    return f"{prefixe}:{version}:*:*:*:*:*:*:*"
+
+
+def trouver_cpes(session, editeur: str, produit: str) -> list[str]:
+    """Les préfixes CPE NVD dont le vendeur et le produit sont exactement ceux demandés."""
+    donnees = _get_json(session, URL_CPES, {
+        "keywordSearch": f"{editeur} {produit}", "resultsPerPage": 100})
+    vendu, prod = _normalise_nom(editeur), _normalise_nom(produit)
+    prefixes: set[str] = set()
+    for element in donnees.get("products") or []:
+        cpe = ((element or {}).get("cpe") or {}).get("cpeName")
+        if not isinstance(cpe, str):
+            continue
+        morceaux = cpe.split(":")
+        if len(morceaux) != 13:
+            continue
+        if morceaux[3].replace("\\", "").lower() != vendu:
+            continue
+        if morceaux[4].replace("\\", "").lower() != prod:
+            continue
+        prefixes.add(prefixe_cpe(cpe) or ":".join(morceaux[:5]))
+    return sorted(prefixes)
+
+
+def _version_cle(valeur: str) -> tuple:
+    morceaux = re.split(r"[.\-_+ ]+", str(valeur).strip().lower())
+    return tuple((0, int(m)) if m.isdigit() else (1, m) for m in morceaux if m)
+
+
+def versions_corrigees(entree: dict, cpe: str) -> list[str]:
+    """Les bornes `versionEndExcluding` des configurations qui visent ce produit.
+
+    La borne est la version qui corrige : NVD dit « affected before X ». On retire celles
+    qui ne concernent pas le CPE du produit déclaré (autre vendeur, autre produit).
+    """
+    prefixe = prefixe_cpe(cpe)
+    if not prefixe:
+        return []
+    cible = prefixe.lower()
+    bornes: set[str] = set()
+    for configuration in entree.get("configurations") or []:
+        for noeud in (configuration or {}).get("nodes") or []:
+            for morceau in (noeud or {}).get("cpeMatch") or []:
+                if not isinstance(morceau, dict):
+                    continue
+                critere = str(morceau.get("criteria") or "").lower()
+                if not critere.startswith(cible + ":"):
+                    continue
+                fin = morceau.get("versionEndExcluding")
+                if isinstance(fin, str) and fin.strip():
+                    bornes.add(fin.strip())
+    return sorted(bornes, key=_version_cle)
+
+
+def _cvss(metriques: dict) -> tuple[float | None, str | None]:
+    for cle in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+        liste = metriques.get(cle) or []
+        if not liste:
+            continue
+        choisi = next((m for m in liste if (m or {}).get("type") == "Primary"), liste[0])
+        donnees = (choisi or {}).get("cvssData") or {}
+        score = donnees.get("baseScore")
+        severite = donnees.get("baseSeverity") or (choisi or {}).get("baseSeverity")
+        try:
+            score = float(score) if score is not None else None
+        except (TypeError, ValueError):
+            score = None
+        return score, (str(severite).upper() if severite else None)
+    return None, None
+
+
+def _ssvc(metriques: dict) -> dict[str, str] | None:
+    """La décision SSVC que NVD reprend du CISA (bloc `ssvcV203`), à plat."""
+    bloc = metriques.get("ssvcV203")
+    if not isinstance(bloc, dict):
+        return None
+    options = (bloc.get("ssvcData") or {}).get("options") or []
+    resultat: dict[str, str] = {}
+    for option in options:
+        if isinstance(option, dict):
+            resultat.update({str(k): str(v) for k, v in option.items()})
+    return resultat or None
+
+
+def _advisories(entree: dict) -> list[dict]:
+    trouves = []
+    for reference in entree.get("references") or []:
+        if not isinstance(reference, dict):
+            continue
+        etiquettes = [str(t) for t in reference.get("tags") or []]
+        if "Vendor Advisory" not in etiquettes:
+            continue
+        url = reference.get("url")
+        if isinstance(url, str) and url.startswith(("https://", "http://")):
+            trouves.append({"url": url, "source": str(reference.get("source") or "")})
+    return trouves
+
+
+def normaliser_cve(entree: dict, cpe: str) -> dict:
+    """Une entrée `vulnerabilities[].cve` du NVD, réduite à ce que l'écran affiche."""
+    metriques = entree.get("metrics") or {}
+    score, severite = _cvss(metriques)
+    descriptions = entree.get("descriptions") or []
+    resume = next((d.get("value") for d in descriptions
+                   if isinstance(d, dict) and d.get("lang") == "en"), "")
+    fixes = versions_corrigees(entree, cpe)
+    return {
+        "id": entree.get("id") or "",
+        "cvss": score,
+        "severity": severite,
+        "summary": resume,
+        "published": entree.get("published"),
+        "kev": bool(entree.get("cisaExploitAdd")),
+        "kev_due": entree.get("cisaActionDue"),
+        "fixed_in": fixes,
+        "vendor_advisories": _advisories(entree),
+        "ssvc": _ssvc(metriques),
+    }
+
+
+def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
+    """Toutes les CVE qui touchent ce CPE via `cpeName`, paginées."""
+    params = {"cpeName": cpe, "resultsPerPage": 2000}
+    entrees: list[dict] = []
+    debut = 0
+    total = 0
+    for _ in range(20):
+        params["startIndex"] = debut
+        donnees = _get_json(session, URL_CVES, params)
+        total = int(donnees.get("totalResults") or 0)
+        lot = donnees.get("vulnerabilities") or []
+        if not lot:
+            break
+        for element in lot:
+            cve = (element or {}).get("cve") if isinstance(element, dict) else None
+            if isinstance(cve, dict):
+                entrees.append(normaliser_cve(cve, cpe))
+        debut += len(lot)
+        if debut >= total:
+            break
+    return entrees, total
+
+
+def analyser(session, actif: dict) -> dict:
+    """Résout le CPE (si absent), interroge NVD et rend le résultat complet d'un actif."""
+    actif = _actif_propre(actif)
+    cpe = actif.get("cpe")
+    if not cpe:
+        prefixes = trouver_cpes(session, actif["editeur"], actif["produit"])
+        if not prefixes:
+            raise ErreurExposition(
+                f"aucun CPE NVD pour {actif['editeur']} {actif['produit']}")
+        if len(prefixes) > 1:
+            raise ErreurExposition(
+                "plusieurs CPE NVD pour ce produit ; précisez le champ cpe : "
+                + ", ".join(prefixes))
+        cpe = cpe_pour_version(prefixes[0], actif["version"])
+    cves, total = cves_de_la_version(session, cpe)
+    return {**actif, "cpe": cpe, "total": total, "cves": cves}
+
+
+def ligne_cve(cve: dict) -> str:
+    """Une CVE sur une ligne : score, KEV, correction, résumé court."""
+    morceaux = [cve.get("id") or "?", f"CVSS {cve.get('cvss') or '?'}"]
+    if cve.get("severity"):
+        morceaux.append(cve["severity"])
+    if cve.get("kev"):
+        morceaux.append("KEV" + (f" avant le {cve['kev_due']}" if cve.get("kev_due") else ""))
+    if cve.get("fixed_in"):
+        morceaux.append("corrigee dans " + " ou ".join(cve["fixed_in"]))
+    else:
+        morceaux.append("version corrigee inconnue")
+    resume = " ".join(str(cve.get("summary") or "").split())
+    if len(resume) > 160:
+        resume = resume[:157] + "..."
+    return " | ".join(morceaux) + (f" | {resume}" if resume else "")
+
+
+def rendre_texte(resultat: dict) -> str:
+    """Le compte rendu lisible d'un actif analysé."""
+    lignes = [
+        f"{resultat.get('nom') or resultat.get('produit')} : "
+        f"{resultat.get('editeur')} {resultat.get('produit')} {resultat.get('version')}",
+        f"  CPE : {resultat.get('cpe')}",
+        f"  {resultat.get('total', 0)} CVE, dont "
+        f"{sum(1 for c in resultat.get('cves', []) if c.get('kev'))} dans CISA KEV",
+    ]
+    for cve in sorted(resultat.get("cves", []),
+                      key=lambda c: (not c.get("kev"), -(c.get("cvss") or 0))):
+        lignes.append("  " + ligne_cve(cve))
+        for avis in cve.get("vendor_advisories", [])[:3]:
+            lignes.append("      avis editeur : " + str(avis.get("url")))
+    return "\n".join(lignes)
+
+
+def executer_cli(dossier: Path, session=None) -> int:
+    """Mode `--exposition` : lit actifs.json, interroge NVD et imprime le compte rendu."""
+    if session is None:
+        import requests
+
+        session = requests.Session()
+    try:
+        actifs = charger_actifs(dossier)
+    except ErreurExposition as exc:
+        print(str(exc))
+        return 2
+    if not actifs:
+        print("Aucun actif declare : ajouter au moins un actif dans actifs.json.")
+        return 2
+    echecs = 0
+    for actif in actifs:
+        try:
+            resultat = analyser(session, actif)
+        except ErreurExposition as exc:
+            echecs += 1
+            print(f"{actif.get('nom') or actif.get('produit')} : ECHEC - {exc}")
+            continue
+        print(rendre_texte(resultat))
+        print()
+    return 1 if echecs else 0

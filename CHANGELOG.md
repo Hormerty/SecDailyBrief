@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Added
+
+- Optional PDF attachment for the daily e-mail: `format_rapport` = `texte` (default) or `pdf`.
+  The body keeps its text and HTML parts; alerts stay text; if the PDF fails the mail leaves
+  without the attachment and the log says why.
+- First slice of the exposure mode (`--exposition`): `actifs.json` (name, vendor, product,
+  version), CPE resolution through NVD, CVE query on the exact-version CPE, KEV, SSVC, fixed
+  version and vendor-advisory links. The graphical page is not part of this slice yet.
+
 ## 1.8.53, 16 December 2026
 
 ### Fixed
