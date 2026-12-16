@@ -6,7 +6,8 @@ from secdailybrief import config
 
 def test_un_perimetre_valide_ne_produit_aucun_probleme():
     valide = {
-        "countries": {"BE": {"name": "Belgium", "flag": "🇧🇪", "keywords": ["belgium"]}},
+        "countries": {"BE": {"name": "Belgium", "flag": "🇧🇪", "keywords": ["belgium"],
+                             "links": [["CERT", "https://www.cert.be/"]]}},
         "stack": {"Box": ["box drive", "box cloud"]},
         "targets": ["microsoft exchange", "apache struts"],
     }
@@ -14,8 +15,35 @@ def test_un_perimetre_valide_ne_produit_aucun_probleme():
     assert config.valider_perimetre(valide) == []
 
 
-def test_un_commentaire_est_tolere():
-    assert config.valider_perimetre({"_commentaire": "note", "stack": {}}) == []
+def test_un_commentaire_est_refuse_comme_par_le_moteur():
+    """Le moteur refuse toute section hors countries, stack et targets (A15-M3)."""
+    problemes = config.valider_perimetre({"_commentaire": "note", "stack": {}})
+
+    assert any("_commentaire" in probleme for probleme in problemes)
+
+
+def test_une_fiche_pays_sans_liens_est_signalee():
+    """`veille.valider_configuration` exige flag, name, links et keywords."""
+    problemes = config.valider_perimetre(
+        {"countries": {"BE": {"name": "Belgium", "flag": "BE", "keywords": []}}})
+
+    assert any("countries.BE" in probleme and "links" in probleme for probleme in problemes)
+
+
+def test_des_mots_cles_de_pays_vides_sont_signales():
+    problemes = config.valider_perimetre({"countries": {"BE": {
+        "flag": "BE", "name": "Belgium", "keywords": [],
+        "links": [["CERT", "https://www.cert.be/"]]}}})
+
+    assert any("countries.BE.keywords" in probleme for probleme in problemes)
+
+
+def test_un_lien_pays_en_http_est_signale():
+    problemes = config.valider_perimetre({"countries": {"FR": {
+        "flag": "FR", "name": "France", "keywords": ["france"],
+        "links": [["ANSSI", "http://www.cert.ssi.gouv.fr/"]]}}})
+
+    assert any("countries.FR.links[0]" in probleme for probleme in problemes)
 
 
 def test_une_section_inconnue_est_signalee():

@@ -475,3 +475,20 @@ def test_une_charge_trop_longue_est_ecartee_et_dite(monkeypatch, caplog):
         assert point_entree._recevoir_secrets() == 0
 
     assert "plus longue" in caplog.text
+
+
+def test_un_enfant_qui_ne_lit_pas_ne_bloque_pas_le_parent():
+    """A15-L1 : au-dela de la capacite du tube, l'ecriture ne doit pas retarder le delai."""
+    import subprocess
+    import time
+
+    enfant = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(3)"],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        debut = time.monotonic()
+        runner._remettre_secrets(enfant, {"WEBHOOKS": "x" * 200_000})
+        assert time.monotonic() - debut < 1.0
+    finally:
+        enfant.kill()
+        enfant.wait()

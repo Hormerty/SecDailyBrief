@@ -26,6 +26,30 @@ against `main` at `229b52c` with engine `d36e4b4`.
 - The two edits are local commit `826e952`, **not pushed**: `origin/main` does not carry it
   and no tag is implied.
 
+## Third-party audit of 15 December 2026 - triaged 16 December, local branch `audit-2026-12-16`
+
+The report audited a local 1.8.49 snapshot (`3c5d854`, engine `1f85d335`) against public
+`v1.8.52`; it was triaged on `main` at `229b52c` plus the two local documentation commits.
+The verdicts and probes are in `docs/AUDIT-2026-12-16.md`.
+
+- *Refused, already corrected in 1.8.52*: A15-H1, A15-M1, A15-L3, A15-L4, A15-L5, A15-L6,
+  A15-L7, A15-L9.
+- *Accepted and fixed on the local branch*: A15-M2 (the keyring is restored after a failed
+  `ecrire_atomique`), A15-M3 (`valider_perimetre` applies the engine rules),
+  A15-L1 (`_remettre_secrets` writes in a daemon thread), A15-L2 (directory fsync in
+  `ecrire_atomique`), A15-L8 (`test_docs` catches `198 security sources`). Each new test
+  fails on the pre-fix sources and passes after.
+- *Accepted, engine only*: A15-M4 (`liens_affiches` counted `top_priorities(groups)`).
+  Fixed on the engine branch `audit-2026-12-16` (297 passed, 1 skipped). **Not pushed, not
+  re-pinned**: `vendor/veille.py` still pins `d36e4b4` and carries the defect until the push,
+  `tools/fetch_engine.py --sha`, `--verify`, `--verify --reseau` and the red-on-old-copy
+  compatibility test are done.
+- The report's premise that no length ceiling exists (A15-L1) is false: `__main__.py` sets
+  `LONGUEUR_MAX_VALEUR = 32_000`. Its attribution of the missing directory fsync to S-14
+  (A15-L2) is also wrong: S-14 was the engine `_write_json_atomic`.
+- Checks: 542 passed, 23 skipped (Windows) after the fixes; `ruff`, `relire_tests.py` and
+  `bump_version.py --check` pass. Code Scanning was not read through the API (401).
+
 ## 1.8.52 published on the new public history
 
 Release v1.8.52 was published on 15 December 2026 from the root commit

@@ -288,20 +288,58 @@ def valider_perimetre(perimetre) -> list[str]:
 
     Le moteur refuse ce qu'il ne comprend pas, mais son message arrive au lancement du run,
     dans le journal. Ici, on le dit à l'ouverture, en nommant la section fautive.
+
+    Les règles sont celles de `veille.valider_configuration` : une fiche pays sans `links`,
+    un lien en http, des mots-clés vides ou une section inconnue étaient acceptés ici et
+    refusés au run de 06:00 (A15-M3).
     """
     if not isinstance(perimetre, dict):
         return ["le fichier doit contenir un objet JSON"]
 
     problemes: list[str] = []
     for cle in perimetre:
-        if cle.startswith("_"):
-            continue                    # commentaire libre, toléré
         if cle not in SECTIONS_PERIMETRE:
             problemes.append(f"section inconnue : {cle}")
 
     pays = perimetre.get("countries", ABSENT)
-    if pays is not ABSENT and not isinstance(pays, dict):
-        problemes.append("countries : objet attendu (code -> fiche)")
+    if pays is not ABSENT:
+        if not isinstance(pays, dict):
+            problemes.append("countries : objet attendu (code -> fiche)")
+        else:
+            for code, fiche in pays.items():
+                if fiche is None:       # suppression explicite, comme le moteur
+                    continue
+                ou = f"countries.{code}"
+                if not isinstance(fiche, dict):
+                    problemes.append(f"{ou} : objet attendu")
+                    continue
+                manquants = {"flag", "name", "links", "keywords"} - set(fiche)
+                if manquants:
+                    problemes.append(
+                        f"{ou} : champ(s) manquant(s) : {', '.join(sorted(manquants))}")
+                    continue
+                for champ in ("flag", "name"):
+                    if not isinstance(fiche[champ], str) or not fiche[champ].strip():
+                        problemes.append(f"{ou}.{champ} : texte non vide attendu")
+                liens = fiche["links"]
+                if not isinstance(liens, list) or not liens:
+                    problemes.append(f"{ou}.links : liste de [libelle, url https] attendue")
+                else:
+                    for position, lien in enumerate(liens):
+                        valide = (isinstance(lien, list) and len(lien) == 2
+                                  and all(isinstance(x, str) for x in lien)
+                                  and lien[1].startswith("https://"))
+                        if not valide:
+                            problemes.append(
+                                f"{ou}.links[{position}] : [libelle, url https] attendu")
+                mots = fiche["keywords"]
+                if not isinstance(mots, list) or not mots:
+                    problemes.append(f"{ou}.keywords : liste non vide attendue")
+                else:
+                    for position, mot in enumerate(mots):
+                        if not isinstance(mot, str) or not mot.strip():
+                            problemes.append(
+                                f"{ou}.keywords[{position}] : texte non vide attendu")
 
     stack = perimetre.get("stack", ABSENT)
     if stack is not ABSENT:
@@ -309,8 +347,6 @@ def valider_perimetre(perimetre) -> list[str]:
             problemes.append("stack : objet attendu (nom -> liste de mots-clés)")
         else:
             for nom, mots in stack.items():
-                if not isinstance(nom, str) or not nom.strip():
-                    problemes.append("stack : nom de produit vide")
                 # `null` est la suppression explicite d'un produit pour le moteur : la refuser
                 # ici rendait impossible un fichier que le moteur, lui, accepte.
                 if mots is None:

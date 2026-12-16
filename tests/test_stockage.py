@@ -76,6 +76,42 @@ def test_une_destination_ouverte_est_reessayee(tmp_path, monkeypatch):
     assert destination.read_text(encoding="utf-8") == "nouveau"
 
 
+def test_ecrire_atomique_synchronise_le_dossier_sous_posix(tmp_path, monkeypatch):
+    """A15-L2 : apres os.replace, le dossier doit etre synchronise comme chez le moteur."""
+    destination = tmp_path / "etat.json"
+    os_module = stockage.os
+    vrai_open, vrai_fsync, vrai_close = os_module.open, os_module.fsync, os_module.close
+    descripteur_dossier = 987654321
+    synchronises = []
+
+    monkeypatch.setattr(os_module, "name", "posix")
+
+    def faux_open(chemin, drapeaux, *a, **k):
+        if str(chemin) == str(tmp_path):
+            return descripteur_dossier
+        return vrai_open(chemin, drapeaux, *a, **k)
+
+    def faux_fsync(fd):
+        if fd == descripteur_dossier:
+            synchronises.append(fd)
+            return None
+        return vrai_fsync(fd)
+
+    def faux_close(fd):
+        if fd == descripteur_dossier:
+            return None
+        return vrai_close(fd)
+
+    monkeypatch.setattr(os_module, "open", faux_open)
+    monkeypatch.setattr(os_module, "fsync", faux_fsync)
+    monkeypatch.setattr(os_module, "close", faux_close)
+
+    stockage.ecrire_atomique(destination, "nouveau")
+
+    assert synchronises == [descripteur_dossier]
+    assert destination.read_text(encoding="utf-8") == "nouveau"
+
+
 @windows_only
 def test_un_lecteur_qui_tient_le_fichier_fait_attendre_l_ecrivain(tmp_path):
     """Le cas réel : le panneau lit, le planificateur écrit. L'écriture attend, puis passe."""

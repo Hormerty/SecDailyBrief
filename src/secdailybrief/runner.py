@@ -240,20 +240,28 @@ def _remettre_secrets(processus, secrets: dict[str, str]) -> None:
 
     Un enfant qui meurt avant de lire fait échouer l'écriture : ce n'est pas une erreur du
     lanceur, le drainer rapportera sa sortie.
+
+    A15-L1 : l'écriture se fait dans un fil. Un enfant qui ne lit pas, ou plus, alors que la
+    charge dépasse la capacité du tube faisait bloquer `write` avant `wait(timeout=DELAI_MAX)` :
+    le délai de vingt minutes ne démarrait jamais.
     """
     flux = processus.stdin
     if flux is None:
         return
-    try:
-        if secrets:
-            flux.write(json.dumps(secrets, ensure_ascii=False).encode("utf-8"))
-    except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - l'enfant peut etre mort
-        pass
-    finally:
+
+    def ecrire() -> None:
         try:
-            flux.close()
-        except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - tube deja ferme
+            if secrets:
+                flux.write(json.dumps(secrets, ensure_ascii=False).encode("utf-8"))
+        except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - l'enfant peut etre mort
             pass
+        finally:
+            try:
+                flux.close()
+            except (BrokenPipeError, OSError, ValueError):  # noqa: BLE001 - tube deja ferme
+                pass
+
+    threading.Thread(target=ecrire, name="secrets-enfant", daemon=True).start()
 
 
 MODES = {
