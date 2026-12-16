@@ -11,7 +11,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   without the attachment and the log says why.
 - Exposure mode: `actifs.json` (name, vendor, product, version), CPE resolution through NVD,
   CVE query on the exact-version CPE, KEV, SSVC, fixed version and vendor-advisory links.
-  Available from `--exposition` and from the "My versions" panel (add, delete, check).
+  endoflife.date supplies the latest version of the cycle, the end-of-life date and the patch
+  lag. Available from `--exposition` and from the "My versions" panel (add, delete, check).
 
 ## 1.8.53, 16 December 2026
 

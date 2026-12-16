@@ -136,3 +136,75 @@ def test_une_panne_nvd_devient_une_erreur_lisible():
         exposition.trouver_cpes(_Session(repond), "apache", "tomcat")
 
     assert "503" in str(leve.value)
+
+
+def _cycles_tomcat():
+    return [
+        {"cycle": "11.0", "eol": False, "latest": "11.0.30"},
+        {"cycle": "9.0", "eol": "2027-03-31", "latest": "9.0.125",
+         "latestReleaseDate": "2026-12-03"},
+        {"cycle": "8.5", "eol": "2024-03-31", "latest": "8.5.100"},
+    ]
+
+
+def test_le_cycle_eol_est_le_plus_long_prefixe_de_la_version():
+    cycle = exposition.cycle_pour_version(_cycles_tomcat(), "9.0.85")
+
+    assert cycle is not None and cycle["cycle"] == "9.0"
+    assert exposition.cycle_pour_version(_cycles_tomcat(), "7.0.1") is None
+
+
+def test_le_retard_de_patch_est_l_ecart_numerique_dans_le_cycle():
+    cycle = exposition.cycle_pour_version(_cycles_tomcat(), "9.0.85")
+
+    assert exposition.retard_de_patch("9.0.85", cycle) == 40
+    assert exposition.retard_de_patch("9.0.125", cycle) == 0
+    assert exposition.retard_de_patch("9.0.85-M1", cycle) is None
+
+
+def test_infos_eol_lit_le_cycle_et_la_fin_de_vie():
+    def repond(url, params):
+        if url.endswith("/all.json"):
+            return _Reponse(["tomcat", "tomcat-other"])
+        return _Reponse(_cycles_tomcat())
+
+    infos = exposition.infos_eol(_Session(repond), {
+        "editeur": "apache", "produit": "tomcat", "version": "9.0.85"},
+        aujourd_hui="2026-12-16")
+
+    assert infos["slug"] == "tomcat" and infos["cycle"] == "9.0"
+    assert infos["derniere_version"] == "9.0.125"
+    assert infos["eol"] == "2027-03-31" and infos["en_fin_de_vie"] is False
+    assert infos["retard"] == 40
+
+
+def test_infos_eol_signale_une_fin_de_vie_depassee():
+    def repond(url, params):
+        if url.endswith("/all.json"):
+            return _Reponse(["tomcat"])
+        return _Reponse(_cycles_tomcat())
+
+    infos = exposition.infos_eol(_Session(repond), {
+        "editeur": "apache", "produit": "tomcat", "version": "8.5.10"},
+        aujourd_hui="2026-12-16")
+
+    assert infos["en_fin_de_vie"] is True
+    assert infos["eol"] == "2024-03-31"
+
+
+def test_analyser_ajoute_les_infos_eol():
+    def repond(url, params):
+        if url.endswith("/all.json"):
+            return _Reponse(["tomcat"])
+        if url.endswith("/tomcat.json"):
+            return _Reponse(_cycles_tomcat())
+        if "/cpes/" in url:
+            return _Reponse({"products": [{"cpe": {"cpeName": CPE}}]})
+        return _Reponse({"totalResults": 0, "vulnerabilities": []})
+
+    resultat = exposition.analyser(_Session(repond), {
+        "nom": "Tomcat prod", "editeur": "apache", "produit": "tomcat",
+        "version": "9.0.85"})
+
+    assert resultat["eol"]["derniere_version"] == "9.0.125"
+    assert "Derniere version du cycle 9.0" in exposition.rendre_texte(resultat)

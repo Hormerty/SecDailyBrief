@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import date
 from pathlib import Path
 
 from . import stockage
@@ -19,6 +20,8 @@ log = logging.getLogger(__name__)
 NOM_ACTIFS = "actifs.json"
 URL_CPES = "https://services.nvd.nist.gov/rest/json/cpes/2.0"
 URL_CVES = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+URL_EOL_ALL = "https://endoflife.date/api/all.json"
+URL_EOL = "https://endoflife.date/api/{slug}.json"
 MAX_ACTIFS = 100
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
@@ -94,18 +97,18 @@ def enregistrer_actifs(dossier: Path, actifs: list[dict]) -> None:
     stockage.ecrire_atomique(chemin, json.dumps(propres, indent=2, ensure_ascii=False) + "\n")
 
 
-def _get_json(session, url: str, params: dict):
+def _get_json(session, url: str, params: dict, nom: str = "NVD"):
     try:
         reponse = session.get(url, params=params, timeout=60)
     except Exception as exc:             # noqa: BLE001 - requests comme les sessions de test
-        raise ErreurExposition(f"NVD injoignable : {exc}") from exc
+        raise ErreurExposition(f"{nom} injoignable : {exc}") from exc
     code = getattr(reponse, "status_code", 200)
     if code != 200:
-        raise ErreurExposition(f"NVD a répondu {code}")
+        raise ErreurExposition(f"{nom} a répondu {code}")
     try:
         return reponse.json()
     except ValueError as exc:
-        raise ErreurExposition("NVD : réponse JSON illisible") from exc
+        raise ErreurExposition(f"{nom} : réponse JSON illisible") from exc
 
 
 def _normalise_nom(valeur: str) -> str:
@@ -148,6 +151,71 @@ def trouver_cpes(session, editeur: str, produit: str) -> list[str]:
 def _version_cle(valeur: str) -> tuple:
     morceaux = re.split(r"[.\-_+ ]+", str(valeur).strip().lower())
     return tuple((0, int(m)) if m.isdigit() else (1, m) for m in morceaux if m)
+
+
+def chercher_slug_eol(session, produit: str) -> str | None:
+    """Le slug endoflife.date du produit, s'il est sans ambiguïté."""
+    cible = produit.strip().lower().replace("_", "-").replace(" ", "-")
+    donnees = _get_json(session, URL_EOL_ALL, {}, nom="endoflife.date")
+    if not isinstance(donnees, list):
+        raise ErreurExposition("endoflife.date : liste attendue")
+    slugs = [str(s) for s in donnees]
+    if cible in slugs:
+        return cible
+    candidats = [s for s in slugs if cible in s or s in cible]
+    return candidats[0] if len(candidats) == 1 else None
+
+
+def cycle_pour_version(cycles: list[dict], version: str) -> dict | None:
+    """Le cycle endoflife.date qui contient la version déclarée (le plus long préfixe)."""
+    choix, longueur = None, 0
+    v = str(version).strip().lower().lstrip("v")
+    for cycle in cycles:
+        if not isinstance(cycle, dict):
+            continue
+        nom = str(cycle.get("cycle") or "").strip().lower()
+        if nom and (v == nom or v.startswith(nom + ".") or v.startswith(nom + "-")) \
+                and len(nom) > longueur:
+            choix, longueur = cycle, len(nom)
+    return choix
+
+
+def retard_de_patch(version: str, cycle: dict) -> int | None:
+    """Écart du dernier nombre de version dans le même cycle, quand il est numérique."""
+    base = str(cycle.get("cycle") or "")
+    latest = str(cycle.get("latest") or "")
+    v = str(version).strip().lstrip("v")
+    if not base or not latest.lower().startswith(base.lower() + "."):
+        return None
+    queue_v, queue_l = v[len(base):].lstrip(".-"), latest[len(base):].lstrip(".-")
+    if not (queue_v.isdigit() and queue_l.isdigit()):
+        return None
+    return max(0, int(queue_l) - int(queue_v))
+
+
+def infos_eol(session, actif: dict, aujourd_hui: str | None = None) -> dict:
+    """Fin de vie et retard de patch depuis endoflife.date, ou une indication d'absence."""
+    slug = chercher_slug_eol(session, actif.get("produit") or "")
+    if not slug:
+        return {"slug": None, "raison": "produit absent de endoflife.date"}
+    cycles = _get_json(session, URL_EOL.format(slug=slug), {}, nom="endoflife.date")
+    if not isinstance(cycles, list):
+        raise ErreurExposition("endoflife.date : liste de cycles attendue")
+    cycle = cycle_pour_version(cycles, actif.get("version") or "")
+    if cycle is None:
+        return {"slug": slug, "cycle": None, "raison": "cycle introuvable pour cette version"}
+    eol = cycle.get("eol")
+    eol_date = eol if isinstance(eol, str) else None
+    jour = aujourd_hui or date.today().isoformat()
+    return {
+        "slug": slug,
+        "cycle": str(cycle.get("cycle") or ""),
+        "derniere_version": cycle.get("latest"),
+        "date_derniere_version": cycle.get("latestReleaseDate"),
+        "eol": eol_date,
+        "en_fin_de_vie": bool(eol_date and eol_date < jour),
+        "retard": retard_de_patch(actif.get("version") or "", cycle),
+    }
 
 
 def versions_corrigees(entree: dict, cpe: str) -> list[str]:
@@ -264,7 +332,7 @@ def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
     return entrees, total
 
 
-def analyser(session, actif: dict) -> dict:
+def analyser(session, actif: dict, *, avec_eol: bool = True) -> dict:
     """Résout le CPE (si absent), interroge NVD et rend le résultat complet d'un actif."""
     actif = _actif_propre(actif)
     cpe = actif.get("cpe")
@@ -279,7 +347,13 @@ def analyser(session, actif: dict) -> dict:
                 + ", ".join(prefixes))
         cpe = cpe_pour_version(prefixes[0], actif["version"])
     cves, total = cves_de_la_version(session, cpe)
-    return {**actif, "cpe": cpe, "total": total, "cves": cves}
+    resultat = {**actif, "cpe": cpe, "total": total, "cves": cves}
+    if avec_eol:
+        try:
+            resultat["eol"] = infos_eol(session, actif)
+        except ErreurExposition as exc:
+            resultat["eol"] = {"erreur": str(exc)}
+    return resultat
 
 
 def ligne_cve(cve: dict) -> str:
@@ -311,6 +385,23 @@ def rendre_texte(resultat: dict) -> str:
         f"  {resultat.get('total', 0)} CVE, dont "
         f"{sum(1 for c in resultat.get('cves', []) if c.get('kev'))} dans CISA KEV",
     ]
+    eol = resultat.get("eol")
+    if isinstance(eol, dict) and not eol.get("erreur"):
+        if eol.get("derniere_version"):
+            lignes.append(
+                f"  Derniere version du cycle {eol.get('cycle')} : "
+                f"{eol['derniere_version']} ({eol.get('date_derniere_version') or '?'})")
+            if eol.get("retard") is not None:
+                lignes.append(f"  Retard de patch : {eol['retard']} version(s)")
+        if eol.get("eol"):
+            etat = "FIN DE VIE" if eol.get("en_fin_de_vie") else "fin de vie annoncee"
+            lignes.append(f"  {etat} : {eol['eol']}")
+        elif eol.get("cycle"):
+            lignes.append("  Fin de vie : aucune date annoncee")
+        if eol.get("raison"):
+            lignes.append(f"  Fin de vie : {eol['raison']}")
+    elif isinstance(eol, dict) and eol.get("erreur"):
+        lignes.append(f"  Fin de vie : indisponible ({eol['erreur']})")
     for cve in sorted(resultat.get("cves", []),
                       key=lambda c: (not c.get("kev"), -(c.get("cvss") or 0))):
         lignes.append("  " + ligne_cve(cve))
