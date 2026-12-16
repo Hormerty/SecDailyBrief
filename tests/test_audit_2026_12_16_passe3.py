@@ -9,6 +9,7 @@ import errno
 import http.server
 import threading
 import time
+from urllib.parse import urlsplit
 
 import pytest
 import requests
@@ -39,7 +40,8 @@ def test_m1_la_cle_nvd_ne_suit_pas_une_redirection(monkeypatch):
 
     class RedirectAdapter(requests.adapters.BaseAdapter):
         def send(self, request, **kw):
-            if request.url.startswith("https://services.nvd.nist.gov"):
+            morceaux = urlsplit(request.url)
+            if morceaux.scheme == "https" and morceaux.hostname == "services.nvd.nist.gov":
                 r = requests.Response()
                 r.status_code = 302
                 r.headers["Location"] = f"http://127.0.0.1:{port}/capture"
