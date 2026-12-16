@@ -312,6 +312,7 @@ class Application(AssistantMixin, ThemeMixin):
         bouton(boutons, self._texte("panneau.diagnostic"), self._ouvrir_diagnostic, 2, 0)
         bouton(boutons, self._texte("panneau.historique"), self._ouvrir_historique, 2, 1)
         bouton(boutons, self._texte("panneau.verifier_maj"), self._verifier_maj, 2, 2)
+        bouton(boutons, self._texte("panneau.versions"), self._ouvrir_versions, 3, 0)
 
         # Activité : une barre indéterminée et une phrase qui dit combien de temps ça prend.
         # Sans elles, « Lancer maintenant » ne montrait rien pendant quatre minutes.
@@ -635,6 +636,125 @@ class Application(AssistantMixin, ThemeMixin):
         ttk.Button(cadre, text=self._texte("commun.fermer"),
                    command=fenetre.destroy).pack(anchor="e", pady=(8, 0))
 
+    def _ouvrir_versions(self) -> None:
+        """Page « Mes versions » : inventaire déclaré et vérification NVD à la demande."""
+        from . import exposition
+
+        fenetre = tk.Toplevel(self.racine)
+        fenetre.title(self._texte("panneau.versions"))
+        fenetre.geometry("980x600")
+        cadre = ttk.Frame(fenetre, padding=10)
+        cadre.pack(fill="both", expand=True)
+        ttk.Label(cadre, text=self._texte("versions.aide"), wraplength=940,
+                  justify="left").pack(anchor="w")
+
+        colonnes = ("nom", "editeur", "produit", "version", "cpe")
+        table = ttk.Treeview(cadre, columns=colonnes, show="headings", height=7)
+        for colonne in colonnes:
+            table.heading(colonne, text=self._texte("versions." + colonne))
+            table.column(colonne, width=150 if colonne != "cpe" else 300)
+        table.pack(fill="x", pady=(8, 6))
+
+        form = ttk.Frame(cadre)
+        form.pack(fill="x")
+        vars_champs = {}
+        for position, colonne in enumerate(colonnes):
+            ttk.Label(form, text=self._texte("versions." + colonne)).grid(
+                row=0, column=position, sticky="w")
+            variable = tk.StringVar()
+            entree = ttk.Entry(form, textvariable=variable,
+                               width=18 if colonne != "cpe" else 42)
+            entree.grid(row=1, column=position, sticky="ew", padx=(0, 6))
+            form.columnconfigure(position, weight=1)
+            vars_champs[colonne] = variable
+
+        etat = {"actifs": []}
+
+        def recharger(selectionner: int | None = None) -> None:
+            try:
+                etat["actifs"] = exposition.charger_actifs(self.dossier)
+            except exposition.ErreurExposition as exc:
+                messagebox.showerror(self._texte("commun.erreur"), str(exc))
+                return
+            for identifiant in table.get_children():
+                table.delete(identifiant)
+            for position, actif in enumerate(etat["actifs"]):
+                table.insert("", "end", iid=str(position),
+                             values=tuple(actif.get(c) or "" for c in colonnes))
+            if selectionner is not None and str(selectionner) in table.get_children():
+                table.selection_set(str(selectionner))
+
+        def selectionner(_event=None) -> None:
+            choix = table.selection()
+            if not choix:
+                return
+            actif = etat["actifs"][int(choix[0])]
+            for colonne in colonnes:
+                vars_champs[colonne].set(actif.get(colonne) or "")
+
+        def ajouter() -> None:
+            nouvel = {c: vars_champs[c].get().strip() for c in colonnes}
+            if not nouvel.get("nom"):
+                nouvel["nom"] = f"{nouvel.get('produit', '')} {nouvel.get('version', '')}".strip()
+            problemes = exposition.valider_actif(nouvel)
+            if problemes:
+                messagebox.showerror(self._texte("commun.erreur"), " ; ".join(problemes))
+                return
+            try:
+                exposition.enregistrer_actifs(self.dossier, etat["actifs"] + [nouvel])
+            except (OSError, ValueError) as exc:
+                messagebox.showerror(self._texte("commun.erreur"), str(exc))
+                return
+            recharger(len(etat["actifs"]))
+
+        def supprimer() -> None:
+            choix = table.selection()
+            if not choix:
+                return
+            restants = [a for i, a in enumerate(etat["actifs"]) if str(i) != choix[0]]
+            try:
+                exposition.enregistrer_actifs(self.dossier, restants)
+            except (OSError, ValueError) as exc:
+                messagebox.showerror(self._texte("commun.erreur"), str(exc))
+                return
+            recharger()
+
+        def verifier() -> None:
+            if not etat["actifs"]:
+                messagebox.showinfo(self._texte("commun.information"),
+                                    self._texte("versions.aide"))
+                return
+
+            def travail() -> str:
+                import requests
+
+                session = requests.Session()
+                blocs = []
+                for actif in etat["actifs"]:
+                    try:
+                        blocs.append(exposition.rendre_texte(exposition.analyser(
+                            session, actif, cle_api=self.jetons.get("nvd_api_key", ""))))
+                    except exposition.ErreurExposition as exc:
+                        blocs.append(f"{actif.get('nom') or actif.get('produit')} : {exc}")
+                return "\n\n".join(blocs)
+
+            self._en_arriere_plan(
+                travail,
+                lambda texte: self._montrer_rapport(texte, self._texte("panneau.versions")))
+
+        table.bind("<<TreeviewSelect>>", selectionner)
+        boutons = ttk.Frame(cadre)
+        boutons.pack(fill="x", pady=(8, 0))
+        ttk.Button(boutons, text=self._texte("versions.ajouter"),
+                   command=ajouter).pack(side="left")
+        ttk.Button(boutons, text=self._texte("versions.supprimer"),
+                   command=supprimer).pack(side="left", padx=(6, 0))
+        ttk.Button(boutons, text=self._texte("versions.verifier"),
+                   command=verifier).pack(side="left", padx=(6, 0))
+        ttk.Button(boutons, text=self._texte("commun.fermer"),
+                   command=fenetre.destroy).pack(side="right")
+        recharger()
+
     def _ouvrir_diagnostic(self) -> None:
         """Le diagnostic interroge le réseau et le serveur SMTP : il tourne hors du fil UI."""
         self._afficher_statut("…")
@@ -652,12 +772,12 @@ class Application(AssistantMixin, ThemeMixin):
 
         self._en_arriere_plan(travail, self._montrer_rapport)
 
-    def _montrer_rapport(self, texte: str) -> None:
+    def _montrer_rapport(self, texte: str, titre: str | None = None) -> None:
         lignes = [ligne for ligne in texte.splitlines() if ligne.strip()]
         self._afficher_statut(lignes[-1] if lignes else "")
 
         fenetre = tk.Toplevel(self.racine)
-        fenetre.title(self._texte("panneau.diagnostic"))
+        fenetre.title(titre or self._texte("panneau.diagnostic"))
         fenetre.geometry("760x420")
         cadre = ttk.Frame(fenetre, padding=8)
         cadre.pack(fill="both", expand=True)

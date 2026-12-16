@@ -42,6 +42,12 @@
 - **Nine interface languages**: French, English, Dutch, German, Spanish, Italian, Portuguese,
   Hindi, Chinese.
 - **Windows and Linux**, both built and tested in CI, and the Linux build verified by hand.
+- **Daily e-mail as text or PDF**: the `format_rapport` setting keeps the report in the e-mail
+  body (`texte`, default) or attaches it as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). Immediate
+  alerts stay in text.
+- **Exposure of your versions**: the **My versions** panel records the vendor, product and
+  version you run and asks NVD for the CVE that affect that exact CPE, with KEV, SSVC, fixed
+  version, end-of-life date and patch lag.
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
@@ -50,6 +56,20 @@ lists every source, and every candidate examined and refused with its measuremen
 
 The program does not run continuously: it wakes up, works for three to six minutes, then
 stops. No account, no intermediary server, no telemetry.
+
+### Exposure of your versions
+
+The **My versions** button opens an inventory of vendor, product and version. The check
+resolves the NVD CPE for the version (`cpeName`), lists the CVE that affect it, reads the
+CISA KEV and SSVC fields, derives the fixed version from the CPE ranges, and asks
+endoflife.date for the latest version of the cycle, the end-of-life date and the patch lag.
+It gives a reasoned exposure level, a short summary, actions, the top 15 CVE with the total,
+and the request behind each result. The inventory is kept in `actifs.json` in the data
+folder; the same check runs as `python -m secdailybrief --exposition`.
+
+If NVD returns no CPE for the product, the check falls back to a 90-day NVD keyword search.
+That result is marked approximate, gives no exposure level, and is never presented as a
+verdict.
 
 ## Why not an RSS reader?
 

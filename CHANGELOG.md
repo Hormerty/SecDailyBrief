@@ -4,6 +4,28 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.54, 16 December 2026
+
+### Added
+
+- Optional PDF attachment for the daily e-mail: `format_rapport` = `texte` (default) or `pdf`.
+  The body keeps its text and HTML parts; alerts stay text; if the PDF fails the mail leaves
+  without the attachment and the log says why.
+- Exposure mode: `actifs.json` (name, vendor, product, version), CPE resolution through NVD,
+  CVE query on the exact-version CPE, KEV, SSVC, fixed version and vendor-advisory links.
+  endoflife.date supplies the latest version of the cycle, the end-of-life date and the patch
+  lag. Available from `--exposition` and from the "My versions" panel (add, delete, check).
+  The report gives a motivated exposure level, a short executive summary, actions taken from
+  the facts (KEV deadlines, end of life, latest version), the top 15 CVEs with the total, and
+  the NVD and endoflife.date requests behind the result.
+  When NVD returns no CPE for the product, the check falls back to a 90-day keyword search
+  (`keywordSearch`), explicitly marked approximate: no exposure verdict is drawn from it.
+
+### Tests
+
+- 601 tests: 578 passed, 23 skipped on Windows; 593 passed, 8 skipped under Linux. `reportlab`
+  5.1.3 is declared in `pyproject.toml`, `requirements.txt` and the CI lock with its hashes.
+
 ## 1.8.53, 16 December 2026
 
 ### Fixed
