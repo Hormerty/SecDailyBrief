@@ -96,11 +96,16 @@ down so that no one has to ask for it.
    10 collectors, 198 sources.
 2. **Verify each claim against the current tree**, with a probe or a test - not by re-reading the
    report. A claim that does not reproduce is refused, and the probe that failed is quoted.
+   The report's claims about itself are claims too: its premises, its withdrawn points, its
+   "already corrected" and its "what holds up" sections are verified the same way.
 3. **Sort every point into one of three lists, each with its reason:**
    - *accepted* - true, and corrected in a branch, with a test that fails without the fix;
    - *accepted otherwise* - the fact holds but the proposed fix is not taken as written (wrong
      layer, too large, or it would undo a deliberate choice); say what is done instead;
    - *refused* - false, already corrected, or already documented; say where it is documented.
+   *Accepted* means a point corrected in the same pass, with the test red before and green
+   after. A message that only sorts the lists is not a finished triage. When an authorisation is
+   missing, write "accepted, pending ..." and ask for it in the same answer.
 4. **Answer on the pull request in English**, with the three lists, then **close it** when it
    carried no code: a third party may not read French, and the answer is the record. A report PR
    is not a merge candidate. A PR that carries a patch is reviewed like ours - branch, suite,
@@ -111,6 +116,19 @@ down so that no one has to ask for it.
 6. **Measure a new limit against the real payload.** A bound introduced by a fix is a claim of its own: the VulnCheck decompressed ceiling set to 48 MB was below the real 101 MB catalogue and silenced the source for a day. A threshold ships with the measurement that justifies it, and with a floor test.
 
 7. **Respect the provenance of the vendored component.** A finding that points at `vendor/veille.py` is reproduced on the vendored bytes, fixed in the engine repository, then pinned again: push the engine commit, `tools/fetch_engine.py --sha`, `--verify` and `--verify --reseau`, and a compatibility test that is red on the old copy. Hand-editing `vendor/veille.py` or `engine.json` is never a fix: `engine.verifier()` and the compatibility suite refuse a lock that no longer describes the bytes.
+
+8. **Work on the living target.** The triage is against `HEAD`, never against the snapshot the
+   report cites. If the report targets an earlier commit, say so; replay every finding on the
+   current tree or refuse it as stale. Do not re-report a closed finding.
+
+9. **Keep the trace.** Every external audit produces `docs/AUDIT-<date>.md`, even without a pull
+   request: a table of identifiers with verdict, evidence, commit and test; the corrected
+   premises; and what is still pending. The handover takes it up. The report is closed only
+   with that list shown.
+
+10. **Counters follow the fix.** A fix that changes a counter, a pin or a cited line updates the
+    documents concerned in the same lot, then replays the Windows and Linux suites, `ruff`,
+    `tools/relire_tests.py` and `tools/bump_version.py --check`.
 
 Two habits this came from:
 
