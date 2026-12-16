@@ -7,6 +7,7 @@ du base64, pour rester inspectable sans être lisible d'un coup d'œil.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import logging
 from pathlib import Path
@@ -39,8 +40,21 @@ def enregistrer(chemin: Path, mot_de_passe: str) -> None:
         # `proteger` peut écrire dans le trousseau : il doit être dans le verrou, sinon deux
         # écrivains entrelacent le trousseau et le marqueur, et un échec après `store` laisse
         # le trousseau changé alors que le fichier ne l'est pas.
+        # A15-M2 : dans ce cas, le marqueur du fichier est l'ancien et `dechiffrer` relit le
+        # nouveau contenu du trousseau : les autres secrets sont perdus. L'ancienne valeur est
+        # lue avant l'écriture et remise dans le coffre si le remplacement échoue.
+        try:
+            ancien = charger(chemin)
+        except (OSError, ValueError):
+            ancien = None
         donnees = base64.b64encode(proteger(mot_de_passe))
-        stockage.ecrire_atomique(chemin, donnees)
+        try:
+            stockage.ecrire_atomique(chemin, donnees)
+        except BaseException:
+            if ancien is not None:
+                with contextlib.suppress(OSError, ValueError):
+                    proteger(ancien)
+            raise
 
 
 def charger(chemin: Path) -> str | None:

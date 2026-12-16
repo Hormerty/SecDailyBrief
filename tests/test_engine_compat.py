@@ -169,6 +169,52 @@ def test_le_moteur_refuse_une_section_nulle_et_l_application_aussi(tmp_path):
         assert config.valider_perimetre({section: None}), f"l'application accepte {section}: null"
 
 
+def test_les_deux_validateurs_de_perimetre_disent_la_meme_chose():
+    """A15-M3 : l'application ne doit déclarer sain que ce que le moteur accepte."""
+    from secdailybrief import config
+
+    fiche = {"flag": "FR", "name": "France", "keywords": ["france"],
+             "links": [["ANSSI", "https://www.cert.ssi.gouv.fr/"]]}
+    echanti = {
+        "valide": {"countries": {"FR": fiche}, "stack": {"Box": ["box"]},
+                   "targets": ["struts"]},
+        "pays_sans_links": {"countries": {"FR": {"flag": "FR", "name": "France",
+                                                "keywords": ["france"]}}},
+        "lien_http": {"countries": {"FR": {**fiche, "links": [["x", "http://exemple.test"]]}}},
+        "commentaire": {"_commentaire": "note", "stack": {}},
+        "stack_null": {"stack": None},
+        "stack_produit_null": {"stack": {"Box": None}},
+        "cibles_vides": {"targets": []},
+        "pays_vide": {"countries": {}},
+        "pays_null": {"countries": {"FR": None}},
+        "keywords_vides": {"countries": {"FR": {**fiche, "keywords": []}}},
+    }
+    for nom, perimetre in echanti.items():
+        problemes = config.valider_perimetre(perimetre)
+        try:
+            veille.valider_configuration(perimetre)
+            refuse_par_le_moteur = False
+        except veille.ConfigurationError:
+            refuse_par_le_moteur = True
+        assert bool(problemes) == refuse_par_le_moteur, (
+            nom, problemes, refuse_par_le_moteur)
+
+
+def test_le_moteur_epingle_ne_compte_plus_comme_affiche_un_article_coupe():
+    """A15-M4 : `liens_affiches` doit suivre les articles reellement rendus."""
+    articles = []
+    for rang in range(3):
+        articles.append(veille.Article(
+            source="Alertes", title=f"Article {rang}",
+            link=f"https://exemple.test/{rang}",
+            date=datetime.now(timezone.utc), score=50 - rang))
+    groupes = {"Alertes": articles}
+
+    liens = veille.liens_affiches(groupes, 2)
+
+    assert "https://exemple.test/2" not in liens
+
+
 # --- S2 : l'empreinte du moteur est vérifiée avant de l'exécuter ----------------------
 
 def test_le_moteur_epingle_est_conforme():

@@ -4,6 +4,21 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- External audit of 15 December 2026. A15-M2: the keyring is restored after a failed secret
+  write. A15-M3: perimeter validation applies the engine rules. A15-L1: the secret pipe is
+  written off the caller's thread. A15-L2: `ecrire_atomique` fsyncs the directory on POSIX.
+  A15-L8: the documentary guard catches "198 security sources". A15-M4 (engine):
+  `liens_affiches` no longer counts `top_priorities(groups)`.
+- Engine re-pinned to `2b49056`, 336 770 bytes, `sha256 bb6c81c3...`, with the compatibility
+  test that fails on the old copy. Engine PR #54 merged as `2b49056`.
+
+### Tests
+
+- Engine 297 passed, 1 skipped; application 566 (Windows 543 passed, 23 skipped; Ubuntu 558
+  passed, 8 skipped).
+
 ## 1.8.52, 15 December 2026
 
 Maintenance release: application behaviour is unchanged from 1.8.51. The public repository

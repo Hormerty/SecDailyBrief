@@ -89,8 +89,8 @@ def verifier_certificats() -> Verification:
     try:
         import certifi
     except Exception as exc:                 # noqa: BLE001 - binaire sans certifi
-        # Une exception non rattrapee ici annulait les autres verifications (onze sous
-        # Windows, douze sous Linux) : le diagnostic entier disparaissait pour un paquet absent.
+        # Une exception non rattrapee ici annulait les autres verifications (douze sous
+        # Windows, treize sous Linux) : le diagnostic entier disparaissait pour un paquet absent.
         return Verification("Certificats TLS", ECHEC, f"certifi introuvable : {exc}")
 
     chemin = Path(certifi.where())

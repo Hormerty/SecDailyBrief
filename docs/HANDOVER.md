@@ -6,6 +6,49 @@ in the private archive `Hormerty/SecDailyBrief-archive`. References below to old
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pins
 `d36e4b4`.
 
+## Third-party audit of 14 December 2026 - triaged on 15 December, local only
+
+The report targeted `3c5d854` (branch `arena/...`, engine `1f85d335`, 1.8.49). It was triaged
+against `main` at `229b52c` with engine `d36e4b4`.
+
+- *Refused, already corrected*: H-1 (erase leaves `rapport.txt`, `derniere_veille.json`,
+  `.moteur.verrou`: listed in `_effacer_fichiers`, tests in `test_app_smoke.py` and
+  `test_engine_compat.py`); M-1 (alert failure guard: `degradation_reason` now applied in
+  `_main_alert_sous_verrou`); B-1, B-2, B-3, B-4, B-5, B-6, B-8, B-9, B-10, B-11 and the dead
+  code list (each absent from the current tree).
+- *Accepted*: B-7 (`AUDIT.md` row 12 now resolved) and a stale count in a `doctor.py`
+  comment (now twelve on Windows, thirteen on Linux). Documentary only: no automated check
+  covers either; `git branch -a` shows only `main`.
+- *Not verifiable by the reporter*: `--verify --reseau`. Replayed here: OK for `d36e4b4`.
+- Checks: full suite 535 passed, 23 skipped before the two edits; `test_docs.py` and
+  `test_doctor.py` rerun after them (46 passed). Code Scanning on both repositories: no open
+  alert, as reported by the owner (not read through the API, which answers 401 without a token).
+- The two edits are local commit `826e952`, **not pushed**: `origin/main` does not carry it
+  and no tag is implied.
+
+## Third-party audit of 15 December 2026 - triaged 16 December, local branch `audit-2026-12-16`
+
+The report audited a local 1.8.49 snapshot (`3c5d854`, engine `1f85d335`) against public
+`v1.8.52`; it was triaged on `main` at `229b52c` plus the two local documentation commits.
+The verdicts and probes are in `docs/AUDIT-2026-12-16.md`.
+
+- *Refused, already corrected in 1.8.52*: A15-H1, A15-M1, A15-L3, A15-L4, A15-L5, A15-L6,
+  A15-L7, A15-L9.
+- *Accepted and fixed*: A15-M2 (the keyring is restored after a failed `ecrire_atomique`),
+  A15-M3 (`valider_perimetre` applies the engine rules), A15-L1 (`_remettre_secrets` writes in
+  a daemon thread), A15-L2 (directory fsync in `ecrire_atomique`), A15-L8 (`test_docs` catches
+  `198 security sources`). Each new test fails on the pre-fix sources and passes after.
+- *A15-M4, engine*: `liens_affiches` counted `top_priorities(groups)`. Engine PR #54 merged as
+  `2b49056` (297 passed, 1 skipped). `vendor/veille.py` re-pinned to `2b49056` (336 770
+  bytes, `sha256 bb6c81c3...`); `--verify` and `--verify --reseau` pass; the compatibility
+  test fails on the old `d36e4b4` copy and passes now; the README `SOURCES.md` link is updated.
+- The report's premise that no length ceiling exists (A15-L1) is false: `__main__.py` sets
+  `LONGUEUR_MAX_VALEUR = 32_000`. Its attribution of the missing directory fsync to S-14
+  (A15-L2) is also wrong: S-14 was the engine `_write_json_atomic`.
+- Checks: 543 passed, 23 skipped (Windows) and 558 passed, 8 skipped (Linux) after the fixes;
+  `ruff`, `relire_tests.py` and `bump_version.py --check` pass. Code Scanning was not read
+  through the API (401).
+
 ## 1.8.52 published on the new public history
 
 Release v1.8.52 was published on 15 December 2026 from the root commit

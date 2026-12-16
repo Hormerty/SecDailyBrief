@@ -45,7 +45,9 @@ def test_l_historique_est_synchronise_avant_d_etre_renomme(isole_donnees, monkey
 
     historique.enregistrer("ok", 1.0, "run")
 
-    assert ordre == ["fsync", "replace"], ordre
+    # A15-L2 : sous POSIX, le dossier est synchronise apres le remplacement.
+    assert ordre[:2] == ["fsync", "replace"], ordre
+    assert ordre[2:] in ([], ["fsync"]), ordre
     assert len(historique.charger()) == 1
 
 

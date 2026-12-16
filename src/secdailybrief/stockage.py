@@ -56,6 +56,19 @@ def ecrire_atomique(destination: Path, donnees: str | bytes) -> None:
                 fichier.flush()
                 os.fsync(fichier.fileno())
         _remplacer(provisoire, destination)
+        if os.name == "posix":
+            # A15-L2 : le `fsync` du provisoire ne rend pas durable le renommage lui-meme.
+            # Sans cette synchronisation du dossier, une coupure juste apres `os.replace`
+            # peut laisser l'ancien nom. Le moteur fait deja ce geste (`_write_json_atomic`).
+            try:
+                dossier = os.open(destination.parent, os.O_RDONLY)
+            except OSError:
+                dossier = None
+            if dossier is not None:
+                try:
+                    os.fsync(dossier)
+                finally:
+                    os.close(dossier)
     except BaseException:
         if descripteur is not None:
             os.close(descripteur)

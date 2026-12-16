@@ -103,7 +103,7 @@ def test_les_renvois_entre_documents_resolvent():
 
 
 def test_launch_annonce_le_bon_nombre_de_sources():
-    """m-4 : `docs/launch.md` disait 198 sources quand le code en a 199."""
+    """m-4 et A15-L8 : refuse « 198 » meme separe de « sources » par un mot."""
     texte = (RACINE / "docs" / "launch.md").read_text(encoding="utf-8")
-    assert "198 sources" not in texte
+    assert not re.search(r"\b198\b.{0,40}\bsources?\b", texte, re.IGNORECASE)
     assert "199 sources" in texte

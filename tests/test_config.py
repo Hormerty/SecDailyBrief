@@ -1,6 +1,8 @@
 """Tests de la configuration de l'application et du périmètre du moteur."""
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from secdailybrief import config, secrets, stockage
@@ -206,6 +208,38 @@ def test_un_echec_d_ecriture_laisse_le_secret_precedent(tmp_path, monkeypatch):
 
     assert secrets.charger_jetons(chemin)["smtp_password"] == "ancien"
     assert not list(tmp_path.glob("*.tmp")), "aucun provisoire ne doit rester"
+
+
+def test_un_echec_d_ecriture_restaure_le_trousseau(tmp_path, monkeypatch):
+    """A15-M2 : `proteger` a deja change le coffre ; un os.replace en echec doit le remettre."""
+    from secdailybrief import plateforme
+
+    coffre = {}
+
+    def chiffrer(texte):
+        coffre["valeur"] = texte
+        return b"secret-service"
+
+    def dechiffrer(chiffre):
+        if chiffre == b"secret-service":
+            return coffre["valeur"]
+        return chiffre.decode("utf-8")
+
+    monkeypatch.setattr(plateforme, "chiffrer", chiffrer)
+    monkeypatch.setattr(plateforme, "dechiffrer", dechiffrer)
+    chemin = tmp_path / "secret.dpapi"
+    ancien = {"smtp_password": "ancien", "github_token": "ghp_x"}
+    secrets.enregistrer_jetons(chemin, ancien)
+
+    def refuse(*a, **k):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(stockage.os, "replace", refuse)
+    with pytest.raises(OSError):
+        secrets.enregistrer_jetons(chemin, {"smtp_password": "nouveau"})
+
+    assert base64.b64decode(chemin.read_bytes()) == b"secret-service"
+    assert secrets.charger_jetons(chemin) == ancien
 
 
 def test_un_fichier_json_qui_n_est_pas_un_objet_est_refuse(tmp_path):
