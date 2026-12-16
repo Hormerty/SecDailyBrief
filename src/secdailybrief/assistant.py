@@ -638,10 +638,11 @@ class AssistantMixin:
 
     def _webhooks_en_clair(self) -> bool:
         """Un webhook actif en http : l'URL porte le secret, le contenu des alertes suit."""
-        return any(
-            actif.get() and configuration.webhook_non_chiffre(url.get())
-            for actif, url in ((self.var_slack_on, self.var_slack),
-                               (self.var_discord_on, self.var_discord)))
+        return configuration.webhooks_en_clair(
+            {"slack": bool(self.var_slack_on.get()),
+             "discord": bool(self.var_discord_on.get())},
+            {"slack": self.var_slack.get(), "discord": self.var_discord.get()},
+        )
 
     def _precedent_planification(self) -> None:
         self._collecter_canaux()
@@ -716,11 +717,20 @@ class AssistantMixin:
         # Un seul filet autour des trois écritures, et l'état en mémoire n'est remplacé qu'après
         # le dernier succès : sans cela, config.json portait les nouvelles adresses et le fichier
         # secret les anciens webhooks, sans que personne ne le sache.
+        anciens_jetons = dict(self.jetons)
+        jetons_ecrits = False
         try:
             secrets.enregistrer_jetons(paths.chemin_secret(), jetons)
+            jetons_ecrits = True
             configuration.enregistrer(self.dossier, self.brouillon)
             configuration.enregistrer_perimetre(self.dossier, self.perimetre)
         except Exception as exc:            # noqa: BLE001 - on rapporte, on ne masque pas
+            if jetons_ecrits:
+                try:
+                    secrets.enregistrer_jetons(paths.chemin_secret(), anciens_jetons)
+                except Exception as retour:     # noqa: BLE001 - le premier echec reste celui qu'on montre
+                    logging_setup.journaliser(paths.chemin_journal()).exception(
+                        "Restauration des anciens jetons impossible : %s", retour)
             logging_setup.journaliser(paths.chemin_journal()).exception(
                 "Enregistrement impossible : %s", exc)
             messagebox.showerror(self._texte("commun.erreur"),

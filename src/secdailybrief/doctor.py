@@ -284,7 +284,7 @@ def verifier_vulncheck(jetons: dict, session=None) -> Verification:
                             "aucune cle : la source est ignoree (console.vulncheck.com)")
     client = session or requests
     try:
-        reponse = client.get(VULNCHECK_URL, timeout=10, stream=True,
+        reponse = client.get(VULNCHECK_URL, timeout=10, stream=True, allow_redirects=False,
                              headers={"Accept": "application/json",
                                       "Authorization": f"Bearer {jeton}"})
         try:

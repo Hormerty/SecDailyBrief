@@ -55,6 +55,10 @@ def _adresse_valide(valeur: str | None) -> bool:
     # tard, hors de tout message nommant le champ : refuse ici, ou l'adresse est dite valide.
     if "\x00" in texte:
         return False
+    # Un expediteur non ASCII n'est pas accepte par le chemin SMTP : le refuser ici plutot
+    # que de laisser echouer l'envoi a 06:00 sur un UnicodeEncodeError.
+    if not texte.isascii():
+        return False
     return ADRESSE_VALIDE.fullmatch(texte) is not None
 
 
@@ -512,6 +516,14 @@ def webhook_non_chiffre(url: str) -> bool:
     except ValueError:
         # `urlsplit("http://[::1")` lève : une adresse malformée n'est pas un webhook http.
         return False
+
+
+def webhooks_en_clair(actifs: dict[str, bool], valeurs: dict[str, str]) -> bool:
+    """Vrai si un webhook Slack ou Discord actif est en http (logique pure, sans tkinter)."""
+    return any(
+        bool(actifs.get(canal)) and webhook_non_chiffre(valeurs.get(canal) or "")
+        for canal in ("slack", "discord")
+    )
 
 
 def cle_api_invalide(nom: str, valeur: str) -> str | None:
