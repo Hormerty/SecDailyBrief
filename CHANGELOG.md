@@ -16,6 +16,8 @@ Changes accumulate here between two versions. When one is cut, this section beco
   The report gives a motivated exposure level, a short executive summary, actions taken from
   the facts (KEV deadlines, end of life, latest version), the top 15 CVEs with the total, and
   the NVD and endoflife.date requests behind the result.
+  When NVD returns no CPE for the product, the check falls back to a 90-day keyword search
+  (`keywordSearch`), explicitly marked approximate: no exposure verdict is drawn from it.
 
 ## 1.8.53, 16 December 2026
 

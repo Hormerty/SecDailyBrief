@@ -273,3 +273,41 @@ def test_la_methode_nomme_les_requetes_nvd_et_endoflife():
     assert any("cpeName=" in l and CPE in l for l in lignes)
     assert any("endoflife.date/api/tomcat.json" in l for l in lignes)
     assert any("ssvcV203" in l for l in lignes)
+
+
+def test_la_recherche_par_mots_cles_utilise_keyword_et_la_fenetre():
+    from datetime import date
+
+    vu = {}
+
+    def repond(url, params):
+        vu.update(params)
+        return _Reponse({"totalResults": 1, "vulnerabilities": [{"cve": _cve_entree()}]})
+
+    cves, total = exposition.cves_par_mots_cles(
+        _Session(repond), "tomcat", jours=90, aujourd_hui=date(2026, 12, 16))
+
+    assert total == 1 and cves[0]["id"] == "CVE-2024-23672"
+    assert vu["keywordSearch"] == "tomcat"
+    assert vu["pubStartDate"].startswith("2026-09-17")
+    assert vu["pubEndDate"].startswith("2026-12-16")
+
+
+def test_sans_cpe_le_controle_bascule_en_approximatif_sans_verdict():
+    def repond(url, params):
+        if "/cpes/" in url:
+            return _Reponse({"products": []})
+        return _Reponse({"totalResults": 1, "vulnerabilities": [{"cve": _cve_entree()}]})
+
+    session = _Session(repond)
+    resultat = exposition.analyser(session, {
+        "nom": "Logiciel maison", "editeur": "editeur", "produit": "produit-maison",
+        "version": "1.2.3"}, avec_eol=False)
+
+    assert resultat["approximatif"] is True and resultat["cpe"] is None
+    assert resultat["recherche"] == {"mots_cles": "produit-maison", "fenetre_jours": 90}
+    assert exposition.niveau_exposition(resultat)["niveau"] == "non évalué"
+    assert "approximatif" in exposition.recommandations(resultat)[0].lower()
+    texte = exposition.rendre_texte(resultat)
+    assert "MODE APPROXIMATIF" in texte and "NON ÉVALUÉ" in texte
+    assert "keywordSearch=" in texte and "pas un verdict" in texte

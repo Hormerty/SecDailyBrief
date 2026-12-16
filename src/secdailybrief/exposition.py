@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import stockage
@@ -24,6 +24,7 @@ URL_EOL_ALL = "https://endoflife.date/api/all.json"
 URL_EOL = "https://endoflife.date/api/{slug}.json"
 MAX_ACTIFS = 100
 MAX_CVE_AFFICHEES = 15
+FENETRE_MOTS_CLES_JOURS = 90
 
 #: Ce qu'un actif doit porter : un nom libre, éditeur, produit, version. `cpe` est optionnel.
 CHAMPS_ACTIF = ("nom", "editeur", "produit", "version")
@@ -333,22 +334,67 @@ def cves_de_la_version(session, cpe: str) -> tuple[list[dict], int]:
     return entrees, total
 
 
+def cves_par_mots_cles(session, produit: str, jours: int = FENETRE_MOTS_CLES_JOURS,
+                       aujourd_hui: date | None = None) -> tuple[list[dict], int]:
+    """Filet quand aucun CPE n'existe : `keywordSearch` sur les `jours` derniers jours.
+
+    Le résultat n'est PAS une exposition : la requête peut ramener des CVE d'un autre produit
+    dont la description cite le même mot. L'appelant marque le résultat `approximatif` et ne
+    rend pas de niveau d'exposition.
+    """
+    fin = aujourd_hui or date.today()
+    debut = fin - timedelta(days=jours)
+    params = {
+        "keywordSearch": produit,
+        "pubStartDate": debut.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "pubEndDate": fin.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "resultsPerPage": 2000,
+    }
+    entrees: list[dict] = []
+    total = 0
+    index = 0
+    for _ in range(20):
+        params["startIndex"] = index
+        donnees = _get_json(session, URL_CVES, params)
+        total = int(donnees.get("totalResults") or 0)
+        lot = donnees.get("vulnerabilities") or []
+        if not lot:
+            break
+        for element in lot:
+            cve = (element or {}).get("cve") if isinstance(element, dict) else None
+            if isinstance(cve, dict):
+                entrees.append(normaliser_cve(cve, ""))
+        index += len(lot)
+        if index >= total:
+            break
+    return entrees, total
+
+
 def analyser(session, actif: dict, *, avec_eol: bool = True) -> dict:
-    """Résout le CPE (si absent), interroge NVD et rend le résultat complet d'un actif."""
+    """Résout le CPE, interroge NVD par CPE ou, si aucun CPE, par mots-clés (approximatif)."""
     actif = _actif_propre(actif)
     cpe = actif.get("cpe")
+    approximatif = False
     if not cpe:
         prefixes = trouver_cpes(session, actif["editeur"], actif["produit"])
         if not prefixes:
-            raise ErreurExposition(
-                f"aucun CPE NVD pour {actif['editeur']} {actif['produit']}")
-        if len(prefixes) > 1:
+            approximatif = True
+        elif len(prefixes) > 1:
             raise ErreurExposition(
                 "plusieurs CPE NVD pour ce produit ; précisez le champ cpe : "
                 + ", ".join(prefixes))
-        cpe = cpe_pour_version(prefixes[0], actif["version"])
-    cves, total = cves_de_la_version(session, cpe)
-    resultat = {**actif, "cpe": cpe, "total": total, "cves": cves}
+        else:
+            cpe = cpe_pour_version(prefixes[0], actif["version"])
+    if approximatif:
+        cves, total = cves_par_mots_cles(session, actif["produit"])
+        resultat = {**actif, "cpe": None, "total": total, "cves": cves,
+                    "approximatif": True,
+                    "recherche": {"mots_cles": actif["produit"],
+                                  "fenetre_jours": FENETRE_MOTS_CLES_JOURS}}
+    else:
+        cves, total = cves_de_la_version(session, cpe)
+        resultat = {**actif, "cpe": cpe, "total": total, "cves": cves,
+                    "approximatif": False}
     if avec_eol:
         try:
             resultat["eol"] = infos_eol(session, actif)
@@ -389,6 +435,10 @@ def niveau_exposition(resultat: dict) -> dict:
     Règle lisible : KEV sur la version -> critique ; cycle en fin de vie, ou CVE de score
     9.0 ou plus -> élevé ; CVE de score 7.0 ou plus -> moyen ; sinon faible.
     """
+    if resultat.get("approximatif"):
+        return {"niveau": "non évalué",
+                "raison": "aucun CPE NVD : recherche par mots-clés approximative, "
+                          "pas un verdict d'exposition"}
     cves = resultat.get("cves") or []
     eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
     kev = [c for c in cves if c.get("kev")]
@@ -415,6 +465,13 @@ def niveau_exposition(resultat: dict) -> dict:
 
 def recommandations(resultat: dict) -> list[str]:
     """Actions tirées des faits : KEV, fin de vie, dernière version, corrections connues."""
+    if resultat.get("approximatif"):
+        actions = ["Aucun CPE NVD : résultat approximatif par mots-clés. Vérifier le produit "
+                   "et la version avant toute conclusion."]
+        kev = sum(1 for c in resultat.get("cves") or [] if c.get("kev"))
+        if kev:
+            actions.append(f"{kev} CVE listée(s) sont dans le CISA KEV : à vérifier en priorité.")
+        return actions
     actions: list[str] = []
     cves = resultat.get("cves") or []
     eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
@@ -449,6 +506,16 @@ def resume_executif(resultat: dict) -> str:
     nom = resultat.get("nom") or resultat.get("produit") or "actif"
     cves = resultat.get("cves") or []
     kev = sum(1 for c in cves if c.get("kev"))
+    if resultat.get("approximatif"):
+        recherche = resultat.get("recherche") or {}
+        phrases = [f"{nom} ({resultat.get('produit')} {resultat.get('version')}) : aucun CPE "
+                   "NVD trouvé, niveau d'exposition non évalué."]
+        if cves:
+            phrases.append(
+                f"Une recherche par mots-clés sur {recherche.get('fenetre_jours', '?')} jours "
+                f"ramène {resultat.get('total', len(cves))} CVE, dont {kev} dans le CISA KEV ; "
+                "ce n'est pas une preuve d'exposition.")
+        return " ".join(phrases)
     phrases = [f"{nom} ({resultat.get('produit')} {resultat.get('version')}) : "
                f"niveau d'exposition {verdict['niveau']}, {verdict['raison']}."]
     if cves:
@@ -471,9 +538,16 @@ def resume_executif(resultat: dict) -> str:
 
 def sources_et_methode(resultat: dict) -> list[str]:
     """Les requêtes qui établissent le résultat, pour qu'un lecteur puisse le rejouer."""
-    cpe = resultat.get("cpe") or ""
-    lignes = [f"NVD : {URL_CVES}?cpeName={cpe} "
-              f"({resultat.get('total', 0)} resultats, pagine jusqu'au total)"]
+    if resultat.get("approximatif"):
+        recherche = resultat.get("recherche") or {}
+        lignes = [f"NVD : {URL_CVES}?keywordSearch={recherche.get('mots_cles', '')} "
+                  f"({resultat.get('total', 0)} resultats sur "
+                  f"{recherche.get('fenetre_jours', '?')} jours, pagine jusqu'au total) "
+                  "[APPROXIMATIF : aucun CPE trouve ; pas un verdict d'exposition]"]
+    else:
+        cpe = resultat.get("cpe") or ""
+        lignes = [f"NVD : {URL_CVES}?cpeName={cpe} "
+                  f"({resultat.get('total', 0)} resultats, pagine jusqu'au total)"]
     eol = resultat.get("eol") if isinstance(resultat.get("eol"), dict) else {}
     if eol.get("slug"):
         lignes.append(f"endoflife.date : {URL_EOL.format(slug=eol['slug'])} "
@@ -492,7 +566,16 @@ def rendre_texte(resultat: dict) -> str:
     lignes = [
         f"{resultat.get('nom') or resultat.get('produit')} : "
         f"{resultat.get('editeur')} {resultat.get('produit')} {resultat.get('version')}",
-        f"  CPE : {resultat.get('cpe')}",
+    ]
+    if resultat.get("approximatif"):
+        recherche = resultat.get("recherche") or {}
+        lignes.append(
+            "  MODE APPROXIMATIF : aucun CPE NVD ; recherche par mots-cles "
+            f"'{recherche.get('mots_cles', '')}' sur {recherche.get('fenetre_jours', '?')} jours. "
+            "Ce n'est pas un verdict d'exposition.")
+    else:
+        lignes.append(f"  CPE : {resultat.get('cpe')}")
+    lignes = lignes + [
         f"  {resultat.get('total', 0)} CVE, dont "
         f"{sum(1 for c in resultat.get('cves', []) if c.get('kev'))} dans CISA KEV",
         f"  Exposition : {verdict['niveau'].upper()} - {verdict['raison']}",
