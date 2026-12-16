@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.53, 16 December 2026
+
 ### Fixed
 
 - External audit of 15 December 2026. A15-M2: the keyring is restored after a failed secret
@@ -13,6 +15,15 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `liens_affiches` no longer counts `top_priorities(groups)`.
 - Engine re-pinned to `2b49056`, 336 770 bytes, `sha256 bb6c81c3...`, with the compatibility
   test that fails on the old copy. Engine PR #54 merged as `2b49056`.
+
+### Added
+
+- `docs/RELEASE.md`: external-audit triage rules 2, 3, 8, 9, 10 and 11 (verify the report's own
+  claims, correct in the same pass, work on HEAD, keep the trace, counters follow the fix,
+  scan for private data before any push). The three briefs of 16 December have their
+  triage record: `docs/AUDIT-2026-12-16-A.md`, `-B.md`, `-C.md`; no finding was accepted.
+- `docs/RELEASE.md`: "After every change: code scanning" (check the alerts of both
+  repositories after any change, wait for the scan, decide on every new alert).
 
 ### Tests
 

@@ -42,7 +42,7 @@ before every build and every run, and never writes to it.
 | 9 | Secrets passed to the child process in its environment | low | resolved 1.8.43; documented memory limit |
 | 10 | `tzdata` is not pinned | low | fixed 1 Dec |
 | 11 | No `SECURITY.md` | process | fixed 1 Dec |
-| 12 | Three stale local branches | housekeeping | resolved: only `main` remains (`git branch -a`, 15 Dec) |
+| 12 | Three stale local branches | housekeeping | resolved 15 Dec 2026: only `main` existed then; branches created after 15 Dec are work branches |
 
 ### 3 and 4. Dependency monitoring and code scanning, fixed
 

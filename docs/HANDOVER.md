@@ -1,10 +1,20 @@
-# Handover, 15 December 2026 (new public history, 1.8.52)
+# Handover, 16 December 2026 (1.8.53 on the public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
-tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pins
-`d36e4b4`.
+tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
+`d36e4b4`, and 1.8.53 pins `2b49056`.
+
+## Triage briefs of 16 December 2026 (A, B, C)
+
+Three briefs were triaged against `main` `6100a78` and 1.8.52 (engine `2b49056`). No finding
+was accepted: A and B repeat six false or unfounded findings, B cites a commit that does not
+exist (`a1b2c3d4...`), and C relies on erroneous fetch paths and a date before the
+repository's creation. See `docs/AUDIT-2026-12-16-A.md`, `-B.md`, `-C.md`. Private-data scan
+of tracked files and history, before this push: no personal address, token or user path;
+only test placeholders (including `quelquun@outlook.com` and `93.184.216.34`) and GitHub
+noreply authors.
 
 ## Third-party audit of 14 December 2026 - triaged on 15 December, local only
 
@@ -46,8 +56,9 @@ The verdicts and probes are in `docs/AUDIT-2026-12-16.md`.
   `LONGUEUR_MAX_VALEUR = 32_000`. Its attribution of the missing directory fsync to S-14
   (A15-L2) is also wrong: S-14 was the engine `_write_json_atomic`.
 - Checks: 543 passed, 23 skipped (Windows) and 558 passed, 8 skipped (Linux) after the fixes;
-  `ruff`, `relire_tests.py` and `bump_version.py --check` pass. Code Scanning was not read
-  through the API (401).
+  `ruff`, `relire_tests.py` and `bump_version.py --check` pass. Code Scanning, read through
+  the authenticated API before and after the merges: 0 open alert on both repositories;
+  analyses of `1cb53da` and `2b49056` reported 0 results.
 
 ## 1.8.52 published on the new public history
 
