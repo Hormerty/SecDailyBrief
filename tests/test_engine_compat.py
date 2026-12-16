@@ -200,6 +200,21 @@ def test_les_deux_validateurs_de_perimetre_disent_la_meme_chose():
             nom, problemes, refuse_par_le_moteur)
 
 
+def test_le_moteur_epingle_ne_compte_plus_comme_affiche_un_article_coupe():
+    """A15-M4 : `liens_affiches` doit suivre les articles reellement rendus."""
+    articles = []
+    for rang in range(3):
+        articles.append(veille.Article(
+            source="Alertes", title=f"Article {rang}",
+            link=f"https://exemple.test/{rang}",
+            date=datetime.now(timezone.utc), score=50 - rang))
+    groupes = {"Alertes": articles}
+
+    liens = veille.liens_affiches(groupes, 2)
+
+    assert "https://exemple.test/2" not in liens
+
+
 # --- S2 : l'empreinte du moteur est vérifiée avant de l'exécuter ----------------------
 
 def test_le_moteur_epingle_est_conforme():

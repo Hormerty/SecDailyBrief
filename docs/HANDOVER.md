@@ -34,20 +34,18 @@ The verdicts and probes are in `docs/AUDIT-2026-12-16.md`.
 
 - *Refused, already corrected in 1.8.52*: A15-H1, A15-M1, A15-L3, A15-L4, A15-L5, A15-L6,
   A15-L7, A15-L9.
-- *Accepted and fixed on the local branch*: A15-M2 (the keyring is restored after a failed
-  `ecrire_atomique`), A15-M3 (`valider_perimetre` applies the engine rules),
-  A15-L1 (`_remettre_secrets` writes in a daemon thread), A15-L2 (directory fsync in
-  `ecrire_atomique`), A15-L8 (`test_docs` catches `198 security sources`). Each new test
-  fails on the pre-fix sources and passes after.
-- *Accepted, engine only*: A15-M4 (`liens_affiches` counted `top_priorities(groups)`).
-  Fixed on the engine branch `audit-2026-12-16` (297 passed, 1 skipped). **Not pushed, not
-  re-pinned**: `vendor/veille.py` still pins `d36e4b4` and carries the defect until the push,
-  `tools/fetch_engine.py --sha`, `--verify`, `--verify --reseau` and the red-on-old-copy
-  compatibility test are done.
+- *Accepted and fixed*: A15-M2 (the keyring is restored after a failed `ecrire_atomique`),
+  A15-M3 (`valider_perimetre` applies the engine rules), A15-L1 (`_remettre_secrets` writes in
+  a daemon thread), A15-L2 (directory fsync in `ecrire_atomique`), A15-L8 (`test_docs` catches
+  `198 security sources`). Each new test fails on the pre-fix sources and passes after.
+- *A15-M4, engine*: `liens_affiches` counted `top_priorities(groups)`. Engine PR #54 merged as
+  `2b49056` (297 passed, 1 skipped). `vendor/veille.py` re-pinned to `2b49056` (336 770
+  bytes, `sha256 bb6c81c3...`); `--verify` and `--verify --reseau` pass; the compatibility
+  test fails on the old `d36e4b4` copy and passes now; the README `SOURCES.md` link is updated.
 - The report's premise that no length ceiling exists (A15-L1) is false: `__main__.py` sets
   `LONGUEUR_MAX_VALEUR = 32_000`. Its attribution of the missing directory fsync to S-14
   (A15-L2) is also wrong: S-14 was the engine `_write_json_atomic`.
-- Checks: 542 passed, 23 skipped (Windows) and 557 passed, 8 skipped (Linux) after the fixes;
+- Checks: 543 passed, 23 skipped (Windows) and 558 passed, 8 skipped (Linux) after the fixes;
   `ruff`, `relire_tests.py` and `bump_version.py --check` pass. Code Scanning was not read
   through the API (401).
 
