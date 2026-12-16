@@ -71,19 +71,8 @@ costs a version number that can never be reused.
 
 ## After every change: code scanning
 
-Every change - code, test, dependency or documentation - is followed by a review of the
-code scanning alerts of both repositories: the application at
-<https://github.com/Hormerty/SecDailyBrief/security/code-scanning> and the engine at
-<https://github.com/Hormerty/Sec_Daily_report-/security/code-scanning>.
-
-Wait for the scan of the commit that carries the change to finish. For every new or reopened
-alert, reproduce the finding; then correct it with a test that would fail without the fix, or
-record a reasoned dismissal. Do not leave an alert open without a decision. Check the default
-branch after the push or merge as well: the pull-request scan does not replace the post-merge
-scan.
-
-This does not replace the review gate: the gate reads the change, code scanning watches what a
-mechanical analyser can see.
+This is rule 8 of the nine audit rules below. It applies to every change, not only to an
+external audit.
 
 ## An external pull request arrives
 
@@ -91,50 +80,72 @@ A report, an audit or a suggested fix from outside is triaged the same way every
 triage does not depend on who writes it or on the mood of the session. It is a habit written
 down so that no one has to ask for it.
 
-1. **Read it whole, and list its claims.** Each finding, each number, each `file:line` is a
-   claim. A count in a report is verified like a line of code: 164 domains, 29 literals,
-   10 collectors, 198 sources.
-2. **Verify each claim against the current tree**, with a probe or a test - not by re-reading the
-   report. A claim that does not reproduce is refused, and the probe that failed is quoted.
-   The report's claims about itself are claims too: its premises, its withdrawn points, its
-   "already corrected" and its "what holds up" sections are verified the same way.
-3. **Sort every point into one of three lists, each with its reason:**
-   - *accepted* - true, and corrected in a branch, with a test that fails without the fix;
-   - *accepted otherwise* - the fact holds but the proposed fix is not taken as written (wrong
-     layer, too large, or it would undo a deliberate choice); say what is done instead;
-   - *refused* - false, already corrected, or already documented; say where it is documented.
-   *Accepted* means a point corrected in the same pass, with the test red before and green
-   after. A message that only sorts the lists is not a finished triage. When an authorisation is
-   missing, write "accepted, pending ..." and ask for it in the same answer.
-4. **Answer on the pull request in English**, with the three lists, then **close it** when it
-   carried no code: a third party may not read French, and the answer is the record. A report PR
-   is not a merge candidate. A PR that carries a patch is reviewed like ours - branch, suite,
-   review gate - and merged only by merge commit.
-5. **Carry the accepted points into the handover**, in the same words as the answer, so the next
-   session does not triage them again.
+The eleven triage rules and the seven closure points are merged below into nine rules, with
+duplicates removed. The workspace `AGENTS.md` repeats the same nine rules in French, in the
+same order; a change to either list is made in both.
 
-6. **Measure a new limit against the real payload.** A bound introduced by a fix is a claim of its own: the VulnCheck decompressed ceiling set to 48 MB was below the real 101 MB catalogue and silenced the source for a day. A threshold ships with the measurement that justifies it, and with a floor test.
-
-7. **Respect the provenance of the vendored component.** A finding that points at `vendor/veille.py` is reproduced on the vendored bytes, fixed in the engine repository, then pinned again: push the engine commit, `tools/fetch_engine.py --sha`, `--verify` and `--verify --reseau`, and a compatibility test that is red on the old copy. Hand-editing `vendor/veille.py` or `engine.json` is never a fix: `engine.verifier()` and the compatibility suite refuse a lock that no longer describes the bytes.
-
-8. **Work on the living target.** The triage is against `HEAD`, never against the snapshot the
-   report cites. If the report targets an earlier commit, say so; replay every finding on the
-   current tree or refuse it as stale. Do not re-report a closed finding.
-
-9. **Keep the trace.** Every external audit produces `docs/AUDIT-<date>.md`, even without a pull
-   request: a table of identifiers with verdict, evidence, commit and test; the corrected
-   premises; and what is still pending. The handover takes it up. The report is closed only
-   with that list shown.
-
-10. **Counters follow the fix.** A fix that changes a counter, a pin or a cited line updates the
-    documents concerned in the same lot, then replays the Windows and Linux suites, `ruff`,
-    `tools/relire_tests.py` and `tools/bump_version.py --check`.
-
-11. **Scan for private data before any push.** Before pushing, scan the tracked files and the Git
-    history for e-mail addresses, IP addresses, user or host paths, tokens and private keys.
-    Fixtures and examples use documentation values (RFC 2606 domains, loopback and reserved
-    test addresses), never a real personal address. A test that needs a provider domain says
-    why next to it. Record the scan and its result in the handover or the audit answer.
+1. **Read the whole report and verify every claim on the living target.** List every claim:
+   each finding, each number, each `file:line`, including the report's premises, its withdrawn
+   points, its "already corrected" and its "what holds up" sections. A count in a report is
+   verified like a line of code. Verify each claim against the current tree, never against the
+   snapshot the report cites, with a command, a probe or a test and not by re-reading the report,
+   never on its word. If the report targets an earlier commit, say so; replay every finding on
+   the current tree or refuse it as stale. A claim that does not reproduce is refused, and the
+   probe that failed is quoted. Do not re-report a closed finding.
+2. **Sort every point into one of three lists and correct accepted points in the same pass.**
+   *accepted*: true, corrected in a branch, with a test that fails without the fix; *accepted
+   otherwise*: the fact holds but the proposed fix is not taken as written (wrong layer, too
+   large, or it would undo a deliberate choice), so say what is done instead; *refused*: false,
+   already corrected, or already documented, with the place where it is documented. *Accepted*
+   means corrected in the same pass, never "to fix later", with the test red before and green
+   after; a message that only sorts the lists is not a finished triage. Application points are
+   corrected in a local branch. When an authorisation is missing, write "accepted, pending ..."
+   and ask for it in the same answer.
+3. **Measure every new limit against the real payload.** A bound introduced by a fix is a claim
+   of its own: the threshold ships with the measurement that justifies it and with a floor
+   test. The VulnCheck decompressed ceiling set to 48 MB was below the real 101 MB catalogue
+   and silenced the source for a day.
+4. **Respect the provenance of the vendored component.** A finding that points at
+   `vendor/veille.py` is reproduced on the vendored bytes and fixed in the engine repository,
+   through its branch, test, pull request and merge. Push the engine commit only on the user's
+   explicit request; without it the point stays "accepted, pending authorisation". Then re-pin
+   with `tools/fetch_engine.py --sha`, `--verify` and `--verify --reseau`, with a compatibility
+   test that is red on the old copy and green after the re-pin. Hand-editing `vendor/veille.py`
+   or `engine.json` is never a fix: `engine.verifier()` and the compatibility suite refuse a
+   lock that no longer describes the bytes.
+5. **Update the documents and figures touched, then replay all the checks in the same lot.** A
+   fix that changes a counter, a pin or a cited line updates the documents concerned in the
+   same lot, including every counter and numerical promise it touches. Replay the Windows and
+   Linux suites, `ruff`, `tools/relire_tests.py` and `tools/bump_version.py --check`.
+6. **Keep the trace, answer on the pull request, and carry the decisions into the handover.**
+   Every external audit produces `docs/AUDIT-<date>.md`, even without a pull request: a table
+   of identifiers with verdict, evidence, commit and test; the corrected premises; and what is
+   still pending. Answer on the pull request in English with the three lists, then close it
+   when it carried no code: a third party may not read French, and the answer is the record. A
+   report PR is not a merge candidate. A PR that carries a patch is reviewed like ours (branch,
+   suite, review gate) and merged only by merge commit. Carry the triage answer and the accepted
+   points into `docs/HANDOVER.md` in the same words as the answer, so the next session does not
+   triage them again.
+7. **Scan for private data before any push.** Scan the tracked files and the Git history for
+   e-mail addresses, IP addresses, user or host paths, tokens and private keys. Fixtures and
+   examples use documentation values (RFC 2606 domains, loopback and reserved test addresses),
+   never a real personal address. A test that needs a provider domain says why next to it.
+   Record the scan and its result in the handover or the audit answer.
+8. **Review Code Scanning on both repositories after every change and after every push or
+   merge.** Every change (code, test, dependency or documentation) is followed by a review of
+   the Code Scanning alerts of both repositories: the application at
+   <https://github.com/Hormerty/SecDailyBrief/security/code-scanning> and the engine at
+   <https://github.com/Hormerty/Sec_Daily_report-/security/code-scanning>. Wait for the scan of
+   the commit carrying the change to finish. For every new or reopened alert, reproduce the
+   finding, then correct it with a test that would fail without the fix, or record a reasoned
+   dismissal; leave no alert open without a decision. Check the default branch after a push or
+   merge as well, since the pull-request scan does not replace the post-merge scan: wait for
+   the CodeQL analysis of the commits concerned, re-read the alerts of both repositories and
+   note the result. This does not replace the review gate: the gate reads the change, code
+   scanning watches what a mechanical analyser can see.
+9. **Declare the audit closed only with the evidence list shown.** The closing list states what
+   is corrected (commit, tests), what is refused (proof), and what remains explicitly pending
+   (and why).
 
 Two habits this came from:
 
