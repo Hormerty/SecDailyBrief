@@ -126,6 +126,8 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | A bullet and its continuation stay in one block, including across a blank line inside a CVE description | `tests/test_pdf_rapport.py::test_les_lignes_d_un_element_restent_dans_le_meme_bloc`, `tests/test_pdf_rapport.py::test_une_ligne_vide_dans_une_cve_ne_coupe_pas_son_element` |
 | The PDF carries real link annotations and section bookmarks | `tests/test_pdf_rapport.py::test_le_pdf_produit_des_liens_et_des_signets` |
 | Every page carries its page number | `tests/test_pdf_rapport.py::test_le_pdf_numerote_ses_pages` |
+| In PDF mode the e-mail carries the PDF alone, not a second text/HTML copy of the report | `tests/test_pdf_rapport.py::test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel` |
+| A failed PDF build still sends the original text/HTML message without attachment | `tests/test_pdf_rapport.py::test_un_echec_du_pdf_laisse_partir_le_message_texte` |
 
 ## The published archives
 

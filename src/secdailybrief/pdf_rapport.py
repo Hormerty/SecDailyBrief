@@ -1,9 +1,10 @@
 """Rapport quotidien en PDF joint au courriel (réglage `format_rapport = pdf`).
 
 Le PDF est construit depuis le rapport texte que le moteur produit déjà. Le courriel garde
-sa partie texte et HTML : le PDF est une pièce jointe en plus, jamais un remplacement.
-Les alertes immédiates ne passent pas ici : `__main__.executer_moteur` n'installe la greffe
-que pour le mode « rapport ».
+alors le PDF seul : le rapport n'est pas répété dans une partie texte/HTML. Si la mise en
+page échoue, le message texte et HTML d'origine part sans pièce jointe et le journal dit
+pourquoi. Les alertes immédiates ne passent pas ici : `__main__.executer_moteur` n'installe
+la greffe que pour le mode « rapport ».
 
 Le module moteur (`vendor/veille.py`) n'est pas modifié : `installer` remplace à l'exécution
 la fonction `build_message` du module chargé, qui est le seul point où le message est formé.
@@ -366,9 +367,10 @@ def _nom_piece_jointe() -> str:
 def installer(module) -> None:
     """Greffe le PDF sur `module.build_message`. Appel idempotent.
 
-    La pièce jointe n'est ajoutée que si sa fabrication réussit : sinon le message d'origine
-    (texte + HTML) part sans PDF et le journal dit pourquoi. Un rapport ne doit jamais être
-    perdu parce que la mise en page a échoué.
+    Le réglage `format_rapport = pdf` est exclusif : quand la pièce est fabriquée, le PDF
+    remplace le corps texte + HTML, qui n'est pas joint en double. Un échec de mise en page
+    laisse toutefois partir le message d'origine (texte + HTML) sans PDF ; le journal dit
+    pourquoi. Un rapport ne doit jamais être perdu parce que la mise en page a échoué.
     """
     if getattr(module, "_pdf_rapport_installe", False):
         return
@@ -391,7 +393,8 @@ def installer(module) -> None:
                 enveloppe[cle] = valeur
             if cle in base:
                 del base[cle]
-        enveloppe.attach(base)
+        # Le format PDF ne joint pas aussi la version texte/HTML : elle n'est que le repli
+        # en cas d'échec de fabrication ci-dessus.
         piece = MIMEApplication(pdf, _subtype="pdf")
         piece.add_header("Content-Disposition", "attachment", filename=_nom_piece_jointe())
         enveloppe.attach(piece)

@@ -382,6 +382,10 @@ shapes. Check the shape itself, not only the six questions above.
   Generate a representative real report, inspect it with an independent PDF reader, and assert
   the visible and clickable result: no NUL or replacement glyph, no leftover markup, real
   annotations, page numbers and extraction; compare its CVE and URL counts with the source.
+  The same inspection found that `format_rapport = pdf` still sent the full text and HTML
+  report alongside the PDF. A named format choice is exclusive: assert the delivered MIME
+  envelope's content types, not only that a PDF part exists, while keeping the text/HTML
+  report as the explicit failure fallback.
 
 ## Tool discipline
 

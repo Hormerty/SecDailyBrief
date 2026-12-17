@@ -25,6 +25,9 @@ Changes accumulate here between two versions. When one is cut, this section beco
   labels (`[CRITICAL]`, `[NEW]`, `[FR]`...), Markdown heading markers become real styles,
   URLs are clickable and oversized ones wrap in measured fragments, entries stay together
   across page breaks, and pages carry a footer, a running title and section bookmarks.
+- `format_rapport = pdf` is now exclusive: when the PDF is built, the e-mail carries only the
+  PDF attachment and the report is no longer repeated as text and HTML. Headers are preserved;
+  if PDF generation fails, the original text/HTML message goes out without attachment.
 
 ### Tests
 

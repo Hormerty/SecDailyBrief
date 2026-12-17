@@ -39,7 +39,7 @@ def test_le_pdf_a_un_en_tete_pdf_et_un_contenu():
     assert len(donnees) > 500
 
 
-def test_le_pdf_est_une_piece_jointe_en_plus_du_texte_et_du_html():
+def test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel():
     module = _FauxMoteur()
     avant = _message(module)
     assert avant.get_content_type() == "multipart/alternative"
@@ -49,8 +49,9 @@ def test_le_pdf_est_une_piece_jointe_en_plus_du_texte_et_du_html():
 
     assert msg.get_content_type() == "multipart/mixed"
     types = [part.get_content_type() for part in msg.walk()]
-    assert "multipart/alternative" in types
-    assert "text/plain" in types and "text/html" in types and "application/pdf" in types
+    assert types == ["multipart/mixed", "application/pdf"]
+    for entete in ("Subject", "From", "To", "Date", "Message-ID"):
+        assert msg.get(entete) == avant.get(entete)
     piece = [p for p in msg.walk() if p.get_content_type() == "application/pdf"][0]
     assert "attachment" in piece.get("Content-Disposition", "")
     assert piece.get_filename().endswith(".pdf")

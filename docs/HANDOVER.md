@@ -186,6 +186,24 @@ analyse CodeQL de `refs/pull/13/merge` : 0 résultat. Code Scanning des deux dé
 ouverte. La PR est `clean` et n'est pas fusionnée ; après fusion il faudra encore vérifier le
 scan de `main`.
 
+### Suivi : le choix PDF envoyait aussi le texte et le HTML
+
+Le 17 décembre 2026, l'utilisateur signale qu'avec `format_rapport = pdf` dans
+`D:\SecDailyBrief-data\config.json`, le courriel du matin contenait à la fois le rapport en
+texte et le PDF. Le message MIME le reproduit : `multipart/mixed` contient un
+`multipart/alternative` avec `text/plain` et `text/html`, puis `application/pdf`. Le test
+`test_le_pdf_est_une_piece_jointe_en_plus_du_texte_et_du_html` verrouillait même ce doublon.
+
+Correction dans `pdf_rapport.installer` : lorsque le PDF est fabriqué, l'enveloppe
+`multipart/mixed` ne porte que `application/pdf`, avec Subject, From, To, Date et Message-ID
+repris du message d'origine ; aucun `text/plain` ni `text/html` n'est joint. Si la fabrication
+du PDF échoue, le message d'origine `multipart/alternative` (texte + HTML) reste le repli
+sans pièce jointe et le journal l'explique. Le test est devenu
+`test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel` : il est rouge avant
+le correctif, vert après. La sonde avec le moteur vendu et le rapport du 17 décembre produit
+`['multipart/mixed', 'application/pdf']` et conserve le sujet. README, docstring, commentaire
+de configuration, TESTS, CHANGELOG et RELEASE sont alignés. Le compteur reste à 629 tests.
+
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
 Le rapport a été reçu et trié le 16 décembre 2026. Il cible `SecDailyBrief@main` `7a7c1db4`

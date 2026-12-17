@@ -168,7 +168,7 @@ CHAMPS: tuple[Champ, ...] = (
     Champ("timezone", FUSEAU_PAR_DEFAUT, _fuseau_valide, "planif.fuseau"),
     Champ("smtp_host", "smtp.gmail.com",
           lambda v: v in (None, "") or _hote_valide(str(v).strip()), "courriel.serveur"),
-    # Le format du rapport quotidien : le courriel texte actuel, ou le meme rapport en PDF joint.
+    # Le format du rapport quotidien : le courriel texte actuel, ou le meme rapport en PDF seul.
     Champ("format_rapport", "texte", _format_valide, "courriel.format"),
     # Alerte immédiate toutes les trois heures, en plus du rapport quotidien.
     Champ("alertes_immediates", True),

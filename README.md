@@ -43,8 +43,9 @@
   Hindi, Chinese.
 - **Windows and Linux**, both built and tested in CI, and the Linux build verified by hand.
 - **Daily e-mail as text or PDF**: the `format_rapport` setting keeps the report in the e-mail
-  body (`texte`, default) or attaches it as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). Immediate
-  alerts stay in text.
+  body (`texte`, default) or sends it only as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). If PDF
+  generation fails, the original text/HTML report still goes out without the attachment.
+  Immediate alerts stay in text.
 - **Exposure of your versions**: the **My versions** panel records the vendor, product and
   version you run and asks NVD for the CVE that affect that exact CPE, with KEV, SSVC, fixed
   version, end-of-life date and patch lag.
