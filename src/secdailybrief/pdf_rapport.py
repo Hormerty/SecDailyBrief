@@ -1,9 +1,10 @@
 """Rapport quotidien en PDF joint au courriel (réglage `format_rapport = pdf`).
 
 Le PDF est construit depuis le rapport texte que le moteur produit déjà. Le courriel garde
-sa partie texte et HTML : le PDF est une pièce jointe en plus, jamais un remplacement.
-Les alertes immédiates ne passent pas ici : `__main__.executer_moteur` n'installe la greffe
-que pour le mode « rapport ».
+alors le PDF seul : le rapport n'est pas répété dans une partie texte/HTML. Si la mise en
+page échoue, le message texte et HTML d'origine part sans pièce jointe et le journal dit
+pourquoi. Les alertes immédiates ne passent pas ici : `__main__.executer_moteur` n'installe
+la greffe que pour le mode « rapport ».
 
 Le module moteur (`vendor/veille.py`) n'est pas modifié : `installer` remplace à l'exécution
 la fonction `build_message` du module chargé, qui est le seul point où le message est formé.
@@ -13,6 +14,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import re
 from datetime import date
 from xml.sax.saxutils import escape
 
@@ -26,6 +28,200 @@ _POLICES = (
     "/usr/share/fonts/TTF/DejaVuSans.ttf",
     "/Library/Fonts/DejaVuSans.ttf",
 )
+
+# Le PDF est aussi lu sur des postes sans police d'emojis : DejaVuSans, la police
+# embarquée, ne couvre ni les visages ni les drapeaux. Les badges du rapport texte
+# deviennent donc des mots, dans la même langue que le rapport.
+_LIBELLES = {
+    0x1F6E1: "",                 # 🛡️ bouclier décoratif du titre
+    0x1F534: "[CRITICAL]",       # 🔴
+    0x1F7E0: "[IMPORTANT]",      # 🟠
+    0x1F195: "[NEW]",            # 🆕
+    0x1F3AF: "[TARGET]",         # 🎯
+    0x1F4A5: "[EXPLOIT]",        # 💥
+    0x1F9F0: "[STACK]",          # 🧰
+    0x1F9EA: "[POC]",            # 🧪
+    0x1F916: "[AUTOMATABLE]",    # 🤖
+    0x2694: "[ACTIVE]",          # ⚔️
+    0x26A1: "[CAMPAIGN]",        # ⚡
+    0x1F525: "[RANSOMWARE]",     # 🔥
+    0x26A0: "[WARNING]",         # ⚠️
+    0x1F575: "[ACTOR]",          # 🕵️
+}
+_DEBUT_DRAPEAU = 0x1F1E6
+_FIN_DRAPEAU = 0x1F1FF
+_URL = re.compile(r"https?://[^\s<>\"']+")
+_LARGEUR_URL = 500.0       # A4 moins les deux marges de 16 mm, avec une petite réserve
+
+
+def _morceaux_url(url: str) -> list[str]:
+    """Ne coupe que les URL trop longues, à leurs séparateurs, en morceaux qui tiennent."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    police = _police()
+    if stringWidth(url, police, 8.7) <= _LARGEUR_URL:
+        return [url]
+    trouve = re.match(r"(https?://[^/?#]+)(.*)", url)
+    if not trouve:
+        bases = [url]
+    else:
+        tete, reste = trouve.groups()
+        if reste.startswith("/"):
+            tete += "/"
+            reste = reste[1:]
+        bases = [tete]
+        while reste:
+            separateur = re.search(r"[/?&=_-]", reste)
+            if not separateur:
+                bases.append(reste)
+                break
+            fin = separateur.start() + 1
+            bases.append(reste[:fin])
+            reste = reste[fin:]
+        bases = [base for base in bases if base]
+    morceaux: list[str] = []
+    courant = ""
+    for base in bases:
+        if courant and stringWidth(courant + base, police, 8.7) > _LARGEUR_URL:
+            morceaux.append(courant)
+            courant = base
+        else:
+            courant += base
+    if courant:
+        morceaux.append(courant)
+    resultat = []
+    for morceau in morceaux:
+        while stringWidth(morceau, police, 8.7) > _LARGEUR_URL:
+            bas, haut = 1, len(morceau)
+            while bas < haut:
+                milieu = (bas + haut + 1) // 2
+                if stringWidth(morceau[:milieu], police, 8.7) <= _LARGEUR_URL:
+                    bas = milieu
+                else:
+                    haut = milieu - 1
+            resultat.append(morceau[:bas])
+            morceau = morceau[bas:]
+        if morceau:
+            resultat.append(morceau)
+    return resultat
+
+
+def _texte_affichable(texte: str) -> str:
+    """Ramène le texte du rapport à ce que la police PDF sait réellement rendre.
+
+    Les drapeaux (deux indicateurs régionaux) deviennent ``[FR]``, les badges du rapport
+    deviennent des libellés entre crochets, et les emojis décoratifs inconnus sont retirés.
+    Sans cela ReportLab dessine des carrés vides et la couche texte contient des NUL.
+    """
+    morceaux: list[str] = []
+    source = str(texte or "")
+    i = 0
+    while i < len(source):
+        caractere = source[i]
+        point = ord(caractere)
+        if point in (0x200D, 0xFE0E, 0xFE0F):       # joineur et sélecteurs de variante
+            i += 1
+            continue
+        if (_DEBUT_DRAPEAU <= point <= _FIN_DRAPEAU and i + 1 < len(source)
+                and _DEBUT_DRAPEAU <= ord(source[i + 1]) <= _FIN_DRAPEAU):
+            code = "".join(chr(ord("A") + ord(c) - _DEBUT_DRAPEAU) for c in source[i:i + 2])
+            morceaux.append(f"[{code}]")
+            i += 2
+            continue
+        if point in _LIBELLES:
+            morceaux.append(_LIBELLES[point])
+            i += 1
+            continue
+        # Restes d'emojis non répertoriés : les supprimer vaut mieux qu'un carré vide.
+        if (0x1F000 <= point <= 0x1FAFF) or (0x2600 <= point <= 0x27BF) or point == 0x20E3:
+            i += 1
+            continue
+        morceaux.append(caractere)
+        i += 1
+    resultat = "".join(morceaux)
+    return re.sub(r"[ \t]{2,}", " ", resultat).strip()
+
+
+def _classer_ligne(ligne: str) -> tuple[str, str]:
+    """Classe une ligne déjà rendue affichable et retire son balisage de titre."""
+    nue = str(ligne or "").strip()
+    if not nue:
+        return "vide", ""
+    if re.fullmatch(r"-{8,}", nue):
+        return "separateur", ""
+    trouve = re.fullmatch(r"#{2,6}\s*(.+?)\s*#{2,6}", nue)
+    if trouve:
+        return "section", trouve.group(1).strip()
+    trouve = re.fullmatch(r"==\s*(.+?)\s*==", nue)
+    if trouve:
+        return "sous_section", trouve.group(1).strip()
+    trouve = re.fullmatch(r"--\s+(.+?)\s+--", nue)
+    if trouve:
+        return "rubrique", trouve.group(1).strip()
+    return "corps", nue
+
+
+def _ligne_en_xml(texte: str) -> str:
+    """Échappe une ligne et transforme ses URL en vrais liens ReportLab."""
+    morceaux: list[str] = []
+    position = 0
+    for trouve in _URL.finditer(texte):
+        url = trouve.group(0)
+        suffixe = ""
+        while url and url[-1] in ".,;:!?":
+            suffixe = url[-1] + suffixe
+            url = url[:-1]
+        while url.endswith(")") and url.count(")") > url.count("("):
+            suffixe = ")" + suffixe
+            url = url[:-1]
+        if not url:
+            continue
+        morceaux.append(escape(texte[position:trouve.start()]))
+        lien = escape(url, {'"': "&quot;"})
+        ancres = [f'<a href="{lien}" color="#0b57d0">{escape(morceau)}</a>'
+                  for morceau in _morceaux_url(url)]
+        # Une URL trop large est découpée en lignes de morceaux, chacun restant cliquable.
+        morceaux.append("<br/>".join(ancres) if len(ancres) > 1 else ancres[0])
+        morceaux.append(escape(suffixe))
+        position = trouve.end()
+    morceaux.append(escape(texte[position:]))
+    return "".join(morceaux)
+
+
+def _grouper_lignes(texte: str) -> list[list[str]]:
+    """Regroupe chaque élément du rapport avec ses lignes de continuation indentées."""
+    blocs: list[list[str]] = []
+    courant: list[str] = []
+
+    def vider() -> None:
+        if courant:
+            blocs.append(list(courant))
+            courant.clear()
+
+    for brute in str(texte or "").splitlines():
+        nue = brute.rstrip()
+        if not nue.strip():
+            # Une description de CVE peut contenir une ligne vide : elle ne coupe pas l'élément.
+            if courant and not courant[0].lstrip().startswith("- "):
+                vider()
+            continue
+        genre, _ = _classer_ligne(_texte_affichable(nue))
+        if genre != "corps":
+            vider()
+            blocs.append([nue])
+            continue
+        if nue.lstrip().startswith("- "):
+            vider()
+            courant.append(nue)
+        elif courant and courant[0].lstrip().startswith("- "):
+            courant.append(nue)
+        elif nue[:1].isspace() and courant:
+            courant.append(nue)
+        else:
+            vider()
+            courant.append(nue)
+    vider()
+    return blocs
 
 
 def _police() -> str:
@@ -49,38 +245,119 @@ def _police() -> str:
 
 
 def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
-    """Le rapport texte rendu en PDF (A4, texte sélectionnable)."""
+    """Le rapport texte rendu en PDF (A4, texte sélectionnable, liens et signets)."""
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    from reportlab.lib import colors
+    from reportlab.platypus import (HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate)
 
-    flux = io.BytesIO()
-    doc = SimpleDocTemplate(flux, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm,
-                            topMargin=15 * mm, bottomMargin=15 * mm,
-                            title=str(titre or "SecDailyBrief"), author="SecDailyBrief")
     police = _police()
     corps = ParagraphStyle("corps", fontName=police, fontSize=8.7, leading=11.2,
-                           spaceAfter=1.5)
-    entete = ParagraphStyle("entete", parent=corps, fontSize=15, leading=19, spaceAfter=8)
-    titre_section = ParagraphStyle("section", parent=corps, fontSize=10.5, leading=13,
-                                   spaceBefore=6, spaceAfter=3)
-    histoire = [Paragraph(escape(str(titre or "SecDailyBrief")), entete)]
-    for ligne in str(texte or "").splitlines():
-        nue = ligne.rstrip()
-        if not nue.strip():
-            histoire.append(Spacer(1, 2 * mm))
-            continue
-        texte_xml = escape(nue)
-        court = len(nue) <= 110 and any(c.isalpha() for c in nue)
-        if court and nue == nue.upper():
-            histoire.append(Paragraph(texte_xml, titre_section))
-        else:
-            histoire.append(Paragraph(texte_xml, corps))
-    if len(histoire) == 1:
-        histoire.append(Paragraph("(rapport vide)", corps))
-    doc.build(histoire)
-    return flux.getvalue()
+                           spaceAfter=1.5, splitLongWords=0)
+    entete = ParagraphStyle("entete", parent=corps, fontSize=15, leading=19, spaceAfter=10)
+    titre_section = ParagraphStyle("section", parent=corps, fontSize=11, leading=14,
+                                   spaceBefore=9, spaceAfter=3, keepWithNext=1,
+                                   textColor=colors.HexColor("#17365d"))
+    sous_section = ParagraphStyle("sous_section", parent=corps, fontSize=9.5, leading=12,
+                                  spaceBefore=5, spaceAfter=2, keepWithNext=1,
+                                  textColor=colors.HexColor("#17365d"))
+    rubrique = ParagraphStyle("rubrique", parent=corps, fontSize=9, leading=11.5,
+                              spaceBefore=3, spaceAfter=1.5, keepWithNext=1,
+                              textColor=colors.HexColor("#444444"))
+    titre_affiche = _texte_affichable(titre) or "SecDailyBrief"
+    titre_court = titre_affiche if len(titre_affiche) <= 100 else titre_affiche[:97] + "..."
+
+    def fragments(histoire: list, xml: str, style, signet: str | None = None):
+        paragraphe = Paragraph(xml, style)
+        if signet:
+            paragraphe._signet = signet
+        histoire.append(paragraphe)
+
+    def fabriquer_histoire() -> list:
+        histoire: list = []
+        fragments(histoire, _ligne_en_xml(titre_affiche), entete)
+        blocs = _grouper_lignes(texte)
+        if not blocs:
+            fragments(histoire, "(rapport vide)", corps)
+        for bloc in blocs:
+            premier = _texte_affichable(bloc[0])
+            genre, contenu = _classer_ligne(premier)
+            if genre == "separateur":
+                histoire.append(HRFlowable(width="100%", thickness=0.4,
+                                           color=colors.HexColor("#888888"),
+                                           spaceBefore=4, spaceAfter=4))
+                continue
+            if genre == "section":
+                fragments(histoire, _ligne_en_xml(contenu), titre_section, contenu)
+                continue
+            if genre == "sous_section":
+                fragments(histoire, _ligne_en_xml(contenu), sous_section)
+                continue
+            if genre == "rubrique":
+                fragments(histoire, _ligne_en_xml(contenu), rubrique)
+                continue
+            lignes = []
+            for brute in bloc:
+                propre = _texte_affichable(brute)
+                if not propre:
+                    continue
+                genre_ligne, contenu_ligne = _classer_ligne(propre)
+                if genre_ligne == "corps":
+                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), corps))
+                elif genre_ligne == "separateur":
+                    lignes.append(HRFlowable(width="100%", thickness=0.4,
+                                             color=colors.HexColor("#888888"),
+                                             spaceBefore=4, spaceAfter=4))
+                else:
+                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), corps))
+            if len(lignes) == 1:
+                histoire.extend(lignes)
+            elif lignes:
+                histoire.append(KeepTogether(lignes))
+        return histoire
+
+    class DocumentPDF(SimpleDocTemplate):
+        def __init__(self, flux, **options):
+            super().__init__(flux, **options)
+            self._signets = 0
+
+        def afterFlowable(self, flowable):
+            signet = getattr(flowable, "_signet", None)
+            if not signet:
+                return
+            self._signets += 1
+            cle = f"section-{self._signets}"
+            self.canv.bookmarkPage(cle)
+            self.canv.addOutlineEntry(signet, cle, level=0, closed=False)
+
+    def construire(total: int | None) -> tuple[bytes, int]:
+        flux = io.BytesIO()
+        doc = DocumentPDF(flux, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm,
+                          topMargin=15 * mm, bottomMargin=17 * mm,
+                          title=titre_affiche, author="SecDailyBrief")
+
+        def decorer(canvas, document) -> None:
+            canvas.saveState()
+            canvas.setFont(police, 7)
+            canvas.setFillColor(colors.HexColor("#666666"))
+            canvas.setStrokeColor(colors.HexColor("#bbbbbb"))
+            canvas.setLineWidth(0.3)
+            largeur, hauteur = A4
+            if document.page > 1:
+                canvas.drawString(16 * mm, hauteur - 9 * mm, titre_court)
+            canvas.line(16 * mm, 11.5 * mm, largeur - 16 * mm, 11.5 * mm)
+            numero = (f"page {document.page} / {total}" if total
+                      else f"page {document.page}")
+            canvas.drawRightString(largeur - 16 * mm, 8.2 * mm, numero)
+            canvas.restoreState()
+
+        doc.build(fabriquer_histoire(), onFirstPage=decorer, onLaterPages=decorer)
+        return flux.getvalue(), doc.page
+
+    _, total = construire(None)
+    donnees, _ = construire(total)
+    return donnees
 
 
 def _nom_piece_jointe() -> str:
@@ -90,9 +367,10 @@ def _nom_piece_jointe() -> str:
 def installer(module) -> None:
     """Greffe le PDF sur `module.build_message`. Appel idempotent.
 
-    La pièce jointe n'est ajoutée que si sa fabrication réussit : sinon le message d'origine
-    (texte + HTML) part sans PDF et le journal dit pourquoi. Un rapport ne doit jamais être
-    perdu parce que la mise en page a échoué.
+    Le réglage `format_rapport = pdf` est exclusif : quand la pièce est fabriquée, le PDF
+    remplace le corps texte + HTML, qui n'est pas joint en double. Un échec de mise en page
+    laisse toutefois partir le message d'origine (texte + HTML) sans PDF ; le journal dit
+    pourquoi. Un rapport ne doit jamais être perdu parce que la mise en page a échoué.
     """
     if getattr(module, "_pdf_rapport_installe", False):
         return
@@ -115,7 +393,8 @@ def installer(module) -> None:
                 enveloppe[cle] = valeur
             if cle in base:
                 del base[cle]
-        enveloppe.attach(base)
+        # Le format PDF ne joint pas aussi la version texte/HTML : elle n'est que le repli
+        # en cas d'échec de fabrication ci-dessus.
         piece = MIMEApplication(pdf, _subtype="pdf")
         piece.add_header("Content-Disposition", "attachment", filename=_nom_piece_jointe())
         enveloppe.attach(piece)

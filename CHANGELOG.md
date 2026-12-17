@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.55, 17 December 2026
+
 ### Fixed
 
 - External audit of 16 December 2026, pass 3. Application: the NVD key no longer follows a
@@ -17,10 +19,21 @@ Changes accumulate here between two versions. When one is cut, this section beco
   on the old copy: IPv6 transition and DNS-rebinding protection, proxy use without local DNS,
   HTTPS-only VulnCheck backups, directory-fsync tolerance, `O_NOFOLLOW` lock, hashed-only
   workflow installs. `vendor/veille.py` now matches `1980c338` (341 750 bytes).
+- Documentation, complement of 17 December 2026: README and release checklist present
+  `audit_sortie.py` as a manual control not called by a workflow; the README now links
+  `SOURCES.md` at the pinned engine commit; SECURITY.md and launch.md state the keyring and
+  checksum limits precisely; a docs test keeps the SOURCES link on the pinned commit.
+- Daily PDF of 17 December 2026: emojis and flags absent from DejaVuSans become readable
+  labels (`[CRITICAL]`, `[NEW]`, `[FR]`...), Markdown heading markers become real styles,
+  URLs are clickable and oversized ones wrap in measured fragments, entries stay together
+  across page breaks, and pages carry a footer, a running title and section bookmarks.
+- `format_rapport = pdf` is now exclusive: when the PDF is built, the e-mail carries only the
+  PDF attachment and the report is no longer repeated as text and HTML. Headers are preserved;
+  if PDF generation fails, the original text/HTML message goes out without attachment.
 
 ### Tests
 
-- 620 tests: 596 passed, 24 skipped on Windows; 612 passed, 8 skipped under Linux.
+- 629 tests: 605 passed, 24 skipped on Windows; 621 passed, 8 skipped under Linux.
 
 ## 1.8.54, 16 December 2026
 

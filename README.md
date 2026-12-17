@@ -43,15 +43,16 @@
   Hindi, Chinese.
 - **Windows and Linux**, both built and tested in CI, and the Linux build verified by hand.
 - **Daily e-mail as text or PDF**: the `format_rapport` setting keeps the report in the e-mail
-  body (`texte`, default) or attaches it as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). Immediate
-  alerts stay in text.
+  body (`texte`, default) or sends it only as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). If PDF
+  generation fails, the original text/HTML report still goes out without the attachment.
+  Immediate alerts stay in text.
 - **Exposure of your versions**: the **My versions** panel records the vendor, product and
   version you run and asks NVD for the CVE that affect that exact CPE, with KEV, SSVC, fixed
   version, end-of-life date and patch lag.
 
 The engine itself lives in [`Sec_Daily_report-`](https://github.com/Hormerty/Sec_Daily_report-)
 and is used here **without modifying it**: fetched at a pinned commit, checksummed, and
-configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/2b4905683ef002f0c70748f56f35a8e6598523e7/SOURCES.md)
+configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Daily_report-/blob/1980c33838c6a4b468a2986746f11669abae7d1f/SOURCES.md)
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then
@@ -238,9 +239,10 @@ and every mail client, and do not change width from one font to the next.
 
 ## Publishing a version
 
-docs/RELEASE.md holds the ordered checklist, and tools/audit_sortie.py is its gate: it reads the
-seven-day journal for repeated errors, checks that SOURCES.md still describes the code, and lists
-sources that have stopped producing. A version does not leave while a check fails.
+docs/RELEASE.md holds the ordered checklist. Among its manual controls, tools/audit_sortie.py
+reads the seven-day journal for repeated errors, checks that SOURCES.md still describes the code,
+and lists sources that have stopped producing. It is not called by the release workflows yet: run
+it by hand before publishing. A version does not leave while a check fails.
 
 ## Licence
 

@@ -4,7 +4,212 @@ The public repository was recreated from the clean tree for 1.8.52. Its Git hist
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
-`d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`.
+`d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`. After the pass 3 audit merged on 16 December 2026,
+main pins `1980c338` (see below).
+
+## Sécurité : mémoire des audits de décembre et dette restante
+
+Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :
+`AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
+et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
+cours. Le moteur corrigé est fusionné en `1980c338` et l'application ré-épinglée sur ce
+commit ; `1.8.54` reste la version publiée.
+
+Les douze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
+audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
+au comportement par défaut d'une bibliothèque, borne non mesurée (temps et octets
+décompressés), chemins d'échec et restaurations, liste manuelle des fichiers persistés,
+validateur dupliqué, porte de contrôle incapable d'échouer, attente bloquante avant le délai,
+test hors du chemin réel, affirmation absolue sans portée ni exception, et document épinglé,
+référence ou plan pris pour une preuve d'implémentation, et livrable testé tel que le
+destinataire le reçoit. Les deux premiers viennent du complément du 17 décembre, le dernier
+du PDF quotidien du même jour. Ils viennent de la relecture de `AUDIT-COMPLET-2026-12-01.md`,
+`AUDIT-2026-12-15.md`, `AUDIT-2026-12-16.md` et ses annexes `-A`, `-B`, `-C` (sans point
+accepté), et `AUDIT-2026-12-16-passe3.md`, ainsi que des rapports racine hors dépôt
+AUDIT-REPRISE-2026-12-03.md, AUDIT-SECURITE-2026-12-12.md et du brief BRIEF-Mode-A-2026-12-15.md
+(brief, sans constat).
+
+L'archive privée `Hormerty/SecDailyBrief-archive` reste accessible et contient l'historique
+antérieur à la recréation du dépôt public : remises 1.8.32 à 1.8.51 et leçons acceptées plus
+anciennes (contrat `check_links` en 1.8.33, trois tours de validation des hôtes en 1.8.35,
+ascendance de l'épingle, masquage des petits secrets et plancher EPSS en 1.8.47). La consulter
+en lecture seule pour les notes qui précèdent 1.8.52 ; ne jamais la rendre publique ni y pousser
+de travail courant.
+
+Dette de sécurité acceptée autrement, à reprendre par petits lots avec test rouge puis vert :
+
+- **M-2** : 18 appels directs `session.get` restent hors de la politique HTTP commune ; ils
+  visent des constantes HTTPS fixes. Les migrer vers un client unique, avec règles d'en-têtes
+  et de redirections par API.
+- **o-2** : la requête CPE utilise encore `keywordSearch` ; `cpeMatchString` n'a pas été mesuré
+  sur l'API réelle. Le repli `approximatif=True` reste conservateur.
+- **o-5** : 11 clés `panneau.versions` / `versions.*` n'existent qu'en français et en anglais ;
+  les sept autres langues retombent sur l'anglais, ce qui est documenté.
+- **Contrôles externes non rejoués** : audit OSV/PyPI, `bandit` (absent du venv), graphe
+  PyInstaller complet, règles GitHub et actifs distants de la release. À refaire lors d'une
+  publication.
+
+Toute nouvelle leçon d'audit se consigne dans `docs/RELEASE.md` (règle), dans ce handover
+(reprise) et, si elle est mécanisable, dans un test. Ne pas compter sur la mémoire de
+conversation.
+
+## Complément d'audit du 17 décembre 2026 : réponse de triage
+
+Le complément a été trié sur l'arbre courant : application `main` `114eaac` (après la passe 3),
+moteur épinglé `1980c33838c6a4b468a2986746f11669abae7d1f`. Il cite le moteur au commit
+`40dde560` (9 décembre, avant la passe 3) et des numéros de ligne d'un état antérieur : les
+points déjà corrigés sont refusés comme périmés, les autres sont corrigés ou clarifiés dans
+une branche locale.
+
+### Verdicts
+
+| Point | Verdict | Preuve sur l'arbre courant et correction |
+|---|---|---|
+| README annoncerait onze contrôles sans dire le douzième Linux | **refusé, déjà corrigé** | `README.md:147` dit « 12 checks on Windows, 13 on Linux ». `python -m secdailybrief --doctor --json` en donne 12 sous Windows et 13 sous Linux (WSL) ; `doctor.py:92-93,461` le confirme. |
+| `docs/launch.md` promettrait la vérification avant chaque run alors que des chemins directs y échappent | **accepted otherwise** : la vérification des chemins normaux est réelle, la phrase est trop large | `engine.module()` lit les octets une fois, compare leur SHA-256 au verrou puis exécute ces mêmes octets ; `runner.executer` appelle `engine.verifier()` avant le fils, et le fils `--moteur` repasse par `engine.module()` (y compris `--preview`, `--check-feeds`, `--check-links`, `--alerte`, le diagnostic et les boutons de l'interface). Exécuter `vendor/veille.py` directement hors du lanceur n'est pas couvert : `docs/launch.md:79-83` le dit maintenant et précise que le contrôle est une comparaison locale, pas une signature d'origine. |
+| `SECURITY.md` dirait d'abord que le secret reste dans le dossier de données, alors qu'avec Secret Service il est dans le trousseau | **accepté** | Le texte est reformulé : DPAPI sous Windows ; sous Linux, Secret Service quand la session en a un, avec seulement un marqueur dans le fichier ; sans trousseau, base64 non chiffré protégé par les droits du compte (0600). `SECURITY.md:20-27`. |
+| `docs/ALERTES.md` dirait que l'adresse webhook « ne quitte jamais la machine » | **refusé, déjà corrigé** | Le texte courant dit déjà qu'elle est envoyée, en clair si l'URL est `http://`, au service destinataire à chaque alerte (`docs/ALERTES.md:10-13`). La phrase citée est absente. |
+| Le docstring de `config.py` ne parlerait que de DPAPI | **refusé, faux sur l'arbre courant** | `config.py:16-17` dit « DPAPI sous Windows, trousseau du bureau sous Linux, et à défaut un fichier 0600 en base64 non chiffré ». Aucun changement. |
+| `README.md` présenterait `audit_sortie.py` comme une porte de sortie alors qu'aucun workflow ne l'appelle | **accepté** | Vérifié : aucun fichier de `.github/workflows` ne contient `audit_sortie`. `README.md:239-243` parle maintenant d'un contrôle manuel de la checklist à lancer à la main avant publication ; `docs/RELEASE.md:350-360` précise aussi que cette étape n'est appelée par aucun workflow. Le script et les workflows sont inchangés. |
+| `SOURCES.md` du commit `40dde560` qualifierait cvelistV5 de « no licence » après avoir cité CVE Program Terms of Use | **refusé, déjà corrigé sur l'épinglé courant** | Le texte du commit ancien cité était contradictoire. Sur `1980c338`, `SOURCES.md:238` dit bien « CVE Program Terms of Use » et « accepted as reference data, collector not written yet » ; le collecteur n'est pas écrit et la source reste des données de référence, pas un flux compté. Aucun changement moteur. |
+| Le lien `SOURCES.md` du README pointerait vers `main` au lieu du moteur épinglé | **accepté autrement** : le lien ne visait pas `main`, mais l'ancien verrou `2b490568`, devenu faux après le ré-épinglage | `README.md:54` pointe maintenant vers le commit `1980c33838c6a4b468a2986746f11669abae7d1f` du dépôt moteur. Nouveau test `tests/test_docs.py::test_le_lien_sources_suit_le_moteur_epingle` : rouge sur `main` avant le changement (l'ancien lien était `2b490568`), vert après. |
+
+### Plan d'action joint
+
+Les cinq axes reprennent les constats de l'audit du 1er décembre et des lots déjà acceptés ou
+traités avant la passe 3. Ce ne sont pas de nouveaux constats ; chaque axe est vérifié sur
+l'arbre courant :
+
+1. **Garanties d'exécution et de livraison.** `engine.module()` lit `veille.py` une fois,
+   compare son SHA-256 au verrou puis exécute ces mêmes octets ; `runner.executer` vérifie
+   avant le fils et le fils `--moteur` repasse par `engine.module()`. L'aperçu pose
+   `FORCE_VEILLE=1` pour le seul mode `preview` (`runner.py:191-195`, tests `test_runner.py`).
+   Les liens appellent `check_country_links()`, pas un `check_links` inexistant
+   (`__main__.py:193`, `test_runner.py:516-548`, `test_engine_compat.py`). Une alerte sans
+   livraison réussie n'est pas mémorisée (`test_veille.py::test_l_alerte_n_est_pas_memorisee_si_aucun_canal_n_a_livre`,
+   `test_engine_compat.py::test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison`). Seule
+   limite : lancer `vendor/veille.py` directement hors du lanceur, précisé dans `docs/launch.md`.
+2. **Données de veille.** La corroboration ne cumule plus les sources de deux CVE et la fusion
+   annote toutes les CVE conservées (`test_veille.py::test_la_corroboration_ne_cumule_pas_les_sources_de_deux_cve`,
+   `test_la_fusion_rattache_l_article_a_toutes_les_cve_concernees`) ; les liens affichés
+   suivent les articles réellement rendus (A15-M4, `test_engine_compat.py::test_le_moteur_epingle_ne_compte_plus_comme_affiche_un_article_coupe`).
+3. **Exposition des secrets et des entrées.** Les redirections portant une clé API sont
+   refusées côté application (`exposition._get_json`, passe 3 M-1) et dans les collecteurs du
+   moteur qui portent un en-tête (tests `test_veille.py::test_la_cle_nvd_ne_suit_pas_une_redirection`,
+   `test_la_cle_ransomware_ne_suit_pas_une_redirection`). Les lectures RSS/JSON sont bornées
+   (`lire_borne`, `_lire_borne_ferme`, plafond JSON mesuré de la passe 3) ; les écritures du
+   magasin de secrets tiennent le verrou fichier et restaurent l'ancien secret si la
+   substitution échoue (`test_config.py::test_un_echec_d_ecriture_restaure_le_trousseau`) ;
+   le webhook `http://` exige un consentement booléen persisté (`WEBHOOKS_HTTP`,
+   `webhooks_http`, tests `test_app_smoke.py`, `test_audit_2026_12_15.py`) et le repli sans
+   trousseau est signalé par le diagnostic (`test_doctor.py`). Restent ouverts, comme
+   « accepted otherwise » de la passe 3 : les 18 appels HTTP directs des collecteurs et la
+   requête CPE `cpeMatchString`.
+4. **Durcir la release.** `release.yml` vérifie `verifier_revue.py --tag`, l'égalité tag /
+   `HEAD` / `GITHUB_SHA` (lignes 66, 76-78, 321), installe les verrous hachés, fixe
+   `SDB_GLIBC_MAX=2.35`, appelle `verifier_archive.py`, produit `SHA256SUMS` et
+   `attest-build-provenance` ; `bump_version.py --check` couvre les cinq lieux de version.
+5. **Valider et documenter.** `tests.yml` et `release.yml` utilisent Python 3.12, installent
+   `python3-tk` et `xvfb` sous Linux et lancent la suite Windows et Linux ; le workflow de
+   release teste les quatre archives avant publication. La suite complète a aussi été rejouée
+   sous Windows PowerShell 5.1.26100 (597 passés, 24 sautés). `doctor` donne 12 contrôles
+   Windows et 13 Linux ; `audit_sortie.py` est désormais présenté comme contrôle manuel, et le
+   lien `SOURCES.md` suit le commit épinglé. Les tests de documentation couvrent ce lien.
+
+### Contrôles
+
+- Avant correction : `tests/test_docs.py::test_le_lien_sources_suit_le_moteur_epingle` est
+  rouge sur `main` (le README pointe encore `2b490568` alors que `vendor/engine.json` est à
+  `1980c338`).
+- Après correction : `pytest -q` donne **597 passés, 24 sautés** sous Windows et **613 passés,
+  8 sautés** sous Linux (WSL), soit 621 tests. `ruff check .` : OK.
+  `tools/relire_tests.py --exceptions ...` : 44 acceptés, 0 nouveau, 0 périmé.
+  `tools/bump_version.py --check` : 1.8.54 aux cinq emplacements. `fetch_engine.py --verify` :
+  OK pour `1980c338`.
+- Les tests `test_audit_2026_12_15.py` et `test_stockage.py` restent verts. Aucun changement de
+  code moteur, de vendor ou de workflow.
+
+## PDF du rapport quotidien du 17 décembre 2026 : constats et correction
+
+La pièce jointe du courriel quotidien a été téléchargée depuis Gmail et examinée sur le
+fichier réel, pas seulement sur le code qui le fabrique. Original :
+`SecDailyBrief-2026-12-17.pdf`, 132 112 octets, 42 pages, SHA-256
+`dc1b4ec89f36cd677a8243d9cfca527845362fe882bdc6140b3ad2313caea15c`. Le corps texte
+correspondant est `D:\SecDailyBrief-data\rapport.txt` du 17 décembre 2026 à 08:03.
+
+### Constats sur l'original
+
+| Point | Mesure sur l'original | Correction |
+|---|---|---|
+| Glyphes absents | 1 716 occurrences de 34 emojis ou indicateurs régionaux (dont `🆕` 766 fois, `🟠` 196, `🔴` 137), rendus en carrés vides ; 1 714 NUL dans la couche texte extraite | `_texte_affichable` remplace les badges connus par des libellés (`[CRITICAL]`, `[NEW]`, `[STACK]`…), les drapeaux par `[FR]` etc., retire sélecteurs, joineurs et emojis décoratifs inconnus. |
+| Balisage brut | 11 lignes `##### … #####` et 80 lignes `== … ==` visibles telles quelles, plus les rubriques `-- … --` | `_classer_ligne` retire les marqueurs et choisit un style ; `HRFlowable` rend la ligne de tirets. |
+| Liens | 1 030 occurrences d'URL, aucune annotation lien ; URL longues coupées au milieu d'un mot, parfois une seule lettre sur la ligne suivante | `_ligne_en_xml` échappe le texte et crée des liens `<a href>` ; `_morceaux_url` ne découpe que les URL plus larges que 500 pt, aux séparateurs, en morceaux cliquables qui tiennent dans la largeur. |
+| Navigation | 42 pages sans numéro visible, sans titre courant ni signet ; plusieurs éléments coupés entre pages | Pied `page X / Y`, titre courant sur les pages suivantes, 12 signets pour les grandes sections, `KeepTogether` par élément (y compris quand une description de CVE contient une ligne vide). |
+
+Le rendu de contrôle a été régénéré depuis le même `rapport.txt` et le même sujet. Résultat :
+45 pages, 449 607 octets, SHA-256
+`81e919c54c9e1967de129cdbcf124af87085e61c0f913b3c4a9e305525101d00` ; 0 NUL, 0 caractère de
+remplacement, 0 carré vide dans le texte extrait ; 0 ligne de titre balisée ; 1 148 annotations
+de lien pour les 944 URL distinctes (1 031 occurrences) ; 12 signets ; 905 identifiants CVE
+comme dans la source. Le texte reste sélectionnable et aucun mot n'est coupé par `splitLongWords`
+sur les morceaux mesurés. Les pages commencent par une nouvelle puce ou un titre, plus par une
+URL orpheline.
+
+### Tests
+
+Huit tests ajoutés dans `tests/test_pdf_rapport.py`, rouges avant le correctif :
+`test_le_texte_du_pdf_remplace_les_emojis_et_drapeaux`,
+`test_les_marqueurs_de_titres_deviennent_des_styles`,
+`test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation`,
+`test_une_url_trop_longue_est_coupee_en_ancres_qui_tiennent`,
+`test_les_lignes_d_un_element_restent_dans_le_meme_bloc`,
+`test_une_ligne_vide_dans_une_cve_ne_coupe_pas_son_element`,
+`test_le_pdf_produit_des_liens_et_des_signets`,
+`test_le_pdf_numerote_ses_pages`.
+
+Après correction : **605 passés, 24 sautés** sous Windows ; **621 passés, 8 sautés** sous
+Linux (WSL), soit **629 tests**. `ruff`, `relire_tests.py --exceptions`, `bump_version.py
+--check` et `fetch_engine.py --verify` passent. Le PDF corrigé est une sortie de contrôle :
+aucun courriel n'a été renvoyé et l'original téléchargé reste intact.
+
+Scan de données privées du 17 décembre 2026 avant le push : gitleaks 8.30.1 sur
+l'historique, 43 commits analysés, 0 fuite ; revue des 122 fichiers suivis et des 56 commits
+de HEAD pour adresses e-mail, adresses IP, chemins utilisateur et secrets : aucun jeton,
+aucune clé privée, aucun chemin utilisateur ; uniquement les valeurs de test et de
+documentation déjà connues (example.com/example.invalid, 127.0.0.1, 169.254.169.254,
+93.184.216.34, versions 1.8.x, auteurs GitHub noreply).
+
+Push effectué le 17 décembre 2026 : `origin/pdf-quotidien-rendu-2026-12-17` au commit
+`6cc42c4`, PR [#13](https://github.com/Hormerty/SecDailyBrief/pull/13) ouverte vers `main`.
+Contrôles de la PR : tests Linux et Windows `success`, CodeQL et job `analyser` `success`,
+analyse CodeQL de `refs/pull/13/merge` : 0 résultat. Code Scanning des deux dépôts : 0 alerte
+ouverte. La PR est `clean` et n'est pas fusionnée ; après fusion il faudra encore vérifier le
+scan de `main`.
+
+### Suivi : le choix PDF envoyait aussi le texte et le HTML
+
+Le 17 décembre 2026, l'utilisateur signale qu'avec `format_rapport = pdf` dans
+`D:\SecDailyBrief-data\config.json`, le courriel du matin contenait à la fois le rapport en
+texte et le PDF. Le message MIME le reproduit : `multipart/mixed` contient un
+`multipart/alternative` avec `text/plain` et `text/html`, puis `application/pdf`. Le test
+`test_le_pdf_est_une_piece_jointe_en_plus_du_texte_et_du_html` verrouillait même ce doublon.
+
+Correction dans `pdf_rapport.installer` : lorsque le PDF est fabriqué, l'enveloppe
+`multipart/mixed` ne porte que `application/pdf`, avec Subject, From, To, Date et Message-ID
+repris du message d'origine ; aucun `text/plain` ni `text/html` n'est joint. Si la fabrication
+du PDF échoue, le message d'origine `multipart/alternative` (texte + HTML) reste le repli
+sans pièce jointe et le journal l'explique. Le test est devenu
+`test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel` : il est rouge avant
+le correctif, vert après. La sonde avec le moteur vendu et le rapport du 17 décembre produit
+`['multipart/mixed', 'application/pdf']` et conserve le sujet. README, docstring, commentaire
+de configuration, TESTS, CHANGELOG et RELEASE sont alignés. Le compteur reste à 629 tests.
+Correctif : branche `pdf-quotidien-rendu-2026-12-17`, commits `ac51b19` et `b1d7402` ; la
+version locale 1.8.55 est préparée dans le même lot.
+
+Scan de données privées avant ce second push : gitleaks 8.30.1, 0 fuite ; revue des 122
+fichiers suivis et des 60 commits de HEAD : aucune adresse personnelle inconnue, aucun
+chemin utilisateur, aucun jeton, aucune clé privée ; toujours seulement les valeurs de test
+et de documentation déjà classées.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
