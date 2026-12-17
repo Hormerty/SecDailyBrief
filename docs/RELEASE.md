@@ -386,6 +386,14 @@ shapes. Check the shape itself, not only the six questions above.
   report alongside the PDF. A named format choice is exclusive: assert the delivered MIME
   envelope's content types, not only that a PDF part exists, while keeping the text/HTML
   report as the explicit failure fallback.
+- **A guard disabled in the default configuration is not a guard.** The 17 December security
+  audit found `MAX_EMAIL_BYTES` implemented but set to 0 both in the engine default and in the
+  production workflow; every test of the optional path could pass while the shipped run had
+  no cap. Enable the finite default (8 000 000 bytes, measured against the real 468 700-byte
+  report and its 641 986-byte encoded message), keep 0 as the explicit opt-out, test the
+  default and the workflow value, and fail closed rather than send a report still above the
+  cap after the article-count reduction. Check the effective configuration, not only the
+  code path behind a flag.
 
 ## Tool discipline
 
