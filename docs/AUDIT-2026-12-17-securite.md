@@ -43,9 +43,10 @@ environnement sans Python ne sont pas ceux de la campagne de vérification.
 ## Fermeture
 
 - C-2 : moteur fusionné par PR #56 (`fdd0f84`), application fusionnée par PR #15
-  (`9d42b3d`). Après fusion, les workflows tests/CodeQL des deux dépôts sont `success`, les
-  analyses CodeQL des deux `main` retournent 0 résultat et les deux dépôts ont 0 alerte
-  ouverte. Aucune PR ni issue ouverte sur les deux dépôts.
+  (`9d42b3d`), relevé de clôture fusionné par PR #16 (`7c2105e`). Après fusion, les workflows
+  tests/CodeQL des deux dépôts sont `success`, l'analyse CodeQL de `main` côté application
+  retourne 0 résultat, celles du moteur aussi, et les deux dépôts ont 0 alerte ouverte.
+  Aucune PR ni issue ouverte sur les deux dépôts.
 - Version locale 1.8.56 construite depuis `main` `9d42b3d` : archive normale
   `D:\SecDailyBrief-build\release-1856\dist\SecDailyBrief-1.8.56-win64.zip` (24 240 047 octets,
   SHA-256 `525ef3ff08f5e441cfd615f26f03cd83ab85668df3b31ceb30c4a6e730442d82`) et portable
