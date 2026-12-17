@@ -29,16 +29,45 @@ une branche locale.
 
 ### Plan d'action joint
 
-Les cinq axes rappellent l'audit du 1er décembre et des lots déjà acceptés ou traités avant la
-passe 3 (chargeur vérifié, aperçu et liens, corroboration par CVE et fusion, redirections des
-clés, bornes RSS/JSON, sérialisation du trousseau, consentement du repli clair, tag/relecture/
-build au même commit, verrous hachés, contrôle glibc, cinq versions, provenance vérifiable,
-suites Windows/Linux avec Tk/Xvfb, quatre archives vérifiées). Ils ne constituent pas de
-nouveaux constats. Sur l'arbre courant : `tests.yml` et `release.yml` installent
-`python3-tk` et `xvfb` et lancent les tests sous Python 3.12 ; `release.yml` exécute
-`verifier_archive.py`, `attest-build-provenance`, `SDB_GLIBC_MAX` et `SHA256SUMS` ;
-`tools/fetch_engine.py --verify` répond OK pour `1980c338`. Le seul point documentaire restant
-de ce plan est `audit_sortie.py`, traité ci-dessus.
+Les cinq axes reprennent les constats de l'audit du 1er décembre et des lots déjà acceptés ou
+traités avant la passe 3. Ce ne sont pas de nouveaux constats ; chaque axe est vérifié sur
+l'arbre courant :
+
+1. **Garanties d'exécution et de livraison.** `engine.module()` lit `veille.py` une fois,
+   compare son SHA-256 au verrou puis exécute ces mêmes octets ; `runner.executer` vérifie
+   avant le fils et le fils `--moteur` repasse par `engine.module()`. L'aperçu pose
+   `FORCE_VEILLE=1` pour le seul mode `preview` (`runner.py:191-195`, tests `test_runner.py`).
+   Les liens appellent `check_country_links()`, pas un `check_links` inexistant
+   (`__main__.py:193`, `test_runner.py:516-548`, `test_engine_compat.py`). Une alerte sans
+   livraison réussie n'est pas mémorisée (`test_veille.py::test_l_alerte_n_est_pas_memorisee_si_aucun_canal_n_a_livre`,
+   `test_engine_compat.py::test_l_alerte_vendorisee_n_est_pas_memorisee_sans_livraison`). Seule
+   limite : lancer `vendor/veille.py` directement hors du lanceur, précisé dans `docs/launch.md`.
+2. **Données de veille.** La corroboration ne cumule plus les sources de deux CVE et la fusion
+   annote toutes les CVE conservées (`test_veille.py::test_la_corroboration_ne_cumule_pas_les_sources_de_deux_cve`,
+   `test_la_fusion_rattache_l_article_a_toutes_les_cve_concernees`) ; les liens affichés
+   suivent les articles réellement rendus (A15-M4, `test_engine_compat.py::test_le_moteur_epingle_ne_compte_plus_comme_affiche_un_article_coupe`).
+3. **Exposition des secrets et des entrées.** Les redirections portant une clé API sont
+   refusées côté application (`exposition._get_json`, passe 3 M-1) et dans les collecteurs du
+   moteur qui portent un en-tête (tests `test_veille.py::test_la_cle_nvd_ne_suit_pas_une_redirection`,
+   `test_la_cle_ransomware_ne_suit_pas_une_redirection`). Les lectures RSS/JSON sont bornées
+   (`lire_borne`, `_lire_borne_ferme`, plafond JSON mesuré de la passe 3) ; les écritures du
+   magasin de secrets tiennent le verrou fichier et restaurent l'ancien secret si la
+   substitution échoue (`test_config.py::test_un_echec_d_ecriture_restaure_le_trousseau`) ;
+   le webhook `http://` exige un consentement booléen persisté (`WEBHOOKS_HTTP`,
+   `webhooks_http`, tests `test_app_smoke.py`, `test_audit_2026_12_15.py`) et le repli sans
+   trousseau est signalé par le diagnostic (`test_doctor.py`). Restent ouverts, comme
+   « accepted otherwise » de la passe 3 : les 18 appels HTTP directs des collecteurs et la
+   requête CPE `cpeMatchString`.
+4. **Durcir la release.** `release.yml` vérifie `verifier_revue.py --tag`, l'égalité tag /
+   `HEAD` / `GITHUB_SHA` (lignes 66, 76-78, 321), installe les verrous hachés, fixe
+   `SDB_GLIBC_MAX=2.35`, appelle `verifier_archive.py`, produit `SHA256SUMS` et
+   `attest-build-provenance` ; `bump_version.py --check` couvre les cinq lieux de version.
+5. **Valider et documenter.** `tests.yml` et `release.yml` utilisent Python 3.12, installent
+   `python3-tk` et `xvfb` sous Linux et lancent la suite Windows et Linux ; le workflow de
+   release teste les quatre archives avant publication. La suite complète a aussi été rejouée
+   sous Windows PowerShell 5.1.26100 (597 passés, 24 sautés). `doctor` donne 12 contrôles
+   Windows et 13 Linux ; `audit_sortie.py` est désormais présenté comme contrôle manuel, et le
+   lien `SOURCES.md` suit le commit épinglé. Les tests de documentation couvrent ce lien.
 
 ### Contrôles
 
