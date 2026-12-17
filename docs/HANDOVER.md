@@ -1,4 +1,4 @@
-# Handover, 17 December 2026 (1.8.56 local; 1.8.54 published, public history started 15 December 2026)
+# Handover, 17 December 2026 (1.8.57 local; 1.8.54 published, public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
@@ -14,10 +14,11 @@ Une session ne se souvient pas d'une autre. Au début de chaque session, lire, d
 `AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
 et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
 cours. Le moteur corrigé est fusionné en `fdd0f84` et l'application ré-épinglée sur ce
-commit ; `1.8.54` reste la version publiée. `1.8.56` est la version locale construite depuis
-`main` `9d42b3d` et installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.56-win64` ; les deux
-tâches planifiées pointent vers elle. Ni 1.8.55 ni 1.8.56 n'ont de tag ou de release ;
-1.8.55 locale est remplacée par 1.8.56.
+commit ; `1.8.54` reste la version publiée. `1.8.57` est la version locale construite depuis
+la branche `synthese-editions-2026-12-17`, commit `551082c`, et installée dans
+`D:\SecDailyBrief\SecDailyBrief-1.8.57-win64` ; les deux tâches planifiées pointent vers elle.
+Ni 1.8.55, ni 1.8.56, ni 1.8.57 n'ont de tag ou de release ; 1.8.56 locale est remplacée par
+1.8.57. Les branches de cette version ne sont pas poussées.
 
 Les quatorze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
@@ -89,6 +90,51 @@ toléré et testé) ; o-1 et o-3 restent retirés. P1-P24 sont confirmées avec 
 d'identité d'arbre, P25 est faux, P26 et P27 sont exacts mais ne sont pas des défauts. La
 quatorzième leçon est consignée dans `docs/RELEASE.md`. Les deux commits locaux de notes de
 connecteurs restent sur leur branche ; ce tri est sur `audit-brief-2026-12-17`, non poussé.
+
+## Évolutions 1.8.57 : synthèse compacte, aperçu sans configuration, éditions
+
+Les quatre orientations retenues après l'examen de Daily Brief sont implémentées localement
+dans le commit `551082c` de la branche `synthese-editions-2026-12-17` (qui contient aussi le
+tri du brief d'audit `f0558ae`). Aucun push ni tag.
+
+- `src/secdailybrief/synthese.py` lit les compteurs de l'en-tête du moteur et ses trois
+  premières priorités. Le PDF commence par l'encadré « AT A GLANCE » (5 compteurs, détail,
+  3 priorités). Un en-tête absent ou tronqué ne produit rien et ne casse pas le PDF.
+- L'aperçu HTML local est décoré après écriture par le moteur, jamais avant l'envoi : bandeau
+  explicite « LOCAL PREVIEW — NOTHING SENT », libellé d'édition et format prévu, vue compacte
+  avec titres échappés et liens de priorité limités à http(s). Le HTML du courriel reste
+  celui du moteur. `data-secdailybrief-preview="1"` rend le décor idempotent.
+- `configuration.valider(..., exiger_envoi=False)` ignore les champs de remise pour
+  `--preview` et le bouton « Voir un aperçu » : un dossier neuf sans adresse, sans mot de
+  passe et sans SMTP produit un aperçu ; fuseau, fenêtre et format restent validés. Le
+  panneau affiche « Aperçu écrit — aucun courriel envoyé » (`panneau.apercu.pret`, 9 langues).
+- `src/secdailybrief/editions.py` charge `editions.json` (nom, `titre`, `destinataire`,
+  `fenetre_heures`, `format`, `perimetre`). Validation stricte, aucun secret. CLI
+  `--run --edition NOM` ou `--preview --edition NOM` seulement. Le titre préfixe le sujet et
+  le PDF ; l'aperçu nommé s'écrit `preview-NOM.html/.txt`. Un envoi nommé travaille dans
+  `etats-editions/NOM/` (état, caches, marqueur du jour et copies du rapport) pour ne pas
+  être bloqué par le rapport par défaut du jour. Un périmètre propre remplace le global pour
+  cette édition. « Effacer toutes les données locales » retire profils, états et aperçus
+  nommés.
+- `docs/EDITIONS.md` documente le schéma, les exemples et les limites (le moteur épinglé ne
+  sait pas retirer une rubrique ni traduire le rapport). `docs/COUTS-EXPLOITATION.md` mesure
+  installations, dossier de données, durée, réseau et comptes facultatifs ; le README renvoie
+  aux deux.
+
+Contrôles du lot : Windows **634 passés, 24 sautés** ; Linux **650 passés, 8 sautés**
+(658 tests). Moteur inchangé : Windows 309/2, Linux 311. `ruff check .` OK ;
+`relire_tests.py` 44/44 aucun nouveau ; `bump_version.py --check` 1.8.57 aux cinq
+emplacements ; `tests/test_docs.py` OK. Un vrai aperçu source avec dossier vide a réussi
+(preview.html/txt décorés), puis l'exécutable figé 1.8.57 en aperçu d'édition sans aucune
+configuration d'envoi : 311,4 s, entrée d'historique `ok`, aucun `config.json` ni secret créé,
+`preview-direction.html/.txt` écrits avec bandeau, libellé « Direction — gel local » et format
+PDF ; seul `etats-editions/direction/perimetre.json` existe dans l'état nommé. L'archive
+normale 1.8.57 pèse 24 260 577 octets (SHA-256
+`23a3cbe90f71943e98e79259d839a4689b020de36956a4cb5680b122dec76fdc`), l'exécutable installé
+7 105 081 octets, FileVersion 1.8.57.0, SHA-256
+`838c7d9283506518aa89bd4ba2f7720aa40dcd9349a98e6bb9e8d4cdb286f2c7`. `--doctor --json`
+sur dossier vide voit le moteur `fdd0f84` vérifié, 12 contrôles Windows ; échecs et
+avertissements attendus de configuration.
 
 Toute nouvelle leçon d'audit se consigne dans `docs/RELEASE.md` (règle), dans ce handover
 (reprise) et, si elle est mécanisable, dans un test. Ne pas compter sur la mémoire de
