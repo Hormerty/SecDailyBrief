@@ -203,6 +203,8 @@ sans pièce jointe et le journal l'explique. Le test est devenu
 le correctif, vert après. La sonde avec le moteur vendu et le rapport du 17 décembre produit
 `['multipart/mixed', 'application/pdf']` et conserve le sujet. README, docstring, commentaire
 de configuration, TESTS, CHANGELOG et RELEASE sont alignés. Le compteur reste à 629 tests.
+Correctif local : branche `pdf-quotidien-rendu-2026-12-17`, commit `ac51b19`, non poussé ;
+la PR #13 reste pour l'instant sur `4f7a0d4`.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
