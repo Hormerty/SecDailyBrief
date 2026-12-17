@@ -179,8 +179,12 @@ aucune clé privée, aucun chemin utilisateur ; uniquement les valeurs de test e
 documentation déjà connues (example.com/example.invalid, 127.0.0.1, 169.254.169.254,
 93.184.216.34, versions 1.8.x, auteurs GitHub noreply).
 
-Branche locale : `pdf-quotidien-rendu-2026-12-17`, commit `60b0595`. Reste en attente : push
-de cette branche, PR et contrôle Code Scanning après ce changement.
+Push effectué le 17 décembre 2026 : `origin/pdf-quotidien-rendu-2026-12-17` au commit
+`6cc42c4`, PR [#13](https://github.com/Hormerty/SecDailyBrief/pull/13) ouverte vers `main`.
+Contrôles de la PR : tests Linux et Windows `success`, CodeQL et job `analyser` `success`,
+analyse CodeQL de `refs/pull/13/merge` : 0 résultat. Code Scanning des deux dépôts : 0 alerte
+ouverte. La PR est `clean` et n'est pas fusionnée ; après fusion il faudra encore vérifier le
+scan de `main`.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
