@@ -15,8 +15,9 @@ import json
 import logging
 import os
 import sys
+from pathlib import Path
 from . import config as configuration
-from . import engine, logging_setup, paths, runner, secrets
+from . import editions, engine, logging_setup, paths, runner, secrets
 
 
 _CLES_SECRETES = ("EMAIL_PASSWORD", "WEBHOOKS", "NVD_API_KEY",
@@ -175,6 +176,8 @@ def executer_moteur(mode: str = "rapport") -> int:
     """
     try:
         module = engine.module()
+        if mode in ("rapport", "preview") and os.environ.get("EDITION_LABEL"):
+            editions.greffer(module, os.environ["EDITION_LABEL"])
         if (mode == "rapport"
                 and os.environ.get("REPORT_FORMAT", "").strip().lower() == "pdf"):
             from . import pdf_rapport
@@ -197,14 +200,29 @@ def executer_moteur(mode: str = "rapport") -> int:
             # `--moteur` appelle main() directement : sans ce contexte, l'aperçu écrirait
             # dans le vrai stats.db au lieu de la copie jetable.
             with module._preview_state():
-                return module.main()
+                code = module.main()
+            if code == 0:
+                sortie = getattr(module, "PREVIEW_OUT", None)
+                if sortie:
+                    from . import synthese
+
+                    try:
+                        synthese.decorer_fichier_apercu(
+                            Path(str(sortie) + ".html"), Path(str(sortie) + ".txt"),
+                            os.environ.get("EDITION_LABEL", ""),
+                            os.environ.get("REPORT_FORMAT", ""))
+                    except (OSError, UnicodeError, ValueError) as exc:
+                        logging.getLogger(__name__).warning(
+                            "Aperçu non décoré, le fichier du moteur reste lisible : %s", exc)
+            return code
         return module.main()
     except Exception as exc:      # noqa: BLE001 - on rapporte, on ne laisse pas mourir
         logging.getLogger(__name__).exception("Echec du moteur : %s", exc)
         return 1
 
 
-def _executer(mode: str, origine: str = "ligne de commande") -> int:
+def _executer(mode: str, origine: str = "ligne de commande",
+              edition: str | None = None) -> int:
     dossier = paths.s_assurer_dossier()
     journal = logging_setup.journaliser(paths.chemin_journal())
     try:
@@ -213,7 +231,13 @@ def _executer(mode: str, origine: str = "ligne de commande") -> int:
         journal.error("Reglages illisibles : %s", exc)
         return 2
 
-    problemes = configuration.valider(reglages)
+    try:
+        execution = editions.preparer(dossier, reglages, edition, mode=mode)
+    except editions.ErreurEdition as exc:
+        journal.error("Edition invalide : %s", exc)
+        return 2
+    reglages = execution.reglages
+    problemes = configuration.valider(reglages, exiger_envoi=runner.exige_mot_de_passe(mode))
     if problemes:
         journal.error("Configuration incomplete : %s", ", ".join(problemes))
         return 2
@@ -232,7 +256,11 @@ def _executer(mode: str, origine: str = "ligne de commande") -> int:
         return 2
 
     resultat = runner.executer(reglages, mot_de_passe, journal, mode=mode,
-                                dossier=dossier, jetons=jetons, origine=origine)
+                                dossier=dossier, jetons=jetons, origine=origine,
+                                dossier_etat=execution.dossier_etat,
+                                perimetre=execution.perimetre,
+                                preview_out=execution.apercu,
+                                edition_titre=execution.libelle)
     return 0 if resultat.statut == "ok" else 1
 
 
@@ -321,6 +349,8 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--run", action="store_true", help="executer la veille et envoyer")
     parseur.add_argument("--alerte", action="store_true", help="alerte immediate si faille majeure")
     parseur.add_argument("--preview", action="store_true", help="ecrire un apercu sans envoyer")
+    parseur.add_argument("--edition", metavar="NOM",
+                         help="profil d'edition de editions.json (avec --run ou --preview)")
     parseur.add_argument("--moteur", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--doctor", action="store_true", help="diagnostic complet")
     parseur.add_argument("--exposition", action="store_true",
@@ -336,6 +366,10 @@ def _main(argv: list[str] | None = None) -> int:
     parseur.add_argument("--check-links", action="store_true", help=argparse.SUPPRESS)
     parseur.add_argument("--verifier-tube", action="store_true", help=argparse.SUPPRESS)
     arguments = parseur.parse_args(argv)
+
+    if arguments.edition and (arguments.moteur or arguments.alerte
+                              or not (arguments.run or arguments.preview)):
+        parseur.error("--edition s'utilise uniquement avec --run ou --preview")
 
     if arguments.json and not arguments.doctor:
         # `--json` n'a de sens qu'avec le diagnostic : le rapport texte est le seul autre
@@ -368,9 +402,11 @@ def _main(argv: list[str] | None = None) -> int:
     if arguments.alerte:
         return _executer("alerte", "planificateur" if arguments.planifie else "ligne de commande")
     if arguments.preview:
-        return _executer("preview", "planificateur" if arguments.planifie else "ligne de commande")
+        return _executer("preview", "planificateur" if arguments.planifie else "ligne de commande",
+                         arguments.edition)
     if arguments.run:
-        return _executer("run", "planificateur" if arguments.planifie else "ligne de commande")
+        return _executer("run", "planificateur" if arguments.planifie else "ligne de commande",
+                         arguments.edition)
 
     from . import app  # interface : importée seulement si on en a besoin
 
