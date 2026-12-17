@@ -360,6 +360,20 @@ shapes. Check the shape itself, not only the six questions above.
   compatibility test read the vendored bytes (1.8.33). Test the widget, the file and the child,
   not only leaf helpers; prove the test red by removing the guard, and assert that the
   forbidden event did not happen.
+- **An absolute sentence must state its scope or say its exception.** The 17 December
+  complement found documentation that sounded unconditional: "verified before every run"
+  omitted direct `vendor/veille.py` use, "the secret lives there" hid the Secret Service case,
+  and a manual script was presented as a gate although no workflow runs it. Name the path
+  (normal launcher, packaged app, manual checklist), the condition (Windows DPAPI, Linux
+  keyring, base64 fallback) and the action's real place (CI, manual, doctor). Check that the
+  number announced for the doctor matches the two platforms: 12 on Windows, 13 on Linux.
+- **A pinned document, a reference entry or an action plan is not proof of implementation.**
+  The SOURCES.md contradiction quoted by the 17 December complement was real at the old
+  engine commit `40dde560`, already fixed on the current pin `1980c338`: cvelistV5 is
+  "accepted as reference data, collector not written yet", not a collected source. A plan is
+  a list of claims to map onto the current tree, not a set of new findings. A link shown to
+  the reader must name the pinned commit, and a documentation test keeps it there
+  (`test_le_lien_sources_suit_le_moteur_epingle`).
 
 ## Tool discipline
 
