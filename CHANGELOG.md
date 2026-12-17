@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.55, 17 December 2026
+
 ### Fixed
 
 - External audit of 16 December 2026, pass 3. Application: the NVD key no longer follows a
