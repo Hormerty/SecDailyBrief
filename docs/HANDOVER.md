@@ -68,6 +68,10 @@ d'envoi au-delà du plafond. L'application a été ré-épinglée sur `fdd0f84` 
 `9d42b3d` ; test de compatibilité rouge sur l'ancien pin puis vert. La version locale 1.8.56 a
 été construite et installée, et les deux tâches planifiées pointent vers elle. Après fusion,
 les workflows des deux dépôts sont verts et les deux Code Scanning sont à 0 alerte ouverte.
+Le relevé de clôture a lui-même été fusionné par la PR #16 en `7c2105e` ; après cette fusion,
+les workflows `tests` et `CodeQL` de `main` sont `success`, l'analyse CodeQL de `main`
+retourne 0 résultat, et les deux dépôts restent à 0 alerte, 0 PR et 0 issue ouverte. Il n'y a
+plus de travail en attente pour cet audit hors publication volontairement non demandée.
 **C-1** et **C-3** sont accepted otherwise ; M-1, M-2, M-3, o-1, o-2 et o-3 sont refusés avec
 leurs preuves.
 
