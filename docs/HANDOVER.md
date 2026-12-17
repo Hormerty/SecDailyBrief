@@ -1,4 +1,4 @@
-# Handover, 16 December 2026 (1.8.54 on the public history started 15 December 2026)
+# Handover, 17 December 2026 (1.8.55 local; 1.8.54 published, public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
@@ -13,7 +13,9 @@ Une session ne se souvient pas d'une autre. Au début de chaque session, lire, d
 `AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
 et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
 cours. Le moteur corrigé est fusionné en `1980c338` et l'application ré-épinglée sur ce
-commit ; `1.8.54` reste la version publiée.
+commit ; `1.8.54` reste la version publiée. `1.8.55` est la version locale construite depuis
+`main` `a84515c` et installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.55-win64` ; les deux
+tâches planifiées pointent vers elle. Elle n'a ni tag ni release.
 
 Les douze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
@@ -179,12 +181,13 @@ aucune clé privée, aucun chemin utilisateur ; uniquement les valeurs de test e
 documentation déjà connues (example.com/example.invalid, 127.0.0.1, 169.254.169.254,
 93.184.216.34, versions 1.8.x, auteurs GitHub noreply).
 
-Push effectué le 17 décembre 2026 : `origin/pdf-quotidien-rendu-2026-12-17` au commit
-`6cc42c4`, PR [#13](https://github.com/Hormerty/SecDailyBrief/pull/13) ouverte vers `main`.
-Contrôles de la PR : tests Linux et Windows `success`, CodeQL et job `analyser` `success`,
-analyse CodeQL de `refs/pull/13/merge` : 0 résultat. Code Scanning des deux dépôts : 0 alerte
-ouverte. La PR est `clean` et n'est pas fusionnée ; après fusion il faudra encore vérifier le
-scan de `main`.
+La branche a été poussée et PR [#13](https://github.com/Hormerty/SecDailyBrief/pull/13) a été
+fusionnée vers `main` par le merge commit
+`a84515cbbd9a2ea5bce3a70d0a9379bca56989e3` le 17 décembre 2026, après un dernier commit
+`cbbd719`. Contrôles de la PR : tests Linux et Windows `success`, CodeQL et job `analyser`
+`success`, analyse CodeQL de `refs/pull/13/merge` : 0 résultat. Après fusion, sur `main` :
+workflows `tests` et `CodeQL` `success`, analyse CodeQL du merge : 0 résultat, 0 alerte
+ouverte sur l'application et 0 sur le moteur.
 
 ### Suivi : le choix PDF envoyait aussi le texte et le HTML
 
@@ -203,13 +206,31 @@ sans pièce jointe et le journal l'explique. Le test est devenu
 le correctif, vert après. La sonde avec le moteur vendu et le rapport du 17 décembre produit
 `['multipart/mixed', 'application/pdf']` et conserve le sujet. README, docstring, commentaire
 de configuration, TESTS, CHANGELOG et RELEASE sont alignés. Le compteur reste à 629 tests.
-Correctif : branche `pdf-quotidien-rendu-2026-12-17`, commits `ac51b19` et `b1d7402` ; la
-version locale 1.8.55 est préparée dans le même lot.
+Correctif : branche `pdf-quotidien-rendu-2026-12-17`, commits `ac51b19` et `b1d7402`, poussés
+dans la PR #13.
 
 Scan de données privées avant ce second push : gitleaks 8.30.1, 0 fuite ; revue des 122
 fichiers suivis et des 60 commits de HEAD : aucune adresse personnelle inconnue, aucun
 chemin utilisateur, aucun jeton, aucune clé privée ; toujours seulement les valeurs de test
 et de documentation déjà classées.
+
+Version locale 1.8.55, sans tag ni publication : construite depuis `main` `a84515c`, archive
+`D:\SecDailyBrief-build\release-1855\dist\SecDailyBrief-1.8.55-win64.zip` (24 242 271 octets,
+SHA-256 `ff2db6cc9e52dc00abf97a6e725e3cafd0fa3438a5fc5e7ecee283d0b04f3bc6`) et archive
+portable (24 242 373 octets, SHA-256
+`3f833301b20e71a4af8547079324a5e6cd0eddf159aaca40a9af29d081fdb988`). Le binaire installé
+`D:\SecDailyBrief\SecDailyBrief-1.8.55-win64\SecDailyBrief.exe` fait 7 088 343 octets,
+FileVersion 1.8.55.0, SHA-256
+`ebcd104084569fc959ddbfad905e4af74f0f209ccbf3278c72f9b5a4e49ecc65` (1 575 fichiers). Son
+`--doctor --json` sur un dossier vide voit le moteur `1980c338` et les 12 contrôles ; les deux
+échecs Configuration et Mot de passe sont ceux attendus d'un dossier vide. Les tâches
+`SecDailyBrief` (`--run --planifie`) et `SecDailyBrief-Alerte` (`--alerte --planifie`) sont
+`Ready` et pointent désormais vers ce nouvel exécutable ; l'installation 1.8.54 reste sur
+disque comme secours.
+
+Scan de données privées avant le push de ce relevé : gitleaks 8.30.1, 0 fuite ; revue des 122
+fichiers suivis et des 63 commits de HEAD : aucune adresse personnelle inconnue, aucun chemin
+utilisateur, aucun jeton, aucune clé privée.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
