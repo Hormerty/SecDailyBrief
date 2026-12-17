@@ -354,6 +354,9 @@ $env:PYTHONPATH = "D:\Security Code GitHub\Sec_Daily_report-"
 .venv\Scripts\python.exe tools\audit_sortie.py --reseau   # plus every feed
 ```
 
+This is a manual checklist step: no workflow calls `audit_sortie.py`, so its exit code must be
+read by hand before publishing.
+
 It answers three questions no test asks:
 
 | Question | Why it exists |

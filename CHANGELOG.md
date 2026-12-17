@@ -17,10 +17,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
   on the old copy: IPv6 transition and DNS-rebinding protection, proxy use without local DNS,
   HTTPS-only VulnCheck backups, directory-fsync tolerance, `O_NOFOLLOW` lock, hashed-only
   workflow installs. `vendor/veille.py` now matches `1980c338` (341 750 bytes).
+- Documentation, complement of 17 December 2026: README and release checklist present
+  `audit_sortie.py` as a manual control not called by a workflow; the README now links
+  `SOURCES.md` at the pinned engine commit; SECURITY.md and launch.md state the keyring and
+  checksum limits precisely; a docs test keeps the SOURCES link on the pinned commit.
 
 ### Tests
 
-- 620 tests: 596 passed, 24 skipped on Windows; 612 passed, 8 skipped under Linux.
+- 621 tests: 597 passed, 24 skipped on Windows; 613 passed, 8 skipped under Linux.
 
 ## 1.8.54, 16 December 2026
 

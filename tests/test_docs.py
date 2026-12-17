@@ -7,6 +7,7 @@ références en code (`docs/RELEASE.md:132`), et titres de section cités entre 
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -107,3 +108,10 @@ def test_launch_annonce_le_bon_nombre_de_sources():
     texte = (RACINE / "docs" / "launch.md").read_text(encoding="utf-8")
     assert not re.search(r"\b198\b.{0,40}\bsources?\b", texte, re.IGNORECASE)
     assert "199 sources" in texte
+
+
+def test_le_lien_sources_suit_le_moteur_epingle():
+    """Le SOURCES.md montré au lecteur est celui du commit réellement embarqué."""
+    verrou = json.loads((RACINE / "vendor" / "engine.json").read_text(encoding="utf-8"))
+    texte = (RACINE / "README.md").read_text(encoding="utf-8")
+    assert f"Sec_Daily_report-/blob/{verrou['commit']}/SOURCES.md" in texte

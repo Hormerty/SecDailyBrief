@@ -77,9 +77,10 @@ titles, ranks against a stack list, and enriches the top CVEs with CISA's SSVC d
 Two design choices worth mentioning:
 
 - The engine is a separate repository, pinned by commit and SHA-256, and the application never
-  modifies it. The checksum is verified before every build and before every run, and the engine
-  is executed from the bytes that were just verified; the check detects a divergence with the
-  local lock, it is not a signature.
+  modifies it. The application and its normal launcher check it against the local lock before
+  every build and every run, and execute the bytes that were just verified; running
+  `vendor/veille.py` directly is outside that check. The checksum detects a local divergence; it
+  is not a signature of origin.
 - Every source examined and refused is documented with its measurements in SOURCES.md: including
   the aggregators I turned down, and why.
 

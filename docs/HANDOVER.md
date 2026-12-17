@@ -6,6 +6,53 @@ in the private archive `Hormerty/SecDailyBrief-archive`. References below to old
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
 `d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`.
 
+## Complément d'audit du 17 décembre 2026 : réponse de triage
+
+Le complément a été trié sur l'arbre courant : application `main` `114eaac` (après la passe 3),
+moteur épinglé `1980c33838c6a4b468a2986746f11669abae7d1f`. Il cite le moteur au commit
+`40dde560` (9 décembre, avant la passe 3) et des numéros de ligne d'un état antérieur : les
+points déjà corrigés sont refusés comme périmés, les autres sont corrigés ou clarifiés dans
+une branche locale.
+
+### Verdicts
+
+| Point | Verdict | Preuve sur l'arbre courant et correction |
+|---|---|---|
+| README annoncerait onze contrôles sans dire le douzième Linux | **refusé, déjà corrigé** | `README.md:147` dit « 12 checks on Windows, 13 on Linux ». `python -m secdailybrief --doctor --json` en donne 12 sous Windows et 13 sous Linux (WSL) ; `doctor.py:92-93,461` le confirme. |
+| `docs/launch.md` promettrait la vérification avant chaque run alors que des chemins directs y échappent | **accepted otherwise** : la vérification des chemins normaux est réelle, la phrase est trop large | `engine.module()` lit les octets une fois, compare leur SHA-256 au verrou puis exécute ces mêmes octets ; `runner.executer` appelle `engine.verifier()` avant le fils, et le fils `--moteur` repasse par `engine.module()` (y compris `--preview`, `--check-feeds`, `--check-links`, `--alerte`, le diagnostic et les boutons de l'interface). Exécuter `vendor/veille.py` directement hors du lanceur n'est pas couvert : `docs/launch.md:79-83` le dit maintenant et précise que le contrôle est une comparaison locale, pas une signature d'origine. |
+| `SECURITY.md` dirait d'abord que le secret reste dans le dossier de données, alors qu'avec Secret Service il est dans le trousseau | **accepté** | Le texte est reformulé : DPAPI sous Windows ; sous Linux, Secret Service quand la session en a un, avec seulement un marqueur dans le fichier ; sans trousseau, base64 non chiffré protégé par les droits du compte (0600). `SECURITY.md:20-27`. |
+| `docs/ALERTES.md` dirait que l'adresse webhook « ne quitte jamais la machine » | **refusé, déjà corrigé** | Le texte courant dit déjà qu'elle est envoyée, en clair si l'URL est `http://`, au service destinataire à chaque alerte (`docs/ALERTES.md:10-13`). La phrase citée est absente. |
+| Le docstring de `config.py` ne parlerait que de DPAPI | **refusé, faux sur l'arbre courant** | `config.py:16-17` dit « DPAPI sous Windows, trousseau du bureau sous Linux, et à défaut un fichier 0600 en base64 non chiffré ». Aucun changement. |
+| `README.md` présenterait `audit_sortie.py` comme une porte de sortie alors qu'aucun workflow ne l'appelle | **accepté** | Vérifié : aucun fichier de `.github/workflows` ne contient `audit_sortie`. `README.md:239-243` parle maintenant d'un contrôle manuel de la checklist à lancer à la main avant publication ; `docs/RELEASE.md:350-360` précise aussi que cette étape n'est appelée par aucun workflow. Le script et les workflows sont inchangés. |
+| `SOURCES.md` du commit `40dde560` qualifierait cvelistV5 de « no licence » après avoir cité CVE Program Terms of Use | **refusé, déjà corrigé sur l'épinglé courant** | Le texte du commit ancien cité était contradictoire. Sur `1980c338`, `SOURCES.md:238` dit bien « CVE Program Terms of Use » et « accepted as reference data, collector not written yet » ; le collecteur n'est pas écrit et la source reste des données de référence, pas un flux compté. Aucun changement moteur. |
+| Le lien `SOURCES.md` du README pointerait vers `main` au lieu du moteur épinglé | **accepté autrement** : le lien ne visait pas `main`, mais l'ancien verrou `2b490568`, devenu faux après le ré-épinglage | `README.md:54` pointe maintenant vers le commit `1980c33838c6a4b468a2986746f11669abae7d1f` du dépôt moteur. Nouveau test `tests/test_docs.py::test_le_lien_sources_suit_le_moteur_epingle` : rouge sur `main` avant le changement (l'ancien lien était `2b490568`), vert après. |
+
+### Plan d'action joint
+
+Les cinq axes rappellent l'audit du 1er décembre et des lots déjà acceptés ou traités avant la
+passe 3 (chargeur vérifié, aperçu et liens, corroboration par CVE et fusion, redirections des
+clés, bornes RSS/JSON, sérialisation du trousseau, consentement du repli clair, tag/relecture/
+build au même commit, verrous hachés, contrôle glibc, cinq versions, provenance vérifiable,
+suites Windows/Linux avec Tk/Xvfb, quatre archives vérifiées). Ils ne constituent pas de
+nouveaux constats. Sur l'arbre courant : `tests.yml` et `release.yml` installent
+`python3-tk` et `xvfb` et lancent les tests sous Python 3.12 ; `release.yml` exécute
+`verifier_archive.py`, `attest-build-provenance`, `SDB_GLIBC_MAX` et `SHA256SUMS` ;
+`tools/fetch_engine.py --verify` répond OK pour `1980c338`. Le seul point documentaire restant
+de ce plan est `audit_sortie.py`, traité ci-dessus.
+
+### Contrôles
+
+- Avant correction : `tests/test_docs.py::test_le_lien_sources_suit_le_moteur_epingle` est
+  rouge sur `main` (le README pointe encore `2b490568` alors que `vendor/engine.json` est à
+  `1980c338`).
+- Après correction : `pytest -q` donne **597 passés, 24 sautés** sous Windows et **613 passés,
+  8 sautés** sous Linux (WSL), soit 621 tests. `ruff check .` : OK.
+  `tools/relire_tests.py --exceptions ...` : 44 acceptés, 0 nouveau, 0 périmé.
+  `tools/bump_version.py --check` : 1.8.54 aux cinq emplacements. `fetch_engine.py --verify` :
+  OK pour `1980c338`.
+- Les tests `test_audit_2026_12_15.py` et `test_stockage.py` restent verts. Aucun changement de
+  code moteur, de vendor ou de workflow.
+
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 
 Le rapport a été reçu et trié le 16 décembre 2026. Il cible `SecDailyBrief@main` `7a7c1db4`
