@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial**: the ones where the obvious
-path fails, and, for each, the test that fixes it. It is not a map of the suite (621 tests:
-597 passed and 24 skipped on Windows; 613 passed and 8 skipped under Linux); it is the short list
+path fails, and, for each, the test that fixes it. It is not a map of the suite (629 tests:
+605 passed and 24 skipped on Windows; 621 passed and 8 skipped under Linux); it is the short list
 of cases someone decided were worth a test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -114,6 +114,18 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | A run refuses a non-conforming engine | `tests/test_engine_compat.py::test_une_execution_refuse_un_moteur_non_conforme` |
 | A pre-imported `veille` cannot shadow the pinned one in the frozen binary | `tests/test_engine_loader.py::test_un_veille_deja_importe_est_refuse_en_fige` |
 | The vendored bytes carry the contracts 1.8.43 depends on (`SECRETS_RECUS`, no redirect, the day marker, `CorpsLu`) | `tests/test_engine_compat.py::test_la_copie_vendorisee_porte_les_contrats_de_1_8_43` |
+
+## The daily PDF
+
+| Case | Test |
+|---|---|
+| A glyph absent from DejaVuSans never becomes an empty square in the PDF | `tests/test_pdf_rapport.py::test_le_texte_du_pdf_remplace_les_emojis_et_drapeaux` |
+| Raw Markdown heading markers become styled headings | `tests/test_pdf_rapport.py::test_les_marqueurs_de_titres_deviennent_des_styles` |
+| URLs become links without swallowing their punctuation or accepting markup injection | `tests/test_pdf_rapport.py::test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation` |
+| An oversized URL is split only at measured, clickable fragments | `tests/test_pdf_rapport.py::test_une_url_trop_longue_est_coupee_en_ancres_qui_tiennent` |
+| A bullet and its continuation stay in one block, including across a blank line inside a CVE description | `tests/test_pdf_rapport.py::test_les_lignes_d_un_element_restent_dans_le_meme_bloc`, `tests/test_pdf_rapport.py::test_une_ligne_vide_dans_une_cve_ne_coupe_pas_son_element` |
+| The PDF carries real link annotations and section bookmarks | `tests/test_pdf_rapport.py::test_le_pdf_produit_des_liens_et_des_signets` |
+| Every page carries its page number | `tests/test_pdf_rapport.py::test_le_pdf_numerote_ses_pages` |
 
 ## The published archives
 

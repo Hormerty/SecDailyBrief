@@ -15,14 +15,15 @@ et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover,
 cours. Le moteur corrigé est fusionné en `1980c338` et l'application ré-épinglée sur ce
 commit ; `1.8.54` reste la version publiée.
 
-Les onze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
+Les douze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
 au comportement par défaut d'une bibliothèque, borne non mesurée (temps et octets
 décompressés), chemins d'échec et restaurations, liste manuelle des fichiers persistés,
 validateur dupliqué, porte de contrôle incapable d'échouer, attente bloquante avant le délai,
 test hors du chemin réel, affirmation absolue sans portée ni exception, et document épinglé,
-référence ou plan pris pour une preuve d'implémentation. Les deux derniers viennent du
-complément du 17 décembre. Ils viennent de la relecture de `AUDIT-COMPLET-2026-12-01.md`,
+référence ou plan pris pour une preuve d'implémentation, et livrable testé tel que le
+destinataire le reçoit. Les deux premiers viennent du complément du 17 décembre, le dernier
+du PDF quotidien du même jour. Ils viennent de la relecture de `AUDIT-COMPLET-2026-12-01.md`,
 `AUDIT-2026-12-15.md`, `AUDIT-2026-12-16.md` et ses annexes `-A`, `-B`, `-C` (sans point
 accepté), et `AUDIT-2026-12-16-passe3.md`, ainsi que des rapports racine hors dépôt
 AUDIT-REPRISE-2026-12-03.md, AUDIT-SECURITE-2026-12-12.md et du brief BRIEF-Mode-A-2026-12-15.md
@@ -127,6 +128,52 @@ l'arbre courant :
   OK pour `1980c338`.
 - Les tests `test_audit_2026_12_15.py` et `test_stockage.py` restent verts. Aucun changement de
   code moteur, de vendor ou de workflow.
+
+## PDF du rapport quotidien du 17 décembre 2026 : constats et correction
+
+La pièce jointe du courriel quotidien a été téléchargée depuis Gmail et examinée sur le
+fichier réel, pas seulement sur le code qui le fabrique. Original :
+`SecDailyBrief-2026-12-17.pdf`, 132 112 octets, 42 pages, SHA-256
+`dc1b4ec89f36cd677a8243d9cfca527845362fe882bdc6140b3ad2313caea15c`. Le corps texte
+correspondant est `D:\SecDailyBrief-data\rapport.txt` du 17 décembre 2026 à 08:03.
+
+### Constats sur l'original
+
+| Point | Mesure sur l'original | Correction |
+|---|---|---|
+| Glyphes absents | 1 716 occurrences de 34 emojis ou indicateurs régionaux (dont `🆕` 766 fois, `🟠` 196, `🔴` 137), rendus en carrés vides ; 1 714 NUL dans la couche texte extraite | `_texte_affichable` remplace les badges connus par des libellés (`[CRITICAL]`, `[NEW]`, `[STACK]`…), les drapeaux par `[FR]` etc., retire sélecteurs, joineurs et emojis décoratifs inconnus. |
+| Balisage brut | 11 lignes `##### … #####` et 80 lignes `== … ==` visibles telles quelles, plus les rubriques `-- … --` | `_classer_ligne` retire les marqueurs et choisit un style ; `HRFlowable` rend la ligne de tirets. |
+| Liens | 1 030 occurrences d'URL, aucune annotation lien ; URL longues coupées au milieu d'un mot, parfois une seule lettre sur la ligne suivante | `_ligne_en_xml` échappe le texte et crée des liens `<a href>` ; `_morceaux_url` ne découpe que les URL plus larges que 500 pt, aux séparateurs, en morceaux cliquables qui tiennent dans la largeur. |
+| Navigation | 42 pages sans numéro visible, sans titre courant ni signet ; plusieurs éléments coupés entre pages | Pied `page X / Y`, titre courant sur les pages suivantes, 12 signets pour les grandes sections, `KeepTogether` par élément (y compris quand une description de CVE contient une ligne vide). |
+
+Le rendu de contrôle a été régénéré depuis le même `rapport.txt` et le même sujet. Résultat :
+45 pages, 449 607 octets, SHA-256
+`81e919c54c9e1967de129cdbcf124af87085e61c0f913b3c4a9e305525101d00` ; 0 NUL, 0 caractère de
+remplacement, 0 carré vide dans le texte extrait ; 0 ligne de titre balisée ; 1 148 annotations
+de lien pour les 944 URL distinctes (1 031 occurrences) ; 12 signets ; 905 identifiants CVE
+comme dans la source. Le texte reste sélectionnable et aucun mot n'est coupé par `splitLongWords`
+sur les morceaux mesurés. Les pages commencent par une nouvelle puce ou un titre, plus par une
+URL orpheline.
+
+### Tests
+
+Huit tests ajoutés dans `tests/test_pdf_rapport.py`, rouges avant le correctif :
+`test_le_texte_du_pdf_remplace_les_emojis_et_drapeaux`,
+`test_les_marqueurs_de_titres_deviennent_des_styles`,
+`test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation`,
+`test_une_url_trop_longue_est_coupee_en_ancres_qui_tiennent`,
+`test_les_lignes_d_un_element_restent_dans_le_meme_bloc`,
+`test_une_ligne_vide_dans_une_cve_ne_coupe_pas_son_element`,
+`test_le_pdf_produit_des_liens_et_des_signets`,
+`test_le_pdf_numerote_ses_pages`.
+
+Après correction : **605 passés, 24 sautés** sous Windows ; **621 passés, 8 sautés** sous
+Linux (WSL), soit **629 tests**. `ruff`, `relire_tests.py --exceptions`, `bump_version.py
+--check` et `fetch_engine.py --verify` passent. Le PDF corrigé est une sortie de contrôle :
+aucun courriel n'a été renvoyé et l'original téléchargé reste intact.
+
+Branche locale : `pdf-quotidien-rendu-2026-12-17`. Reste en attente : push de cette branche,
+PR et contrôle Code Scanning après ce changement.
 
 ## Audit externe « passe 3 » du 16 décembre 2026 : réponse de triage
 

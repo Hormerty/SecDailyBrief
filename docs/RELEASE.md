@@ -374,6 +374,14 @@ shapes. Check the shape itself, not only the six questions above.
   a list of claims to map onto the current tree, not a set of new findings. A link shown to
   the reader must name the pinned commit, and a documentation test keeps it there
   (`test_le_lien_sources_suit_le_moteur_epingle`).
+- **A generated deliverable is tested in the form the recipient receives it.** The daily PDF
+  passed tests for its `%PDF` header, its MIME part and its fallback, yet the real 42-page
+  attachment of 17 December 2026 had 1 716 missing emoji occurrences drawn as empty squares,
+  literal `#####` and `==` markers, 1 030 URLs and zero link annotations, no page numbers and
+  items cut across pages. A green producer test does not prove the artifact is readable.
+  Generate a representative real report, inspect it with an independent PDF reader, and assert
+  the visible and clickable result: no NUL or replacement glyph, no leftover markup, real
+  annotations, page numbers and extraction; compare its CVE and URL counts with the source.
 
 ## Tool discipline
 

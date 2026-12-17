@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import logging
+import base64
+import re
+import zlib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
@@ -79,3 +82,122 @@ def test_un_echec_du_pdf_laisse_partir_le_message_texte(monkeypatch, caplog):
     assert msg.get_content_type() == "multipart/alternative"
     assert not [p for p in msg.walk() if p.get_content_type() == "application/pdf"]
     assert "sans piece jointe" in caplog.text
+
+
+def test_le_texte_du_pdf_remplace_les_emojis_et_drapeaux():
+    """DejaVuSans ne couvre ni les emojis ni les drapeaux : le PDF ne doit pas produire de carrés."""
+    lignes = pdf_rapport._texte_affichable(
+        "🛡️ Rapport · 🔴 3 · 🟠 2 · 🆕 ⚔️ SSVC:active 🤖 SSVC:automatable "
+        "🧪 SSVC:poc 🎯 cible 💥 exploit 🧰 stack ⚡ campagne ⚠️ alerte 🔥 ransomware "
+        "🇫🇷 France 🇸🇪 Sweden 😈"
+    )
+
+    assert "\ufe0f" not in lignes
+    assert "\u200d" not in lignes
+    assert "🛡" not in lignes and "🇫" not in lignes and "😈" not in lignes
+    assert "[CRITICAL] 3" in lignes
+    assert "[IMPORTANT] 2" in lignes
+    assert "[NEW] [ACTIVE] SSVC:active" in lignes
+    assert "[AUTOMATABLE] SSVC:automatable" in lignes
+    assert "[POC] SSVC:poc" in lignes
+    assert "[TARGET]" in lignes and "[EXPLOIT]" in lignes and "[STACK]" in lignes
+    assert "[CAMPAIGN]" in lignes and "[WARNING]" in lignes and "[RANSOMWARE]" in lignes
+    assert "[FR] France" in lignes and "[SE] Sweden" in lignes
+    assert all(ord(c) < 0x1F000 for c in lignes)
+
+
+def test_les_marqueurs_de_titres_deviennent_des_styles():
+    assert pdf_rapport._classer_ligne("##### TOP PRIORITIES TODAY #####") == (
+        "section", "TOP PRIORITIES TODAY")
+    assert pdf_rapport._classer_ligne("== CISA KEV (24) ==") == (
+        "sous_section", "CISA KEV (24)")
+    assert pdf_rapport._classer_ligne("-- [FR] France (6) --") == (
+        "rubrique", "[FR] France (6)")
+    assert pdf_rapport._classer_ligne("--------------------------------------------------") == (
+        "separateur", "")
+    assert pdf_rapport._classer_ligne("- [CRITICAL] CVE-2026-0001") == (
+        "corps", "- [CRITICAL] CVE-2026-0001")
+
+
+def test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation():
+    xml = pdf_rapport._ligne_en_xml(
+        'Voir <script> https://example.com/a?x=1&y=2), puis "la suite".')
+
+    assert '<a href="https://example.com/a?x=1&amp;y=2"' in xml
+    assert xml.count("<a href=") == 1
+    assert '>https://example.com/a?x=1&amp;y=2</a>), puis "la suite".' in xml
+    assert "&lt;script&gt;" in xml and "<script>" not in xml
+
+
+def test_une_url_trop_longue_est_coupee_en_ancres_qui_tiennent():
+    url = "https://example.com/" + "a" * 180 + "?x=1"
+    xml = pdf_rapport._ligne_en_xml(f"Voir {url}.")
+
+    assert xml.count("<a href=") >= 2
+    assert "</a><br/><a href=" in xml
+    visible = re.sub(r"<[^>]+>", "", xml)
+    assert visible == f"Voir {url}."
+
+
+def test_les_lignes_d_un_element_restent_dans_le_meme_bloc():
+    texte = (
+        "- [CRITICAL] CVE-2026-0001\n"
+        "  https://example.com/a\n"
+        "  NVD: https://example.com/b\n"
+        "- [NEW] CVE-2026-0002\n"
+        "  https://example.com/c\n"
+        "== Section ==\n"
+        "texte libre\n"
+    )
+
+    blocs = pdf_rapport._grouper_lignes(texte)
+
+    assert blocs[0] == [
+        "- [CRITICAL] CVE-2026-0001", "  https://example.com/a",
+        "  NVD: https://example.com/b"]
+    assert blocs[1] == ["- [NEW] CVE-2026-0002", "  https://example.com/c"]
+    assert blocs[2] == ["== Section =="]
+    assert blocs[3] == ["texte libre"]
+
+
+def test_une_ligne_vide_dans_une_cve_ne_coupe_pas_son_element():
+    texte = "- [IMPORTANT] CVE-2026-146239: titre qui continue\n\nsuite sur une autre ligne\n  https://example.com/x\n- [NEW] element suivant\n"
+
+    blocs = pdf_rapport._grouper_lignes(texte)
+
+    assert blocs[0] == [
+        "- [IMPORTANT] CVE-2026-146239: titre qui continue",
+        "suite sur une autre ligne", "  https://example.com/x"]
+    assert blocs[1] == ["- [NEW] element suivant"]
+
+
+def _flux_decompresses(donnees):
+    morceaux = []
+    for marqueur in re.finditer(rb"(?<!end)stream\r?\n", donnees):
+        fin = donnees.find(b"endstream", marqueur.end())
+        brut = donnees[marqueur.end():fin].strip()
+        try:
+            if brut.endswith(b"~>"):
+                brut = base64.a85decode(brut[:-2])
+            morceaux.append(zlib.decompress(brut).decode("latin-1"))
+        except (zlib.error, ValueError):
+            continue
+    return "\n".join(morceaux)
+
+
+def test_le_pdf_produit_des_liens_et_des_signets():
+    donnees = pdf_rapport.construire_pdf(
+        "##### ALERTES #####\n- [NEW] CVE-2026-0001\n  https://example.com/rapport")
+
+    assert b"/URI" in donnees
+    assert b"/Outlines" in donnees
+
+
+def test_le_pdf_numerote_ses_pages(monkeypatch):
+    # Helvetica garde les nombres lisibles dans le flux, pour vérifier le pied de page.
+    monkeypatch.setattr(pdf_rapport, "_police", lambda: "Helvetica")
+    donnees = pdf_rapport.construire_pdf("\n".join(f"ligne {i}" for i in range(180)))
+    flux = _flux_decompresses(donnees)
+
+    assert "page 1 / " in flux
+    assert "page 2 / " in flux

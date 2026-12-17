@@ -21,10 +21,14 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `audit_sortie.py` as a manual control not called by a workflow; the README now links
   `SOURCES.md` at the pinned engine commit; SECURITY.md and launch.md state the keyring and
   checksum limits precisely; a docs test keeps the SOURCES link on the pinned commit.
+- Daily PDF of 17 December 2026: emojis and flags absent from DejaVuSans become readable
+  labels (`[CRITICAL]`, `[NEW]`, `[FR]`...), Markdown heading markers become real styles,
+  URLs are clickable and oversized ones wrap in measured fragments, entries stay together
+  across page breaks, and pages carry a footer, a running title and section bookmarks.
 
 ### Tests
 
-- 621 tests: 597 passed, 24 skipped on Windows; 613 passed, 8 skipped under Linux.
+- 629 tests: 605 passed, 24 skipped on Windows; 621 passed, 8 skipped under Linux.
 
 ## 1.8.54, 16 December 2026
 
