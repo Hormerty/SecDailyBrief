@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial**: the ones where the obvious
-path fails, and, for each, the test that fixes it. It is not a map of the suite (629 tests:
-605 passed and 24 skipped on Windows; 621 passed and 8 skipped under Linux); it is the short list
+path fails, and, for each, the test that fixes it. It is not a map of the suite (630 tests:
+606 passed and 24 skipped on Windows; 622 passed and 8 skipped under Linux); it is the short list
 of cases someone decided were worth a test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -114,6 +114,7 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | A run refuses a non-conforming engine | `tests/test_engine_compat.py::test_une_execution_refuse_un_moteur_non_conforme` |
 | A pre-imported `veille` cannot shadow the pinned one in the frozen binary | `tests/test_engine_loader.py::test_un_veille_deja_importe_est_refuse_en_fige` |
 | The vendored bytes carry the contracts 1.8.43 depends on (`SECRETS_RECUS`, no redirect, the day marker, `CorpsLu`) | `tests/test_engine_compat.py::test_la_copie_vendorisee_porte_les_contrats_de_1_8_43` |
+| The pinned engine actually enables the finite e-mail size cap | `tests/test_audit_2026_12_17.py::test_le_moteur_vendorise_active_le_plafond_email_par_defaut` |
 
 ## The daily PDF
 

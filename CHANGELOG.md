@@ -4,6 +4,20 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.56, 17 December 2026
+
+### Fixed
+
+- Engine security audit of 17 December 2026 (C-2): `MAX_EMAIL_BYTES` now defaults to
+  8 000 000 bytes, the production workflow no longer disables it, and a report still above
+  the cap after reduction is not sent. Merged as `fdd0f84152dc2e29d330bbb6b15484108dd7a716`
+  (PR #56) and re-pinned; `vendor/veille.py` is now 343 018 bytes. A failed send leaves the
+  day open; preview remains available.
+
+### Tests
+
+- 630 tests: 606 passed, 24 skipped on Windows; 622 passed, 8 skipped under Linux.
+
 ## 1.8.55, 17 December 2026
 
 ### Fixed
