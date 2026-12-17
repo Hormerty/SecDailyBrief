@@ -274,6 +274,93 @@ bigger commit and a slower loop, not a safer one.
 - **The three tool rules** from the section below: code never travels through a shell string, an
   anchor must be unique, verification follows the edit instead of ending the session.
 
+## A new surface is reviewed before the commit
+
+The pass 3 audit of 16 December 2026 found defects in code added with 1.8.54, not only in old
+routines. Before a feature, or any change that adds a network destination, a persisted file, a
+parser or a limit, answer these questions in the PR or commit message:
+
+1. **Network**: which destinations, schemes and redirects? Does every HTTP call go through the
+   single policy helper (`_get_publique`)? Are the validated DNS addresses pinned for the
+   request? Are IPv4-mapped, NAT64, 6to4, Teredo and compatible IPv6 addresses classified by
+   the IPv4 they carry? Do proxies keep working without a local DNS?
+2. **Secrets**: which credentials go out, in which header? On a redirect, are all
+   authentication headers stripped or the redirect refused? An `apiKey`, an `X-Api-Key` or
+   another custom header is as sensitive as `Authorization`.
+3. **Bounds**: is every external response read as a bounded stream, and is every limit
+   justified by a measurement on a real payload with a floor test? No unbounded `.json()` or
+   `.content` on an external response.
+4. **Validation**: are versions, CPE values and input fields validated at every entry point
+   (form, JSON file, CLI, API), not only in the UI? Is the version comparator tested on
+   suffixes and pre-releases?
+5. **Persistence**: is every new file in the erase registry and covered by a test? A multi-step
+   write (secret then config) either restores the old state or does not report success wrongly
+   after an irreversible `os.replace` or a refused directory `fsync`.
+6. **Failure paths**: does an error after replacement, a redirect, an unsupported fsync, a bad
+   font or a concurrent caller leave a coherent state, with a test that is red without the fix?
+
+The lessons of the pass 3 audit, including refused and accepted-otherwise items, live in
+`docs/AUDIT-2026-12-16-passe3.md`; the open security debt is at the top of `docs/HANDOVER.md`.
+A future session starts from these files and `AGENTS.md`, not from model memory.
+
+## What the December 2026 audits taught
+
+The accepted and accepted-otherwise findings of the December audits repeat the same failure
+shapes. Check the shape itself, not only the six questions above.
+
+- **A filter tested on its easy case is not a filter.** SSRF was first fixed for `127.0.0.1`
+  spellings, then a public hostname resolving to loopback, then DNS rebinding and IPv6
+  transitions (15 December M-2; pass 3 C-1). Test alternate encodings, transition addresses,
+  every redirect hop, proxy mode and the second DNS lookup. Alert-channel host validation took
+  three review rounds (`netloc`, then `hostname`, then DNS labels and length), each finding a
+  malformed channel that skipped the mail fallback (1.8.35). A guard must also keep legitimate
+  use working: a proxy without local DNS broke after the first SSRF fix (pass 3 M-3).
+- **Never rely on a client library to protect a custom secret.** `requests` strips
+  `Authorization` on an origin change, not `apiKey` (pass 3 M-1); webhook POSTs followed
+  redirects (12 December S-08). A mask that only recognised long tokens let short secrets
+  reach the journal, and the state token sat in `git push` arguments (1.8.47). Control
+  redirects, strip every auth header or refuse the redirect, never pass a secret on a command
+  line, and never log a presigned URL or a raw exception that carries it (S-02).
+- **A bound is a measured claim, for time and decompressed bytes too.** An 8 MB cap rejected
+  the 12.7 MB EPSS CSV (3 December follow-up); a 48 MB ceiling silenced VulnCheck whose
+  catalogue was 101 MB; the pass 3 NVD ceiling was measured at 4.26 MB against 64 MiB. A
+  per-read timeout does not bound a slow drip (S-01). Measure real payloads, compressed and
+  decompressed, add a floor test, and bound total time as well as bytes.
+- **Failure paths and rollbacks count as much as the happy path.** Corrupt alert state was
+  treated as a first run and failed open (S-11, S-12); a state push after delivery could fail
+  (S-13); a failed write did not restore the keyring (A15-M2), then not the tokens after a
+  later config failure (pass 3 m-3); a directory fsync after `os.replace` turned a success
+  into an error (pass 3 M-4). Decide what is durable before reporting success, fail closed on
+  unknown state, and restore every written layer on failure.
+- **A late-written list always forgets the next file.** The erase path missed SQLite
+  `-wal/-shm` files (15 December m-4), then `actifs.json` (pass 3 m-1); the uninstallers did
+  not know `SECDailyBrief_DATA` or portable mode (1 December); `ssvc_cache.json` was missing
+  from one list (S-19). Keep one registry of persisted files and test erase/uninstall against
+  everything the application can create.
+- **Do not duplicate a validator.** Application and engine disagreed on perimeter validation
+  (A15-M3); `smtp_host` had a validator that was never called (S-09); version parsing
+  compared `9.8p1` with `9.10p1` as strings (pass 3 M-5). Share the validator or pin parity
+  tests across both sides, and test the model at every entry point (form, JSON, CLI).
+- **The gate itself can be the defect.** A docs test accepted `198` near `sources` (A15-L8);
+  the review timestamp measured the tag time (1 December); a workflow test passed because
+  another line in the same file contained `--require-hashes` (pass 3 C-2); a stray colon made
+  a workflow YAML invalid during the fix; `--sha` accepted a pull-request head or a fork
+  commit until ancestry was checked (1.8.47). Make the check able to fail, check every line or
+  file, check what the object is (not only its name), and validate workflows with a parser or
+  actionlint.
+- **A blocking step before the timeout is still a missing timeout.** A write to a child that
+  did not read its stdin blocked before `wait(timeout=...)` started (A15-L1); the subprocess
+  wrappers had no deadline (15 December M-5); two NVD callers read and wrote the same
+  timestamp without a lock (pass 3 o-2). Bound the whole operation, write off-thread or
+  non-blocking, and protect shared state with a lock.
+- **Tests must exercise the real path.** The first-run consent checkbox never wrote its state
+  (1 December); `WEBHOOKS_HTTP` was not persisted for the scheduled run (15 December M-1);
+  tests that swallowed an exception stayed green when the guard was removed (1 December
+  note); the application called `check_links()`, a method the engine never exposed, until a
+  compatibility test read the vendored bytes (1.8.33). Test the widget, the file and the child,
+  not only leaf helpers; prove the test red by removing the guard, and assert that the
+  forbidden event did not happen.
+
 ## Tool discipline
 
 Six failures produced by the tools themselves, not by the code. Each has one rule that removes it.
