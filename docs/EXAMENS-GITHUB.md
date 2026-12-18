@@ -1,7 +1,7 @@
 # Examens GitHub — classification consolidée (18 décembre 2026)
 
 Fiche canonique des dépôts examinés le 18 décembre 2026. Les notes de travail détaillées restent
-dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les cinq dépôts
+dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les six dépôts
 ont été lus en local (clone sous `.tmp/`), aucune modification ni publication n'a été faite sur
 ces dépôts.
 
@@ -14,6 +14,7 @@ ces dépôts.
 | [chagnti/daily-brief-app](https://github.com/chagnti/daily-brief-app) | Copie ancienne, verdict faible | Confirme qu'un digest déterministe sans modèle est possible |
 | [deekgrs/security-briefing-bot](https://github.com/deekgrs/security-briefing-bot) | Meilleure référence IA contrôlée, mais non adoptée | Architecture d'archive reconstruite hors ligne ; contrôles CVE et champs fermés |
 | [aktezed/wazuh-daily-brief](https://github.com/aktezed/wazuh-daily-brief) | Intérêt seulement pour un futur volet SOC | Présentation par actif ; pipeline dangereux sur de vraies données |
+| [digitaloconnor/security-awareness-briefing](https://github.com/digitaloconnor/security-awareness-briefing) | Intérêt seulement pour un futur volet sensibilisation | Public non technique ; format 5 histoires + 3 conseils ; pas le pipeline LLM |
 
 ## Réserves levées
 
@@ -26,7 +27,8 @@ ces dépôts.
   - Swood : 1 commit (confirmé après `--unshallow`) ;
   - chagnti : 52 commits, copie en retard de 2 commits de `anushav3/daily-brief-app` (54) ;
   - deekgrs : 86 commits ;
-  - wazuh : 6 commits.
+  - wazuh : 6 commits ;
+  - digitaloconnor : 2 commits (clone complet, non superficiel).
 - **Sortie de `.tmp`** : la classification ci-dessus est dans ce document du dépôt ; `.tmp/`
   n'est plus que brouillon et ne fait pas foi.
 
@@ -43,6 +45,8 @@ ces dépôts.
   datées, revalidation/reconstruction depuis les données, filtres à compteurs si la vue est
   HTML. Écartés pour ce lot : validation LLM, « Also covered », glossaire par public,
   non-écrasement du run vide (déjà acquis).
+- `digitaloconnor/security-awareness-briefing` : rien pour le lot en cours ; piste d'un futur
+  volet sensibilisation (public non technique, 5 histoires + 3 conseils), pas le pipeline LLM.
 
 ## Méthode (leçon)
 
