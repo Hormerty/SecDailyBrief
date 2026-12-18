@@ -11,9 +11,17 @@ chaîne des titres avec le premier élément suivant, pour toutes les rubriques.
 #62 (`664c4021cdc0770a87cd36251ebd81f61974a4e4`) tronque les libellés Orca à une frontière
 de mot, sans deux-points après l'ellipse, et place chaque URL source sur la ligne suivante.
 Application version **1.8.65**, branche `pdf-finitions-orca-2026-12-18`. Suite complète
-rejouée : Windows 674 passés, 24 sautés ; Linux 690 passés, 8 sautés. Reconstruction locale
-à refaire pour que l'exécutable installé porte ces finitions (1.8.64 reste installé tant que
-ce n'est pas fait).
+rejouée : Windows 674 passés, 24 sautés ; Linux 690 passés, 8 sautés. Fusionnée par la PR #28
+en `780c762dd6f9027dfdb04324da304264aa7188f9`, puis reconstruite et installée localement :
+`D:\SecDailyBrief\SecDailyBrief-1.8.65-win64` (exécutable 7 133 462 octets, SHA-256
+`c9bf4f5b89acb32cc8463b1ea5112e22e2caf322c5bffb4828ae1c9eab1e79b5`, FileVersion 1.8.65.0 ;
+archive `D:\SecDailyBrief-build\dist\SecDailyBrief-1.8.65-win64.zip`, 24 294 300 octets,
+SHA-256 `df49c66c7c4cc83f62c7be83d8629bb28805eb5d28f150097f54a52dc2867a5d`). Les deux
+tâches planifiées pointent vers ce dossier. 1.8.64 reste à côté, pour revenir en arrière.
+La vérification a été régénérée depuis un aperçu 1.8.65 et contrôlée aux pages 18-19 : les
+titres sont avec la première fiche, les libellés sont coupés au mot et chaque URL est sur sa
+ligne. Le PDF de contrôle est `D:\SecDailyBrief-2026-12-18-verification-1.8.65.pdf` ; aucun
+nouvel e-mail n'a été envoyé pour cette correction.
 
 ## Construction locale, installation 1.8.64 et premier envoi réel (18 décembre 2026)
 
