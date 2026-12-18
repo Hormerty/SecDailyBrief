@@ -1,5 +1,30 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Refus d'écrasement du preview et statut CERT Santé (1.8.66, 18 décembre 2026)
+
+L'utilisateur a signalé le dernier échec du journal : à 17:33:56, le preview installé 1.8.65
+a écrit `preview.html` puis `os.replace(preview.txt…)` a levé `PermissionError [WinError 5]`.
+À la vérification, aucun processus ne verrouillait plus `preview.txt` ni `preview.html`
+(ouverture exclusive réussie), aucun attribut ReadOnly, aucun temporaire restant. Le HTML
+était à jour à 17:33:56, le TXT restait à 17:24:15 : échec d'un remplacement sous verrou
+transitoire (lecteur, indexeur ou antivirus), pas disque plein ni droits permanents.
+
+Deux corrections moteur dans la PR #63, fusionnée en
+`90bd07b0e3277db2dd03a143f30a9736e32d767f` :
+
+- `_write_text_atomic` refait `os.replace` jusqu'à 5 fois avec 50 ms de pause sur
+  `PermissionError` ; si le verrou persiste, l'ancien fichier reste intact et le temporaire
+  est supprimé. Tests : reprise après deux refus, échec durable sans perte d'ancien fichier.
+- `source_statuses` filtre les sources `disabled` : l'ancienne ligne d'état de CERT Santé
+  reste en base pour une future réactivation mais ne s'affiche plus dans le journal ni dans
+  le bandeau « Broken sources ». Le rapport contredisait donc notre conclusion antérieure :
+  il montrait encore CERT Santé comme cassée. Correction testée par source temporaire
+  désactivée + source saine.
+
+Moteur : 320 passés, 2 sautés ; `_check_veille.py` vert. Application ré-épinglée
+`vendor/veille.py` 354 820 octets, version **1.8.66**, branche `reprise-preview-2026-12-18`.
+Reconstruction et installation locales à refaire après fusion.
+
 ## Finitions PDF Orca (1.8.65, 18 décembre 2026)
 
 Revue du PDF réellement reçu (`D:\SecDailyBrief-2026-12-18.pdf`, 36 pages) : le bloc
@@ -11,9 +36,17 @@ chaîne des titres avec le premier élément suivant, pour toutes les rubriques.
 #62 (`664c4021cdc0770a87cd36251ebd81f61974a4e4`) tronque les libellés Orca à une frontière
 de mot, sans deux-points après l'ellipse, et place chaque URL source sur la ligne suivante.
 Application version **1.8.65**, branche `pdf-finitions-orca-2026-12-18`. Suite complète
-rejouée : Windows 674 passés, 24 sautés ; Linux 690 passés, 8 sautés. Reconstruction locale
-à refaire pour que l'exécutable installé porte ces finitions (1.8.64 reste installé tant que
-ce n'est pas fait).
+rejouée : Windows 674 passés, 24 sautés ; Linux 690 passés, 8 sautés. Fusionnée par la PR #28
+en `780c762dd6f9027dfdb04324da304264aa7188f9`, puis reconstruite et installée localement :
+`D:\SecDailyBrief\SecDailyBrief-1.8.65-win64` (exécutable 7 133 462 octets, SHA-256
+`c9bf4f5b89acb32cc8463b1ea5112e22e2caf322c5bffb4828ae1c9eab1e79b5`, FileVersion 1.8.65.0 ;
+archive `D:\SecDailyBrief-build\dist\SecDailyBrief-1.8.65-win64.zip`, 24 294 300 octets,
+SHA-256 `df49c66c7c4cc83f62c7be83d8629bb28805eb5d28f150097f54a52dc2867a5d`). Les deux
+tâches planifiées pointent vers ce dossier. 1.8.64 reste à côté, pour revenir en arrière.
+La vérification a été régénérée depuis un aperçu 1.8.65 et contrôlée aux pages 18-19 : les
+titres sont avec la première fiche, les libellés sont coupés au mot et chaque URL est sur sa
+ligne. Le PDF de contrôle est `D:\SecDailyBrief-2026-12-18-verification-1.8.65.pdf` ; aucun
+nouvel e-mail n'a été envoyé pour cette correction.
 
 ## Construction locale, installation 1.8.64 et premier envoi réel (18 décembre 2026)
 

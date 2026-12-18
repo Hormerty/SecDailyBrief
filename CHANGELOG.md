@@ -4,6 +4,18 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.66, 18 December 2026
+
+### Fixed
+
+- Windows preview: `preview.txt` replacement now retries briefly when `os.replace` hits a
+  transient `PermissionError` because another process holds the destination open. If the
+  lock persists, the old file is kept and the temporary is removed.
+- Temporarily disabled RSS sources are excluded from persisted `source_statuses` too:
+  CERT Santé no longer appears as a broken source in the daily log or report banner while
+  it remains disabled, even though its old database row is retained for re-enabling.
+- Engine PR #63 merged in `90bd07b0e3277db2dd03a143f30a9736e32d767f`; re-pinned here.
+
 ## 1.8.65, 18 December 2026
 
 ### Fixed
