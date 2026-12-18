@@ -14,7 +14,7 @@ ces dépôts.
 | [chagnti/daily-brief-app](https://github.com/chagnti/daily-brief-app) | Copie ancienne, verdict faible | Confirme qu'un digest déterministe sans modèle est possible |
 | [deekgrs/security-briefing-bot](https://github.com/deekgrs/security-briefing-bot) | Meilleure référence IA contrôlée, mais non adoptée | Architecture d'archive reconstruite hors ligne ; contrôles CVE et champs fermés |
 | [aktezed/wazuh-daily-brief](https://github.com/aktezed/wazuh-daily-brief) | Intérêt seulement pour un futur volet SOC | Présentation par actif ; pipeline dangereux sur de vraies données |
-| [digitaloconnor/security-awareness-briefing](https://github.com/digitaloconnor/security-awareness-briefing) | Intérêt seulement pour un futur volet sensibilisation | Public non technique ; format 5 histoires + 3 conseils ; pas le pipeline LLM |
+| [digitaloconnor/security-awareness-briefing](https://github.com/digitaloconnor/security-awareness-briefing) | Un seul point retenu | Escalade en DM si Slack renvoie `ok:false` (pattern d'alerte d'échec) ; le reste écarté |
 
 ## Réserves levées
 
@@ -45,8 +45,10 @@ ces dépôts.
   datées, revalidation/reconstruction depuis les données, filtres à compteurs si la vue est
   HTML. Écartés pour ce lot : validation LLM, « Also covered », glossaire par public,
   non-écrasement du run vide (déjà acquis).
-- `digitaloconnor/security-awareness-briefing` : rien pour le lot en cours ; piste d'un futur
-  volet sensibilisation (public non technique, 5 histoires + 3 conseils), pas le pipeline LLM.
+- `digitaloconnor/security-awareness-briefing` : seul point retenu, l'escalade d'un échec de
+  livraison (DM si Slack renvoie `ok:false`) ; les autres pistes (volet sensibilisation, format
+  5 histoires + 3 conseils, boutons Slack) sont écartées. Chez nous, l'alerte non livrée n'est
+  déjà pas mémorisée. Rien n'est ajouté au lot de 12h05.
 
 ## Méthode (leçon)
 
