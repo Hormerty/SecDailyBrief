@@ -11,7 +11,8 @@ reproduite.
 Après l'accord de l'utilisateur donné le 18 décembre après-midi, le correctif moteur a été
 poussé et fusionné par la PR #57 en `ce1aab75402fc59a70c16473ef140dd86debc87f`. L'application
 est ré-épinglée sur ce commit (vendor 343 578 octets) et le lot, avec l'archive, les
-tendances et le registre, est publié par la PR #20. Le binaire installé reste 1.8.57 ; aucun
+tendances et le registre, est fusionné par la PR #20 en
+`3f555e94173f6f97301d5b4b77595aade1aac885`. Le binaire installé reste 1.8.57 ; aucun
 tag ni release 1.8.58 n'a été créé.
 
 ## Verdicts
@@ -79,7 +80,8 @@ tag ni release 1.8.58 n'a été créé.
   `ce1aab75402fc59a70c16473ef140dd86debc87f`. Le ré-épinglage a suivi
   `tools/fetch_engine.py --sha`, `--verify`, `--verify --reseau` : le test de compatibilité
   était rouge sur `fdd0f84`, vert sur le nouveau vendor de 343 578 octets. L'application est
-  publiée par la PR #20 (version 1.8.58). Aucun tag, release, rebuild ni installation n'ont
+  fusionnée par la PR #20 en `3f555e94173f6f97301d5b4b77595aade1aac885` (version 1.8.58).
+  Aucun tag, release, rebuild ni installation n'ont
   été faits.
 - **Refusé** : MIN-4, avec la sonde et les tests ci-dessus. OBS-2 n'est pas un défaut.
 - Le scan de secrets du diff a été rejoué avant le push : gitleaks ne trouve rien ; les

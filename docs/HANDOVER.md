@@ -40,6 +40,21 @@ et les limites.
   correctifs d'audit et le registre sont poussés et fusionnés dans `main` ; pas de tag, de
   release, de reconstruction ni d'installation. L'installation locale reste 1.8.57.
 
+## Publication 1.8.58 du 18 décembre 2026
+
+La PR #20 a été fusionnée dans `main` par merge commit
+`3f555e94173f6f97301d5b4b77595aade1aac885` ; `main` local et `origin/main` sont à ce
+commit. Le moteur est à `ce1aab75402fc59a70c16473ef140dd86debc87f` (PR #57) et le vendor
+ré-épinglé à 343 578 octets, SHA-256
+`37a6618adf8a5917a9c542fc326d42d5c463026badaca699fad53da69376d2f2`. Le test de
+compatibilité applicatif était rouge sur `fdd0f84`, puis vert après le ré-épinglage.
+
+Rejeu final : Windows **671 passés, 24 sautés** ; Linux **687 passés, 8 sautés**
+(695 tests). Après fusion, les workflows `tests` et `CodeQL` de `main` sont `success` ;
+les alertes Code Scanning ouvertes sont 0 sur les deux dépôts. Aucun tag, release, rebuild
+ni installation n'ont été faits pour 1.8.58 : l'installation locale reste 1.8.57 et la
+procédure de tag attend une relecture indépendante.
+
 ## Sécurité : mémoire des audits de décembre et dette restante
 
 Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :
