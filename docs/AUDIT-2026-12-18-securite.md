@@ -8,10 +8,11 @@ Rapport reçu le 18 décembre 2026, produit en lecture seule sur
 observations sont une correction documentaire et un non-défaut. Aucune faille critique n'a été
 reproduite.
 
-Les branches de ce lot ne sont **pas poussées ou fusionnées** : `main` reste `9977e0c` côté
-application et `fdd0f84` côté moteur. Le correctif moteur doit encore être poussé, fusionné,
-puis ré-épinglé ; le binaire installé et le vendor actuel ne contiennent donc pas encore
-MIN-1. Les instructions de publication seront demandées à l'utilisateur.
+Après l'accord de l'utilisateur donné le 18 décembre après-midi, le correctif moteur a été
+poussé et fusionné par la PR #57 en `ce1aab75402fc59a70c16473ef140dd86debc87f`. L'application
+est ré-épinglée sur ce commit (vendor 343 578 octets) et le lot, avec l'archive, les
+tendances et le registre, est publié par la PR #20. Le binaire installé reste 1.8.57 ; aucun
+tag ni release 1.8.58 n'a été créé.
 
 ## Verdicts
 
@@ -19,7 +20,7 @@ MIN-1. Les instructions de publication seront demandées à l'utilisateur.
 |---|---|---|
 | MAJ-1 | **accepté, corrigé application `2616c1b`** | Le défaut se reproduit : avec `SECDailyBrief_DATA` sur un `config.json` tronqué, `--doctor --json` rendait `rc=1`, `stdout=""`. `doctor.collecter()` laissait charger la configuration hors filet et appelait le dossier global pour le périmètre et le secret. `configuration.charger` est désormais encadré : la configuration illisible devient un `Verification("Configuration", ECHEC, ...)` et les autres sondes, dont le JSON, continuent. `verifier_import_moteur(dossier)` et `verifier_secret(..., dossier=dossier)` lisent le dossier demandé ; charger le périmètre n'appelle plus `paths.s_assurer_dossier()` sans argument. Le premier passage des tests ajoutés donnait 17 échecs sur 18 ; après correctif, 19/19 (dont le cas d'aperçu ci-dessous) sont verts. Reproduction manuelle après correctif : `rc=1`, JSON de 12 vérifications, `Configuration = echec`, `stderr` vide. |
 | MAJ-2 | **accepté, corrigé application `2616c1b`** | `MODES_SANS_INTERFACE` ne contenait pas `--exposition` et `_sans_personne_devant_l_ecran(["--exposition"])` valait `False`. Les cinq retours 2 de `_executer` n'écrivaient que dans le journal. Le drapeau est ajouté ; un échec de validation en ligne de commande est reproduit sur `stderr` sans changer le code 2 ni le comportement d'une tâche planifiée. Cinq tests couvrent configuration illisible, profil inconnu, configuration incomplète, magasin illisible et mot de passe absent. |
-| MIN-1 | **accepté ; moteur corrigé branche locale `655da94`, application `2616c1b` ; en attente d'autorisation de push moteur, de fusion et de ré-épinglage** | Le titre RSS replié était conservé par `collect_source` ; `Article` le portait dans `render_text`. La reproduction produisait une priorité et une URL supplémentaires (`https://looks-like-source.example/lure`) dans `synthese`, et les lignes `#####` / `==` peuvent changer le classement PDF. Le point unique est désormais `Article.__post_init__` : `_normaliser_titre` remplace toute suite d'espaces par une espace et retire les extrémités. Il couvre tous les collecteurs RSS et API sans modifier la provenance. Test moteur rouge avant le correctif, vert après : un titre contenant un saut de ligne, un faux tiret de priorité et une URL ne crée qu'une priorité et le lien de l'article reste le lien principal. Côté application, `synthese._lien_sur()` retire aussi la ponctuation finale et les parenthèses non équilibrées des URL prioritaires, comme le rendu PDF. Aucune injection HTML n'a été observée : `decorer_apercu_html` échappe et ne garde que http(s). |
+| MIN-1 | **accepté ; moteur corrigé et fusionné PR #57 en `ce1aab7`, application ré-épinglée, PR #20** | Le titre RSS replié était conservé par `collect_source` ; `Article` le portait dans `render_text`. La reproduction produisait une priorité et une URL supplémentaires (`https://looks-like-source.example/lure`) dans `synthese`, et les lignes `#####` / `==` peuvent changer le classement PDF. Le point unique est désormais `Article.__post_init__` : `_normaliser_titre` remplace toute suite d'espaces par une espace et retire les extrémités. Il couvre tous les collecteurs RSS et API sans modifier la provenance. Test moteur rouge avant le correctif, vert après : un titre contenant un saut de ligne, un faux tiret de priorité et une URL ne crée qu'une priorité et le lien de l'article reste le lien principal. Le test de compatibilité applicatif était également rouge sur `fdd0f84` et vert après ré-épinglage. Côté application, `synthese._lien_sur()` retire aussi la ponctuation finale et les parenthèses non équilibrées des URL prioritaires, comme le rendu PDF. Aucune injection HTML n'a été observée : `decorer_apercu_html` échappe et ne garde que http(s). |
 | MIN-2 | **accepté, corrigé application `2616c1b`** | `editions.preparer()` créait `etats-editions/<nom>` et écrivait `perimetre.json` avant tout verrou, y compris en aperçu ; retirer `perimetre` laissait le fichier. Désormais `preparer()` ne fait que calculer le chemin et transporter `perimetre_donnees`. Sous `lock.instance_unique`, `runner.executer()` matérialise le fichier pour un run, supprime l'ancien quand le profil n'a plus de périmètre, et fait travailler l'aperçu dans un dossier temporaire contenant une copie de l'état existant. Quatre régressions couvrent l'absence d'écriture avant verrou, le run qui lit son périmètre, le retrait de l'orphelin, et l'aperçu avec ou sans dossier durable : aucun dossier n'est créé, l'ancien fichier et `seen.json` restent intacts. L'historique global des aperçus suit le comportement préexistant. |
 | MIN-3 | **accepté, corrigé application `2616c1b`** | `exposition.executer_cli()` ne consultait que le magasin de secrets, alors que `runner.secrets_enfant()` lit encore une ancienne clé `nvd_api_key` de `config.json` avec avertissement. Le repli est identique pour `--exposition` ; la clé n'est pas journalisée. Test rouge `cle_api == ""`, vert avec la clé de configuration de test, avertissement présent et valeur absente du journal. |
 | MIN-4 | **refusé — prémisse fausse sur l'arbre vivant** | Le rapport dit qu'aucun des onze collecteurs API n'est appelé par l'alerte. Or `_main_alert_sous_verrou()` exécute `results = collecter_apis(session, since, set())` après `sources_alerte()`, et `collecter_apis` parcourt les onze entrées de `COLLECTEURS`. `EXTRA_SOURCES == len(COLLECTEURS) == 11`, `len(sources_alerte()) == 32`, et `degradation_reason(errors, total_sources=len(sources)+EXTRA_SOURCES)` reçoit donc bien 43 sources réellement interrogées. Sonde dynamique : `alert_sources 32 EXTRA_SOURCES 11 COLLECTEURS 11 sum 43 collecter_apis_called True`. Le test moteur existant `test_une_alerte_dont_toutes_les_sources_echouent_rend_1` et le contrôle des deux chemins `collecter_apis()` restent verts. Aucun changement ; surtout ne pas retirer ces onze du dénominateur. |
@@ -52,9 +53,12 @@ MIN-1. Les instructions de publication seront demandées à l'utilisateur.
 - Après correctif et ajout du cas d'aperçu sans état : application **653 passés, 24 sautés**
   sous Windows ; **669 passés, 8 sautés** sous Linux/WSL (677 collectés) ; moteur
   **310 passés, 2 sautés** sous Windows et **312 passés** sous Linux/WSL.
+- Après fusion du registre et de l'archive, ré-épinglage et ajout du test de compatibilité :
+  application **671 passés, 24 sautés** sous Windows ; **687 passés, 8 sautés** sous
+  Linux/WSL (695 tests collectés) ; moteur **310 passés, 2 sautés** et **312 passés**.
 - `ruff check .` : vert. `tools/relire_tests.py --exceptions tools/relire_tests.exceptions.tsv` :
   `44 littéraux distincts, 44 acceptés, 0 nouveau, 0 périmé`. `bump_version.py --check` :
-  1.8.57 aux cinq emplacements. `tools/verifier_revue.py --tag v1.8.54` : relecture confirmée.
+  1.8.58 aux cinq emplacements. `tools/verifier_revue.py --tag v1.8.54` : relecture confirmée.
 - `_check_veille.py` : `OK: all offline checks pass`. `tools/audit_sortie.py` sans réseau :
   « aucune contradiction » documentation/code ; il signale les avertissements déjà présents
   dans le journal local (CERT Santé redirigé, NCSC-FI et GitHub rate limit) et des sources sans
@@ -70,18 +74,17 @@ MIN-1. Les instructions de publication seront demandées à l'utilisateur.
 
 ## Fermeture
 
-- **Acceptés et corrigés localement** : MAJ-1, MAJ-2, MIN-2, MIN-3, MIN-5 et la partie
-  applicative de MIN-1 ; OBS-1 est documentaire.
-- **Accepté, en attente de l'utilisateur** : publier la branche moteur `audit-2026-12-18-securite`
-  (commit `655da94`) par sa porte habituelle, puis faire lire à l'application le moteur fusionné.
-  Le ré-épinglage devra suivre `tools/fetch_engine.py --sha`, `--verify`, `--verify --reseau`,
-  faire échouer la compatibilité sur l'ancien pin puis la passer, et mettre à jour les octets,
-  empreintes, tailles, docs et compteurs. Aucun push, aucune fusion, aucun tag, aucune release,
-  aucune reconstruction ni installation n'ont été faits dans ce lot. L'application reste donc
-  sur `main` et le vendor `fdd0f84`.
+- **Acceptés, corrigés et publiés** : MAJ-1, MAJ-2, MIN-2, MIN-3, MIN-5 et MIN-1 ; OBS-1 est
+  documentaire. Le moteur a été fusionné par la PR #57 en
+  `ce1aab75402fc59a70c16473ef140dd86debc87f`. Le ré-épinglage a suivi
+  `tools/fetch_engine.py --sha`, `--verify`, `--verify --reseau` : le test de compatibilité
+  était rouge sur `fdd0f84`, vert sur le nouveau vendor de 343 578 octets. L'application est
+  publiée par la PR #20 (version 1.8.58). Aucun tag, release, rebuild ni installation n'ont
+  été faits.
 - **Refusé** : MIN-4, avec la sonde et les tests ci-dessus. OBS-2 n'est pas un défaut.
-- Le scan de secrets du diff doit être rejoué avant tout push ; les seules valeurs ajoutées
-  sont des identifiants de test manifestement fictifs (`example.org`, clé NVD « 0011… »).
+- Le scan de secrets du diff a été rejoué avant le push : gitleaks ne trouve rien ; les
+  seules valeurs ajoutées sont des identifiants de test manifestement fictifs
+  (`example.org`, clé NVD « 0011… »).
 
 ## Confirmation de l'auditeur
 
@@ -92,5 +95,4 @@ les verdicts et formellement retiré MIN-4. Sa vérification de `veille.py` retr
 dénominateur 43 transmis à `degradation_reason()` est donc exact. Il valide aussi les points
 d'ancrage retenus : `Article.__post_init__` pour MIN-1 et la copie temporaire d'aperçu,
 l'écriture sous verrou et le nettoyage de l'orphelin pour MIN-2. Cette confirmation ferme
-le tri ; elle n'autorise pas à elle seule un push, une fusion, un ré-épinglage ou une
-publication.
+le tri. L'utilisateur a ensuite explicitement autorisé la publication le 18 décembre après-midi.

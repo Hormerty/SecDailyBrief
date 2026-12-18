@@ -1,18 +1,21 @@
-# Handover, 18 December 2026 (1.8.57 local; 1.8.54 published, public history started 15 December 2026)
+# Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
 tags and releases point to that archive. The engine repository is unchanged; 1.8.52 pinned
 `d36e4b4`; 1.8.53 and 1.8.54 pin `2b49056`. After the pass 3 audit merged on 16 December 2026,
-main pinned `1980c338`; after the security audit merged on 17 December 2026, main pins
-`fdd0f84` (see below).
+main pinned `1980c338`; after the security audit merged on 17 December 2026, main pinned
+`fdd0f84`. After the 18 December audit, engine PR #57 merged in
+`ce1aab75402fc59a70c16473ef140dd86debc87f`; the application is re-pinned on that merge commit
+and its vendor is 343 578 bytes (see below).
 
-## Archive locale datée et vue tendances (18 décembre 2026, Unreleased)
+## Archive locale datée et vue tendances (18 décembre 2026, 1.8.58)
 
-Deux évolutions demandées le 18 décembre après l'examen de dépôts GitHub sont sur la branche
-locale non poussée `archive-tendances-2026-12-18`, partie de la tête de
-`audit-2026-12-18-securite` (`25b5df5`). `docs/ARCHIVE.md` décrit le format et les limites.
+Deux évolutions demandées le 18 décembre après l'examen de dépôts GitHub sont publiées par
+la PR de la branche `archive-tendances-2026-12-18`, qui contient aussi le tri de l'audit
+sécurité du jour et le registre `docs/EXAMENS-GITHUB.md`. `docs/ARCHIVE.md` décrit le format
+et les limites.
 
 - **Archive locale datée (7 dates)** : un JSON par jour (`archive/AAAA-MM-JJ.json`) est la
   source de vérité (HTML + texte du rapport envoyé) ; les pages datées et `index.html` sont
@@ -28,28 +31,31 @@ locale non poussée `archive-tendances-2026-12-18`, partie de la tête de
   chiffres viennent de `weekly_stats`, `trend_line`, `sources_line` du moteur épinglé ; la
   série quotidienne lit `stats.db` sur la même fenêtre [J-7, J) et le même
   `CRITICAL_THRESHOLD`.
-- Contrôles : Windows **670 passés, 24 sautés** ; Linux **686 passés, 8 sautés**
-  (694 tests collectés). `ruff check .` OK ; `relire_tests.py --exceptions` 44/44 ;
-  `bump_version.py --check` 1.8.57 ; `tests/test_docs.py` OK. Nouveaux tests :
+- Contrôles : Windows **671 passés, 24 sautés** ; Linux **687 passés, 8 sautés**
+  (695 tests collectés). `ruff check .` OK ; `relire_tests.py --exceptions` 44/44 ;
+  `bump_version.py --check` 1.8.58 ; `tests/test_docs.py` OK. Nouveaux tests :
   `tests/test_archive_tendances.py` (13) et quatre tests de fumée du panneau (boutons,
   ouverture sans données, archive existante, dessin des barres).
-- Version : pas de bump ni de publication ; les deux ajouts restent dans la section
-  `Unreleased` du CHANGELOG. Aucun push, tag, release, rebuild ni installation.
+- Version : **1.8.58** dans les cinq emplacements et dans le CHANGELOG. La branche, les
+  correctifs d'audit et le registre sont poussés et fusionnés dans `main` ; pas de tag, de
+  release, de reconstruction ni d'installation. L'installation locale reste 1.8.57.
 
 ## Sécurité : mémoire des audits de décembre et dette restante
 
 Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :
 `AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
 et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
-cours. Le moteur corrigé est fusionné en `fdd0f84` et l'application ré-épinglée sur ce
-commit ; `1.8.54` reste la version publiée. `1.8.57` est la version locale fusionnée par la
-PR #18 en `63f51e5`, reconstruite depuis ce `main` et installée dans
+cours. Le moteur courant est fusionné en `ce1aab75402fc59a70c16473ef140dd86debc87f` (PR #57,
+audit du 18 décembre) et l'application y est ré-épinglée ; `1.8.54` reste la version publiée.
+`1.8.57` est la version locale fusionnée par la PR #18 en `63f51e5`, reconstruite depuis ce
+`main` et installée dans
 `D:\SecDailyBrief\SecDailyBrief-1.8.57-win64` ; les deux tâches planifiées pointent vers elle.
 Ni 1.8.55, ni 1.8.56, ni 1.8.57 n'ont de tag ou de release ; 1.8.56 locale est remplacée par
 1.8.57. La branche `synthese-editions-2026-12-17` a été poussée et fusionnée par la PR #18 le
 18 décembre 2026 en `63f51e5` ; la PR #19 a ensuite fusionné la clôture documentaire en
-`9977e0c5d1bdf4f3ddc15e3bbc0f6d24afd93e2c`. `main` local et `origin/main` sont à ce dernier
-commit, auquel est remise la branche locale non poussée `audit-2026-12-18-securite`.
+`9977e0c5d1bdf4f3ddc15e3bbc0f6d24afd93e2c`. La PR #20 fusionne ensuite dans `main` la branche
+`archive-tendances-2026-12-18` : archive, tendances, correctifs de l'audit du jour, mise à
+jour du moteur et registre des examens GitHub.
 
 Les seize motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
@@ -77,15 +83,16 @@ L'audit sécurité reçu le 18 décembre 2026 est trié dans
 Six défauts sont confirmés (MAJ-1, MAJ-2, MIN-1, MIN-2, MIN-3, MIN-5), MIN-4 est refusé avec
 la sonde qui montre que les onze collecteurs API sont bien appelés et comptés dans l'alerte,
 OBS-1 est une correction documentaire et OBS-2 un non-défaut. Les correctifs applicatifs
-sont sur la branche locale non poussée `audit-2026-12-18-securite`, commit `2616c1b` ; ils
+sont dans la PR #20, branche `archive-tendances-2026-12-18`, commit `2616c1b` ; ils
 comprennent `--doctor` résilient et isolé par dossier, `--exposition` sans dialogue et erreurs
 CLI sur stderr, l'état d'édition écrit seulement sous verrou, l'aperçu dans une copie
 temporaire, la suppression du périmètre orphelin, le repli `nvd_api_key` pour `--exposition`,
-la normalisation des URL de synthèse et l'avertissement du repli Helvetica. Le moteur porte
-la normalisation des titres RSS repliés sur sa branche locale `audit-2026-12-18-securite`,
-commit `655da94` ; **en attente d'autorisation de push, de fusion puis de ré-épinglage**,
-aucun push, tag, release, rebuild ni installation n'a été fait. Le rapport complet et les
-preuves rouges/vertes sont dans le document de tri.
+la normalisation des URL de synthèse et l'avertissement du repli Helvetica. Le correctif
+moteur MIN-1 (`655da94`) a été poussé et fusionné par la PR #57 en
+`ce1aab75402fc59a70c16473ef140dd86debc87f` ; l'application a été ré-épinglée sur ce commit.
+Le test de compatibilité applicatif était rouge sur `fdd0f84` et est vert sur le nouveau
+vendor (343 578 octets). Aucun tag, release, rebuild ni installation n'a été fait pour
+1.8.58. Le rapport complet et les preuves rouges/vertes sont dans le document de tri.
 
 L'archive privée `Hormerty/SecDailyBrief-archive` reste accessible et contient l'historique
 antérieur à la recréation du dépôt public : remises 1.8.32 à 1.8.51 et leçons acceptées plus

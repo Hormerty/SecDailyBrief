@@ -9,6 +9,7 @@ import base64
 import json
 import logging
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -336,3 +337,27 @@ def test_le_repli_helvetica_est_signale_au_journal(monkeypatch, caplog):
 ])
 def test_le_lien_de_synthese_retire_la_ponctuation_finale(ligne, attendu):
     assert synthese._lien_sur(ligne) == attendu
+
+
+def test_le_moteur_epingle_normalise_un_titre_rss_multiligne():
+    """Compatibility red on fdd0f84, green after the repaired engine is vendored."""
+    module = doctor.engine.module()
+    article = module.Article(
+        source="Test",
+        title=("Critical RCE in Appliance\n"
+               "- Fake injected priority\n"
+               "  https://looks-like-source.example/lure"),
+        link="https://advisory.example/item",
+        date=datetime.now(timezone.utc),
+        score=12,
+        severity="🔴",
+        cves=("CVE-2026-9999",),
+    )
+
+    assert "\n" not in article.title
+    texte = module.render_text({"Test": [article]}, [], stats=None,
+                               reminders=None, vendors=None)
+    bloc = texte.split(synthese.BALISE_PRIORITES, 1)[1].split("#####", 1)[0]
+    assert sum(ligne.startswith("- ") for ligne in bloc.splitlines()) == 1
+    assert "https://looks-like-source.example/lure" in bloc
+    assert "https://advisory.example/item" in bloc

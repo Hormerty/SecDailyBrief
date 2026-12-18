@@ -4,6 +4,8 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.58, 18 December 2026
+
 ### Added
 
 - **A dated local archive (seven days)**: after a successful daily run, the sent
@@ -34,8 +36,13 @@ Changes accumulate here between two versions. When one is cut, this section beco
   its stale perimeters file. `--exposition` uses the documented legacy `nvd_api_key` from
   `config.json` when the encrypted store has none. A missing Unicode PDF font now logs its
   Helvetica fallback, and priority links drop trailing punctuation.
-- Multi-line RSS titles are normalized to one line by the engine (upstream branch ready,
-  waiting for merge and re-pin in the app).
+- Multi-line RSS titles are normalized to one line by the engine. Merged in
+  `ce1aab75402fc59a70c16473ef140dd86debc87f` (PR #57) and re-pinned; the application
+  compatibility test is red on `fdd0f84` and green on the new vendor.
+
+### Tests
+
+- 695 tests: 671 passed, 24 skipped on Windows; 687 passed, 8 skipped under Linux.
 
 ## 1.8.57, 17 December 2026
 
