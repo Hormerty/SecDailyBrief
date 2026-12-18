@@ -4,6 +4,16 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.64, 18 December 2026
+
+### Changed
+
+- **CERT Santé (FR) temporarily disabled** after the ANS portal migration made its official RSS
+  answer with an Incapsula anti-bot HTML page instead of XML. The source stays catalogued but
+  is skipped by daily collection, alert mode, feed checking and silence detection. Active
+  sources: 198 of 199. Engine PR #61 merged in `2801f443f5823232b4d3107500576ab5f722b794`,
+  re-pinned to the 353 624-byte vendor. Remove `disabled` once the feed is readable again.
+
 ## 1.8.63, 18 December 2026
 
 ### Fixed

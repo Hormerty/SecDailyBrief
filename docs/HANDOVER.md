@@ -1,5 +1,18 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## CERT Santé suspendu (1.8.64, 18 décembre 2026)
+
+Le portail CERT Santé a migré vers `esante.gouv.fr` le 17 décembre 2026. Son nouveau flux
+officiel `https://esante.gouv.fr/rss-alertes-vulnerabilites.xml` répond 200 avec une page
+anti-robot Incapsula en HTML (212 octets, aucune entrée feedparser), y compris avec un
+User-Agent de navigateur. La source est **temporairement désactivée** (`disabled: true`) et
+ignorée par la collecte quotidienne, le mode alerte, `check_feeds` et `silent_sources` ;
+sa fiche catalogue et son poids historique restent. Sources actives : 198 sur 199
+(187 RSS + 11 API). Moteur PR #61 fusionnée en
+`2801f443f5823232b4d3107500576ab5f722b794`, vendor ré-épinglé (353 624 octets), application
+en **1.8.64**, branche `cert-sante-desactive-2026-12-18`. Pour réactiver : retirer `disabled`
+de CERT Santé puis ré-épingler. Aucun tag, release, rebuild ni installation.
+
 ## Effacement de l'etat Orca (1.8.63, 18 décembre 2026)
 
 La revue de la nouvelle surface persistante a trouve un oubli : `orca_state.json`, ecrit par
