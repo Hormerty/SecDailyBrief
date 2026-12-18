@@ -4,6 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.59, 18 December 2026
+
+### Added
+
+- **AI incidents in the daily report only**: the engine reads the CC BY 4.0 Orca AI Incident
+  Archive at the resolved `main` SHA, validates its shape and filters to incident/vulnerability,
+  confidence A/B, undisputed and confirmed AI involvement. Each item shows its summary,
+  confidence, kind, version, commit and original sources; its editorial severity is never
+  turned into our criticality score. Orca is not counted among the 199 sources, never enters
+  alert mode and keeps its own durable state by record id and content hash in
+  `orca_state.json`. First run seeds the state without flooding; only shown items advance it.
+- Engine merged by PR #58 at `502c0b480e564138d0d2fabfb0335e324cae2321`, re-pinned in the app.
+  The compatibility test was red on the previous pin and is green on the 352 375-byte vendor.
+
+### Tests
+
+- 696 tests: 672 passed, 24 skipped on Windows; 688 passed, 8 skipped under Linux.
+
 ## 1.8.58, 18 December 2026
 
 ### Added

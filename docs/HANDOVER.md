@@ -1,5 +1,19 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Orca — incidents IA, rapport seulement (1.8.59, 18 décembre 2026)
+
+La source Orca AI Incident Archive est intégrée au moteur par la PR #58, fusionnée en
+`502c0b480e564138d0d2fabfb0335e324cae2321` (branche `orca-incidents-ia-2026-12-18`). Le
+collecteur résout le SHA de `main`, lit `dist/incidents.json` à ce SHA, filtre incident ou
+vulnérabilité, confiance A/B, non contesté, IA confirmée, et rend les nouveaux id ou les
+empreintes modifiées. Il n'écrit son état `orca_state.json` qu'après une livraison réussie ;
+le premier passage amorce l'état sans inonder. Orca est une catégorie du rapport seulement :
+jamais le mode alerte, jamais converti en score de notre moteur, pas compté dans les 199
+sources. Chaque fiche affiche résumé, sources, confiance, type, licence CC BY 4.0, version
+et commit ; le lien principal est la fiche Orca épinglée. L'application est ré-épinglée sur
+ce moteur (vendor 352 375 octets), via la PR #22 de la branche `orca-incidents-ia-2026-12-18`,
+et passe en **1.8.59**. Aucun tag, release, rebuild ni installation n'ont été faits.
+
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
 in the private archive `Hormerty/SecDailyBrief-archive`. References below to older commits,
