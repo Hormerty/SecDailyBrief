@@ -4,6 +4,13 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.63, 18 December 2026
+
+### Fixed
+
+- Erasing all local data also removes `orca_state.json`, the persistent collector state
+  introduced with Orca. The erase-list regression covers the new file explicitly.
+
 ## 1.8.62, 18 December 2026
 
 ### Changed

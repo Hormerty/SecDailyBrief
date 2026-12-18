@@ -1418,6 +1418,19 @@ def test_effacer_donnees_retire_le_marqueur_le_rapport_texte_et_le_verrou_du_mot
     assert not any(chemin.exists() for chemin in restes)
 
 
+def test_effacer_donnees_retire_aussi_l_etat_orca(application, monkeypatch):
+    """Le collecteur Orca cree son propre etat : l'effacement doit le retirer comme seen.json."""
+    etat_orca = application.dossier / "orca_state.json"
+    etat_orca.write_text('{"schema": 1, "vus": {}}', encoding="utf-8")
+    monkeypatch.setattr(app.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_donnees()
+
+    assert not etat_orca.exists()
+
+
 def test_effacer_donnees_retire_les_journaux_sqlite(application, monkeypatch):
     """m-4 : SQLite laisse -wal, -shm et -journal a cote de la base."""
     restes = [application.dossier / f"stats.db{suffixe}"

@@ -1,5 +1,12 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Effacement de l'etat Orca (1.8.63, 18 décembre 2026)
+
+La revue de la nouvelle surface persistante a trouve un oubli : `orca_state.json`, ecrit par
+le collecteur Orca, n'etait pas dans la liste d'effacement local. Il y est ajoute, avec un
+test de fumee qui cree le fichier puis verifie son absence apres « Supprimer toutes mes
+donnees ». Branche `effacement-orca-2026-12-18`.
+
 ## Rendu Orca (1.8.61, 18 décembre 2026)
 
 Le premier aperçu réel a révélé deux défauts de présentation : les résumés Orca contiennent
