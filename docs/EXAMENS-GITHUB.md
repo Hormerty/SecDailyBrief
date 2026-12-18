@@ -1,7 +1,7 @@
 # Examens GitHub — classification consolidée (18 décembre 2026)
 
 Fiche canonique des dépôts examinés le 18 décembre 2026. Les notes de travail détaillées restent
-dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les six dépôts
+dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les sept dépôts
 ont été lus en local (clone sous `.tmp/`), aucune modification ni publication n'a été faite sur
 ces dépôts.
 
@@ -15,6 +15,7 @@ ces dépôts.
 | [deekgrs/security-briefing-bot](https://github.com/deekgrs/security-briefing-bot) | Meilleure référence IA contrôlée, mais non adoptée | Architecture d'archive reconstruite hors ligne ; contrôles CVE et champs fermés |
 | [aktezed/wazuh-daily-brief](https://github.com/aktezed/wazuh-daily-brief) | Intérêt seulement pour un futur volet SOC | Présentation par actif ; pipeline dangereux sur de vraies données |
 | [digitaloconnor/security-awareness-briefing](https://github.com/digitaloconnor/security-awareness-briefing) | Un seul point retenu | Escalade en DM si Slack renvoie `ok:false` (pattern d'alerte d'échec) ; le reste écarté |
+| [sarthaksha9709/DarkBrief](https://github.com/sarthaksha9709/DarkBrief) | Aucun intérêt — coquille vide | — (aucun code : README seul, 2 commits) |
 
 ## Réserves levées
 
@@ -28,7 +29,8 @@ ces dépôts.
   - chagnti : 52 commits, copie en retard de 2 commits de `anushav3/daily-brief-app` (54) ;
   - deekgrs : 86 commits ;
   - wazuh : 6 commits ;
-  - digitaloconnor : 2 commits (clone complet, non superficiel).
+  - digitaloconnor : 2 commits (clone complet, non superficiel) ;
+  - DarkBrief : 2 commits (clone complet, non superficiel).
 - **Sortie de `.tmp`** : la classification ci-dessus est dans ce document du dépôt ; `.tmp/`
   n'est plus que brouillon et ne fait pas foi.
 
@@ -49,6 +51,8 @@ ces dépôts.
   livraison (DM si Slack renvoie `ok:false`) ; les autres pistes (volet sensibilisation, format
   5 histoires + 3 conseils, boutons Slack) sont écartées. Chez nous, l'alerte non livrée n'est
   déjà pas mémorisée. Rien n'est ajouté au lot de 12h05.
+- `sarthaksha9709/DarkBrief` : aucun élément retenu (coquille vide : README seul, aucun code ;
+  l'installation cite un dépôt GrooveXlabs inexistant et un `.env.example` absent).
 
 ## Méthode (leçon)
 
