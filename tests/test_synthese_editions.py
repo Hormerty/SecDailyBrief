@@ -62,10 +62,11 @@ def test_le_bandeau_html_echappe_tout_et_ne_garde_que_les_liens_http():
     assert synthese.BANDEAU_APERCU in page
     assert "Direction &lt;2027&gt;" in page
     assert "PDF" in page
-    assert "Première faille &amp; &lt;script&gt;" in page
+    assert "Top priorities" not in page
+    assert "Première faille" not in page
+    assert "example.org" not in page
     assert "<script>" not in page
     assert "javascript:" not in page.lower()
-    assert 'href="https://example.org/a?x=1&amp;y=2"' in page
     assert page.index("<h1") < page.index(synthese.BANDEAU_APERCU) < page.index("Dashboard")
     # Le décorateur est idempotent : un second passage n'empile pas les bandeaux.
     assert synthese.decorer_apercu_html(page, resume, libelle="Direction <2027>") == page
@@ -91,7 +92,9 @@ def test_le_decorateur_de_fichier_ecrit_l_apercu_local_atomiquement(tmp_path):
 
     resultat = html.read_text(encoding="utf-8")
     assert synthese.BANDEAU_APERCU in resultat and "Quotidien" in resultat
-    assert "42" in resultat and "Première faille" in resultat
+    assert "42" in resultat
+    assert "Première faille" not in resultat
+    assert "Top priorities" not in resultat
     assert list(tmp_path.glob("*.tmp")) == []
 
 
@@ -162,7 +165,8 @@ def test_l_apercu_lu_par_le_moteur_est_decore_et_n_envoie_rien(monkeypatch, tmp_
     page = Path(str(sortie) + ".html").read_text(encoding="utf-8")
     assert appels == ["preview", "main"]
     assert synthese.BANDEAU_APERCU in page and "Direction" in page and "PDF" in page
-    assert "Première faille &amp; &lt;script&gt;" in page
+    assert "Top priorities" not in page
+    assert "Première faille" not in page
 
 
 def test_le_pdf_ouvre_sur_une_synthese_compacte(monkeypatch):
@@ -174,7 +178,8 @@ def test_le_pdf_ouvre_sur_une_synthese_compacte(monkeypatch):
     assert donnees.startswith(b"%PDF")
     assert "at a glance" in flux
     assert "42" in flux and "12 distinct cves" not in flux
-    assert "top priorities" in flux
+    # Conservé une seule fois dans le corps du rapport, plus de doublon dans l'encadré.
+    assert flux.count("top priorities") == 1
     # ReportLab écrit les accents en octal dans le flux : on cherche le début ASCII du titre.
     assert "[critical] [kev] premi" in flux
 

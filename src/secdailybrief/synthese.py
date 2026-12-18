@@ -40,7 +40,7 @@ class Priorite:
 
 @dataclass(frozen=True)
 class Resume:
-    """Les compteurs de l'en-tête du moteur et ses trois premières priorités."""
+    """Les compteurs de l'en-tête du moteur (les priorités restent dans le rapport)."""
 
     elements: int
     fenetre_heures: int
@@ -152,24 +152,9 @@ def _bloc_html(resume: Resume | None, libelle: str = "", format_prevu: str = "")
             f"Recorded cyberattacks: {resume.attaques} · "
             f"Countries flagged: {resume.pays}/{resume.pays_total}"
         )
-        prio = ""
-        if resume.priorites:
-            lignes = []
-            for item in resume.priorites:
-                titre = e(item.titre)
-                if item.lien.startswith(("http://", "https://")):
-                    titre = (
-                        f'<a href="{e(item.lien, quote=True)}" target="_blank" '
-                        f'rel="noopener noreferrer" style="color:#17365d">{titre}</a>'
-                    )
-                lignes.append(f'<li style="margin:3px 0">{titre}</li>')
-            prio = (
-                '<div style="margin-top:10px;font-size:12px"><b>Top priorities</b>'
-                f'<ol style="margin:4px 0 0 19px;padding:0">{"".join(lignes)}</ol></div>'
-            )
         suite = (
             '<div style="margin-top:9px;font-size:12px;color:#394558">'
-            f"{e(ligne)}</div>{prio}"
+            f"{e(ligne)}</div>"
         )
     return (
         f'<section {_MARQUEUR} aria-label="Preview overview" '
