@@ -59,7 +59,16 @@ class Resume:
 def _lien_sur(ligne: str) -> str:
     """Le premier lien http(s) d'une ligne de continuation, ou rien."""
     trouve = _URL.search(ligne.strip())
-    return trouve.group(0) if trouve else ""
+    if not trouve:
+        return ""
+    url = trouve.group(0)
+    # Le texte du moteur colle sa ponctuation apres l'URL. Meme regle que le rendu PDF :
+    # on laisse au texte ce qui n'appartient pas au lien, parenthese fermante equilibree incluse.
+    while url and url[-1] in ".,;:!?":
+        url = url[:-1]
+    while url.endswith(")") and url.count(")") > url.count("("):
+        url = url[:-1]
+    return url
 
 
 def _priorites(texte: str) -> tuple[Priorite, ...]:

@@ -4,6 +4,46 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.58, 18 December 2026
+
+### Added
+
+- **A dated local archive (seven days)**: after a successful daily run, the sent
+  `rapport.html` / `rapport.txt` are archived under `archive/` as `AAAA-MM-JJ.json`
+  (source of truth) plus rendered dated HTML/txt pages and an index page. The **Archive**
+  button rebuilds the view from the JSON without the engine and opens a date picker
+  (checked against the archived dates), a month list that works without JavaScript, and
+  previous/next links. Retention is seven dates; the erase action removes `archive/`. Named
+  editions and previews are not archived. See `docs/ARCHIVE.md`.
+- **A trends view**: the **Tendances** button draws the seven full days before today —
+  daily volume with the critical share in red, critical share and median, top prolific and
+  critical sources — from the engine's `weekly_stats` / `trend_line` / `sources_line`,
+  reading the daily series from `stats.db` on the same seven-day window and
+  `CRITICAL_THRESHOLD`.
+- New tests: `tests/test_archive_tendances.py` (archive retention, index revalidation,
+  rebuild without the engine, rejected dates, trends series, runner archiving on success
+  only) and four panel smoke tests.
+
+### Fixed
+
+- Security audit of 18 December 2026: `--doctor --json` still emits a valid report when
+  `config.json` is malformed, and the doctor reads the secret and perimeter of the requested
+  data directory rather than the global profile. `--exposition` is recognized as a no-dialog
+  CLI mode, and pre-validation errors from `--run`, `--preview`, `--alerte` and named editions
+  are written to stderr instead of leaving code 2 silent.
+- Named-edition state is materialized only after the instance lock is acquired. A preview no
+  longer creates or mutates `etats-editions/NAME/`, and removing a profile's perimeter deletes
+  its stale perimeters file. `--exposition` uses the documented legacy `nvd_api_key` from
+  `config.json` when the encrypted store has none. A missing Unicode PDF font now logs its
+  Helvetica fallback, and priority links drop trailing punctuation.
+- Multi-line RSS titles are normalized to one line by the engine. Merged in
+  `ce1aab75402fc59a70c16473ef140dd86debc87f` (PR #57) and re-pinned; the application
+  compatibility test is red on `fdd0f84` and green on the new vendor.
+
+### Tests
+
+- 695 tests: 671 passed, 24 skipped on Windows; 687 passed, 8 skipped under Linux.
+
 ## 1.8.57, 17 December 2026
 
 ### Added

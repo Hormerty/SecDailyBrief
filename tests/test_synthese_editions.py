@@ -228,7 +228,8 @@ def test_un_profil_change_destinataire_fenetre_format_et_titre_sans_muter_la_bas
     assert execution.reglages["format_rapport"] == "pdf"
     assert execution.libelle == "Direction générale"
     assert execution.dossier_etat == tmp_path / "etats-editions" / "direction"
-    assert execution.dossier_etat.is_dir()
+    # La materialisation attend le verrou du lanceur : preparer ne cree plus d'etat.
+    assert not execution.dossier_etat.exists()
     assert edition_apercu(tmp_path, "direction") == tmp_path / "preview-direction"
 
 
@@ -248,8 +249,9 @@ def test_un_profil_fournit_son_perimetre_sans_toucher_au_fichier_global(tmp_path
     execution = editions.preparer(tmp_path, BASE, "strict")
 
     assert execution.perimetre == execution.dossier_etat / "perimetre.json"
-    assert json.loads(execution.perimetre.read_text(encoding="utf-8")) == {
+    assert execution.perimetre_donnees == {
         "targets": ["Serveur interne"], "stack": {"Serveur": ["serveur interne"]}}
+    assert not execution.perimetre.exists()
     assert json.loads((tmp_path / "perimetre.json").read_text(encoding="utf-8")) == global_data
 
 
@@ -377,5 +379,6 @@ def test_executer_applique_le_profil_et_transmet_son_etat_isole(tmp_path, monkey
     assert vus["options"]["dossier_etat"] == dossier / "etats-editions" / "direction"
     assert vus["options"]["perimetre"] == (
         dossier / "etats-editions" / "direction" / "perimetre.json")
+    assert vus["options"]["perimetre_donnees"] == {"targets": ["Serveur interne"]}
     assert vus["options"]["preview_out"] is None
     assert vus["options"]["edition_titre"] == "Direction"

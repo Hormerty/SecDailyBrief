@@ -29,6 +29,9 @@ _POLICES = (
     "/usr/share/fonts/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/TTF/DejaVuSans.ttf",
     "/Library/Fonts/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
 )
 
 # Le PDF est aussi lu sur des postes sans police d'emojis : DejaVuSans, la police
@@ -243,6 +246,9 @@ def _police() -> str:
             except Exception as exc:       # noqa: BLE001 - police illisible : on essaie la suivante
                 log.info("Police PDF ignorée (%s) : %s", chemin, exc)
     _POLICE = "Helvetica"
+    log.warning(
+        "Aucune police Unicode PDF trouvee : repli Helvetica, les caracteres hors "
+        "Windows-1252 seront remplaces par des carres.")
     return _POLICE
 
 

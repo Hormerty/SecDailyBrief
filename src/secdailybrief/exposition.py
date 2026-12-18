@@ -17,7 +17,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import stockage
+from . import config as _configuration
+from . import secrets, stockage
 
 log = logging.getLogger(__name__)
 
@@ -794,10 +795,22 @@ def executer_cli(dossier: Path, session=None, cle_api: str | None = None) -> int
         session = requests.Session()
     if cle_api is None:
         try:
-            from . import secrets as _secrets
-
-            cle_api = _secrets.charger_jetons(Path(dossier) / "secret.dpapi").get(
+            valeur = secrets.charger_jetons(Path(dossier) / "secret.dpapi").get(
                 "nvd_api_key", "")
+            if not isinstance(valeur, str):
+                valeur = ""
+            if not valeur:
+                # Meme compatibilite que runner.secrets_enfant : une cle encore presente
+                # dans config.json est lue, en le signalant. Sans elle, --exposition
+                # retombait silencieusement au quota public lent et risquait HTTP 429.
+                valeur = _configuration.charger(Path(dossier)).get("nvd_api_key", "")
+                if isinstance(valeur, str) and valeur:
+                    log.warning(
+                        "nvd_api_key trouvee dans config.json : deplacez-la dans le "
+                        "magasin chiffre.")
+                else:
+                    valeur = ""
+            cle_api = valeur
         except Exception:                 # noqa: BLE001 - sans cle, le quota public s'applique
             cle_api = ""
     try:
