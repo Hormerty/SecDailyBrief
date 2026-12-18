@@ -18,6 +18,8 @@ import re
 from datetime import date
 from xml.sax.saxutils import escape
 
+from . import synthese
+
 log = logging.getLogger(__name__)
 
 _POLICE = None
@@ -244,13 +246,67 @@ def _police() -> str:
     return _POLICE
 
 
+def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detail,
+                   style_priorite):
+    """Encadré « AT A GLANCE » : cinq compteurs et les trois premières priorités."""
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+    from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
+
+    cartes = []
+    for libelle, valeur, couleur in (
+            ("ITEMS", resume.elements, "#17365d"),
+            ("DISTINCT CVES", resume.cves, "#17365d"),
+            ("CRITICAL", resume.critiques, "#a62929"),
+            ("IMPORTANT", resume.importants, "#9a5b00"),
+            ("SOURCES", f"{resume.sources_actives}/{resume.sources_total}", "#17365d")):
+        cartes.append([
+            Paragraph(f'<font color="{couleur}">{escape(str(valeur))}</font>', style_valeur),
+            Paragraph(escape(libelle), style_cle),
+        ])
+    largeur = (210 * mm - 32 * mm) / len(cartes)
+    tableau = Table([cartes], colWidths=[largeur] * len(cartes))
+    tableau.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f6fb")),
+        ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#b8c6d8")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#d6dfea")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    detail = (
+        f"Window: {resume.fenetre_heures} h · "
+        f"Ransomware-linked CVEs: {resume.cves_rancongiciel} · "
+        f"Recorded cyberattacks: {resume.attaques} · "
+        f"Countries flagged: {resume.pays}/{resume.pays_total}"
+    )
+    bloc = [
+        Paragraph("AT A GLANCE", style_detail),
+        Spacer(1, 2),
+        tableau,
+        Paragraph(escape(detail), style_detail),
+    ]
+    if resume.priorites:
+        bloc.append(Spacer(1, 5))
+        bloc.append(Paragraph("TOP PRIORITIES", style_cle))
+        for indice, priorite in enumerate(resume.priorites, 1):
+            titre = _texte_affichable(priorite.titre)
+            if len(titre) > 170:
+                titre = titre[:167] + "..."
+            bloc.append(Paragraph(f"{indice}. {_ligne_en_xml(titre)}", style_priorite))
+    bloc.append(Spacer(1, 9))
+    return KeepTogether(bloc)
+
+
 def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     """Le rapport texte rendu en PDF (A4, texte sélectionnable, liens et signets)."""
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.lib import colors
-    from reportlab.platypus import (HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate)
+    from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate
 
     police = _police()
     corps = ParagraphStyle("corps", fontName=police, fontSize=8.7, leading=11.2,
@@ -267,6 +323,17 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                               textColor=colors.HexColor("#444444"))
     titre_affiche = _texte_affichable(titre) or "SecDailyBrief"
     titre_court = titre_affiche if len(titre_affiche) <= 100 else titre_affiche[:97] + "..."
+    resume = synthese.depuis_texte(texte)
+    style_synthese_cle = ParagraphStyle("synthese_cle", parent=corps, fontSize=7,
+                                        leading=8.5, spaceAfter=1,
+                                        textColor=colors.HexColor("#526071"))
+    style_synthese_valeur = ParagraphStyle("synthese_valeur", parent=corps, fontSize=15,
+                                           leading=18, spaceAfter=0)
+    style_synthese_detail = ParagraphStyle("synthese_detail", parent=corps, fontSize=8,
+                                           leading=10.5, spaceBefore=4,
+                                           textColor=colors.HexColor("#394558"))
+    style_synthese_priorite = ParagraphStyle("synthese_priorite", parent=corps, fontSize=8,
+                                             leading=10.5, leftIndent=8, spaceAfter=1.5)
 
     def fragments(histoire: list, xml: str, style, signet: str | None = None):
         paragraphe = Paragraph(xml, style)
@@ -277,6 +344,10 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     def fabriquer_histoire() -> list:
         histoire: list = []
         fragments(histoire, _ligne_en_xml(titre_affiche), entete)
+        if resume is not None:
+            histoire.append(_bloc_synthese(resume, style_synthese_cle,
+                                           style_synthese_valeur, style_synthese_detail,
+                                           style_synthese_priorite))
         blocs = _grouper_lignes(texte)
         if not blocs:
             fragments(histoire, "(rapport vide)", corps)

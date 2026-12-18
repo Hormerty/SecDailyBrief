@@ -15,6 +15,8 @@
 - [What it does](#what-it-does)
 - [Why not an RSS reader?](#why-not-an-rss-reader)
 - [Connecting the alert channels](docs/ALERTES.md)
+- [Editions : plusieurs vues, une seule mécanique](docs/EDITIONS.md)
+- [Coûts et exploitation](docs/COUTS-EXPLOITATION.md)
 - [Installation](#installation)
 - [Principles](#principles)
 - [Development](#development): [packaging](#packaging), [versioning](#versioning),
@@ -46,6 +48,17 @@
   body (`texte`, default) or sends it only as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). If PDF
   generation fails, the original text/HTML report still goes out without the attachment.
   Immediate alerts stay in text.
+- **The essentials first**: the PDF opens on an “At a glance” strip with the run's counters and
+  top three priorities. The local HTML preview gets a compact, escaped version of the same
+  overview under a clear “LOCAL PREVIEW — NOTHING SENT” banner; the HTML e-mail keeps the
+  engine's original rendering.
+- **Preview before any sending setup**: `--preview` or **Voir un aperçu** works with an empty
+  sender address, no password and no SMTP settings. It writes `preview.html` and
+  `preview.txt`, changes no state and shows that nothing was sent.
+- **Several editions, one engine**: an optional `editions.json` names profiles with their own
+  recipient, window, format, title or perimeter. `--run --edition direction` and
+  `--preview --edition direction` reuse the same verified engine; a named run keeps its own
+  state. See [docs/EDITIONS.md](docs/EDITIONS.md); there is no secret in a profile.
 - **Exposure of your versions**: the **My versions** panel records the vendor, product and
   version you run and asks NVD for the CVE that affect that exact CPE, with KEV, SSVC, fixed
   version, end-of-life date and patch lag.
@@ -56,7 +69,8 @@ configured from the outside. [`SOURCES.md`](https://github.com/Hormerty/Sec_Dail
 lists every source, and every candidate examined and refused with its measurements.
 
 The program does not run continuously: it wakes up, works for three to six minutes, then
-stops. No account, no intermediary server, no telemetry.
+stops. No account, no intermediary server, no telemetry. What it needs in disk, time, network
+and optional API keys is listed in [docs/COUTS-EXPLOITATION.md](docs/COUTS-EXPLOITATION.md).
 
 ### Exposure of your versions
 

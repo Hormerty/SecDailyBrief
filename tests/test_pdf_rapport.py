@@ -8,7 +8,7 @@ import zlib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from secdailybrief import pdf_rapport
+from secdailybrief import pdf_rapport, synthese
 
 
 class _FauxMoteur:
@@ -108,7 +108,7 @@ def test_le_texte_du_pdf_remplace_les_emojis_et_drapeaux():
 
 
 def test_les_marqueurs_de_titres_deviennent_des_styles():
-    assert pdf_rapport._classer_ligne("##### TOP PRIORITIES TODAY #####") == (
+    assert pdf_rapport._classer_ligne(synthese.BALISE_PRIORITES) == (
         "section", "TOP PRIORITIES TODAY")
     assert pdf_rapport._classer_ligne("== CISA KEV (24) ==") == (
         "sous_section", "CISA KEV (24)")

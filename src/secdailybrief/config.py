@@ -46,6 +46,13 @@ HEURE_VALIDE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SECURITES_SMTP = ("ssl", "starttls")
 FORMATS_RAPPORT = ("texte", "pdf")
 SECTIONS_PERIMETRE = ("countries", "stack", "targets")
+#: Messages qui ne concernent que la remise du courriel. L'aperçu local les ignore : il
+#: doit pouvoir être généré avant toute configuration d'envoi, sans affaiblir le contrôle
+#: des réglages qui changent réellement le rapport (fenêtre, fuseau, format).
+MESSAGES_ENVOI = frozenset({
+    "courriel.expediteur", "courriel.destinataire", "courriel.securite",
+    "courriel.port", "courriel.serveur",
+})
 
 
 def _adresse_valide(valeur: str | None) -> bool:
@@ -274,18 +281,19 @@ def enregistrer(dossier: Path, config: dict) -> None:
     _ecrire(chemin_config(dossier), reglages)
 
 
-def valider(config: dict) -> list[str]:
+def valider(config: dict, *, exiger_envoi: bool = True) -> list[str]:
     """Liste des problèmes, dans l'ordre de l'écran. Vide = tout va bien.
 
     Les règles viennent de `CHAMPS` : un réglage déclaré sans contrôle est accepté tel quel, et
     un contrôle sans message est une erreur de déclaration - le test le vérifie. Une valeur
     non-chaîne (`"email_user": 5`, `"heure": 600`) doit rendre un problème, pas fermer
-    l'application : chaque contrôle convertit avant de juger.
+    l'application : chaque contrôle convertit avant de juger. `exiger_envoi=False` réserve
+    les erreurs de remise à l'aperçu local, qui n'ouvre ni SMTP ni boîte de réception.
     """
     problemes: list[str] = []
     for champ in CHAMPS:
         souci = champ.problemes(config.get(champ.cle))
-        if souci is not None:
+        if souci is not None and (exiger_envoi or souci not in MESSAGES_ENVOI):
             problemes.append(souci)
     return problemes
 

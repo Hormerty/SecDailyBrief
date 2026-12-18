@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial**: the ones where the obvious
-path fails, and, for each, the test that fixes it. It is not a map of the suite (630 tests:
-606 passed and 24 skipped on Windows; 622 passed and 8 skipped under Linux); it is the short list
+path fails, and, for each, the test that fixes it. It is not a map of the suite (658 tests:
+634 passed and 24 skipped on Windows; 650 passed and 8 skipped under Linux); it is the short list
 of cases someone decided were worth a test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -129,6 +129,25 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | Every page carries its page number | `tests/test_pdf_rapport.py::test_le_pdf_numerote_ses_pages` |
 | In PDF mode the e-mail carries the PDF alone, not a second text/HTML copy of the report | `tests/test_pdf_rapport.py::test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel` |
 | A failed PDF build still sends the original text/HTML message without attachment | `tests/test_pdf_rapport.py::test_un_echec_du_pdf_laisse_partir_le_message_texte` |
+| The PDF opens on a compact overview read from the engine header, with its top priorities | `tests/test_synthese_editions.py::test_le_pdf_ouvre_sur_une_synthese_compacte` |
+
+## Editions, compact overview and local preview
+
+| Case | Test |
+|---|---|
+| The compact overview reads the real header counts and only the first three priorities | `tests/test_synthese_editions.py::test_la_synthese_lit_les_chiffres_et_les_trois_priorites` |
+| A missing or truncated header yields no overview, never guessed zeroes | `tests/test_synthese_editions.py::test_une_synthese_absente_ou_tronquee_ne_produit_rien` |
+| Overview titles and labels are escaped and a non-http priority link is dropped | `tests/test_synthese_editions.py::test_le_bandeau_html_echappe_tout_et_ne_garde_que_les_liens_http`, `test_un_lien_de_priorite_non_http_est_oublie` |
+| The local preview is decorated atomically and keeps its explicit not-sent banner | `tests/test_synthese_editions.py::test_le_decorateur_de_fichier_ecrit_l_apercu_local_atomiquement`, `test_l_apercu_lu_par_le_moteur_est_decore_et_n_envoie_rien` |
+| Preview ignores delivery fields but still refuses an unknown timezone | `tests/test_synthese_editions.py::test_la_validation_d_apercu_ignore_les_champs_de_livraison` |
+| The command produces a preview with an empty sender address and no password | `tests/test_synthese_editions.py::test_la_ligne_de_commande_genere_un_apercu_sans_adresse_configuree` |
+| Invalid, unknown or path-like edition names, bad fields and bad perimeters are refused | `tests/test_synthese_editions.py::test_un_profil_invalide_est_refuse_avant_toute_execution`, `test_un_profil_inconnu_est_nomme` |
+| A profile overrides recipient, window, format and title without mutating the base settings | `tests/test_synthese_editions.py::test_un_profil_change_destinataire_fenetre_format_et_titre_sans_muter_la_base` |
+| Its own perimeter is written in its state directory, not over the global file | `tests/test_synthese_editions.py::test_un_profil_fournit_son_perimetre_sans_toucher_au_fichier_global` |
+| The engine subject prefix keeps the original subject and is not duplicated | `tests/test_synthese_editions.py::test_greffer_ajoute_le_libelle_au_sujet_et_reste_idempotent` |
+| An edition run uses its own working state, with explicit perimeter, preview path and label in the child environment only | `tests/test_synthese_editions.py::test_l_environnement_recoit_le_perimetre_l_apercu_et_le_libelle_explicites`, `test_le_lanceur_travaille_dans_l_etat_propre_a_l_edition` |
+| The CLI accepts an edition only for report/preview and forwards the effective settings | `tests/test_synthese_editions.py::test_executer_applique_le_profil_et_transmet_son_etat_isole`, `test_une_edition_n_est_pas_acceptee_pour_les_alertes_ou_l_interface` |
+| Local erasure removes edition profiles, states and named previews | `tests/test_app_smoke.py::test_effacer_donnees_retire_les_profils_et_etats_d_edition` |
 
 ## The published archives
 

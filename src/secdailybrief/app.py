@@ -13,6 +13,7 @@ from __future__ import annotations
 
 
 import os
+import shutil
 import threading
 import webbrowser
 import tkinter as tk
@@ -22,7 +23,7 @@ from pathlib import Path
 
 from . import config as configuration
 from . import __version__ as version_actuelle
-from . import engine, historique, i18n, lock, logging_setup, mail, paths, runner, schedule, secrets, updates
+from . import editions, engine, historique, i18n, lock, logging_setup, mail, paths, runner, schedule, secrets, updates
 from .assistant import AssistantMixin
 from .etat import (jetons_surs, journaliser_sans_lever,
                    langue_du_systeme, perimetre_sur, reglages_initiaux)
@@ -441,7 +442,8 @@ class Application(AssistantMixin, ThemeMixin):
         # boutons de diagnostic (« Verifier les sources », « Verifier les liens ») restent
         # ouverts : ils servent justement quand quelque chose est douteux.
         if mode in ("run", "alerte", "preview"):
-            problemes = configuration.valider(self.reglages)
+            problemes = configuration.valider(
+                self.reglages, exiger_envoi=runner.exige_mot_de_passe(mode))
             if problemes:
                 self._reglages_en_attente = problemes
                 self._signaler_reglages()
@@ -466,8 +468,11 @@ class Application(AssistantMixin, ThemeMixin):
             self._en_cours = False
             self._afficher_activite(False)
             self._activer_boutons(True)
-            self._afficher_statut(f"{self._texte('panneau.statut')} : "
-                                  f"{self._libelle_statut(statut)} ({duree:.0f} s)")
+            if mode == "preview" and statut == "ok":
+                self._afficher_statut(self._texte("panneau.apercu.pret"))
+            else:
+                self._afficher_statut(f"{self._texte('panneau.statut')} : "
+                                      f"{self._libelle_statut(statut)} ({duree:.0f} s)")
 
         self._en_arriere_plan(travail, suite, delai=300)
 
@@ -905,6 +910,9 @@ class Application(AssistantMixin, ThemeMixin):
                        paths.chemin_etat("kev_cache.json"),
                        paths.chemin_etat("ssvc_cache.json"),
                        paths.chemin_etat("metasploit_cache.json"),
+                       editions.chemin(self.dossier),
+                       *self.dossier.glob("preview-*.html"),
+                       *self.dossier.glob("preview-*.txt"),
                        self.dossier / "preview.html", self.dossier / "rapport.html",
                        # H-1 : le texte du dernier rapport envoye, le marqueur anti-doublon du
                        # moteur et son verrou d'état. Le rapport texte est le meme rapport
@@ -923,6 +931,12 @@ class Application(AssistantMixin, ThemeMixin):
                 Path(chemin).unlink(missing_ok=True)
             except OSError:
                 restants.append(str(chemin))
+        etats_editions = editions.dossier_etats(self.dossier)
+        if etats_editions.exists():
+            try:
+                shutil.rmtree(etats_editions)
+            except OSError:
+                restants.append(str(etats_editions))
         # Les deux taches : la quotidienne et celle des alertes immediates, qui continuait de
         # tourner toutes les trois heures sur une configuration effacee.
         for nom in (schedule.NOM_TACHE, schedule.NOM_TACHE_ALERTE):

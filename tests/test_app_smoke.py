@@ -1661,3 +1661,26 @@ def test_un_echec_apres_ecriture_des_secrets_restaure_les_anciens_jetons(applica
     application._terminer()
 
     assert magasin == anciens
+
+
+def test_effacer_donnees_retire_les_profils_et_etats_d_edition(application, monkeypatch):
+    """Une remise à zéro ne doit pas laisser les destinataires ni l'état d'anciennes éditions."""
+    dossier = application.dossier
+    (dossier / "editions.json").write_text('{"direction": {"titre": "Direction"}}',
+                                            encoding="utf-8")
+    etat = dossier / "etats-editions" / "direction"
+    etat.mkdir(parents=True)
+    (etat / "seen.json").write_text("[]", encoding="utf-8")
+    (etat / "rapport.html").write_text("<html></html>", encoding="utf-8")
+    (dossier / "preview-direction.html").write_text("<html></html>", encoding="utf-8")
+    (dossier / "preview-direction.txt").write_text("rapport", encoding="utf-8")
+
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda *a, **k: None)
+    monkeypatch.setattr(application.racine, "destroy", lambda: None)
+
+    application._effacer_fichiers()
+
+    assert not (dossier / "editions.json").exists()
+    assert not (dossier / "etats-editions").exists()
+    assert not (dossier / "preview-direction.html").exists()
+    assert not (dossier / "preview-direction.txt").exists()

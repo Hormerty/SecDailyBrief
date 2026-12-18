@@ -306,7 +306,8 @@ A future session starts from these files and `AGENTS.md`, not from model memory.
 ## What the December 2026 audits taught
 
 The accepted and accepted-otherwise findings of the December audits repeat the same failure
-shapes. Check the shape itself, not only the six questions above.
+shapes; one re-audit also showed how to read a finding that was not reproduced. Check the
+shape itself, not only the six questions above.
 
 - **A filter tested on its easy case is not a filter.** SSRF was first fixed for `127.0.0.1`
   spellings, then a public hostname resolving to loopback, then DNS rebinding and IPv6
@@ -394,6 +395,16 @@ shapes. Check the shape itself, not only the six questions above.
   default and the workflow value, and fail closed rather than send a report still above the
   cap after the article-count reduction. Check the effective configuration, not only the
   code path behind a flag.
+- **A finding is reproduced on the live path, and its patch must reach that path.** The
+  "audit brief" of 17 December marked a documented limitation as CRITICAL and proposed
+  repeating the SHA-256 check inside `engine.module()` after the existing check. Running
+  `vendor/veille.py` directly never enters that function, so the patch could not change the
+  alleged bypass; the normal launcher already verifies, and the docs say direct execution is
+  outside the check. The same brief called `historique.charger()` dead although
+  `historique.recentes()` calls it, and called a deliberate, tested corrupt-history fallback a
+  contradiction. Reproduce the claimed path on the current commit, inspect the proposed
+  patch's reachability, and refuse stale or unreproduced claims with the passing probe, the
+  existing test and the documented decision. No new code is added for a non-defect.
 
 ## Tool discipline
 

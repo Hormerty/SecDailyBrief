@@ -125,7 +125,10 @@ def canaux_alerte(config: dict, jetons: dict[str, str] | None = None) -> list[di
 def environnement(config: dict, mot_de_passe: str, dossier: Path,
                   jetons: dict[str, str] | None = None,
                   journal: logging.Logger | None = None,
-                  mode: str = "run") -> dict[str, str]:
+                   mode: str = "run", *,
+                   perimetre: Path | None = None,
+                   preview_out: Path | None = None,
+                   edition_titre: str = "") -> dict[str, str]:
     """Environnement du processus enfant, construit par liste blanche.
 
     Seules les variables de service (PATH, TEMP, profil, langue) sont reprises de l'hote ;
@@ -176,7 +179,7 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         "PYTHONUTF8": "1",
         "PYTHONIOENCODING": "utf-8",
         "TZ": config.get("timezone") or configuration.FUSEAU_PAR_DEFAUT,
-        "CONFIG_FILE": str(dossier / "perimetre.json"),
+        "CONFIG_FILE": str(perimetre or dossier / "perimetre.json"),
         "EMAIL_USER": config["email_user"],
         "RECIPIENT_EMAIL": config.get("recipient_email") or config["email_user"],
         "SMTP_HOST": config.get("smtp_host") or "smtp.gmail.com",
@@ -192,6 +195,12 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         # L'apercu doit produire un fichier meme si le rapport du jour est deja parti : le
         # garde « un seul rapport par jour » du moteur ne connait pas le mode apercu.
         env["FORCE_VEILLE"] = "1"
+    if preview_out is not None:
+        # Chemin explicite pour un aperçu d'édition : sans lui, le moteur écrirait dans le
+        # dossier d'état de l'édition et l'utilisateur ne verrait pas le fichier à la racine.
+        env["PREVIEW_OUT"] = str(preview_out)
+    if edition_titre:
+        env["EDITION_LABEL"] = edition_titre
     # `Popen` n'accepte que des chaines : un `config.json` edite a la main (`"timezone": 42`,
     # `"email_user": 5`) levait un TypeError dans le fil de travail, apres le pre-vol, au lieu
     # du message « configuration incomplete » qui existe deja. Le panneau valide desormais
@@ -403,7 +412,11 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
              mode: str = "run", dossier: Path | None = None,
              preflight: bool = True,
              jetons: dict[str, str] | None = None,
-             origine: str = "") -> Resultat:
+             origine: str = "",
+             dossier_etat: Path | None = None,
+             perimetre: Path | None = None,
+             preview_out: Path | None = None,
+             edition_titre: str = "") -> Resultat:
     """Une exécution complète : verrou, pré-vol, moteur, journal.
 
     `preflight=False` sert aux diagnostics - « tester les sources » doit pouvoir tourner
@@ -464,13 +477,15 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                 journal.warning("Historique non enregistre : %s", exc)
             return Resultat("moteur")
 
-        env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode)
+        env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode,
+                            perimetre=perimetre, preview_out=preview_out,
+                            edition_titre=edition_titre)
         secrets = secrets_enfant(config, mot_de_passe, jetons, journal)
         masques = _secrets_a_masquer(config, mot_de_passe, jetons)
         debut = time.monotonic()
         try:
             processus = subprocess.Popen(
-                commande_moteur(mode), cwd=str(dossier), env=env,
+                commande_moteur(mode), cwd=str(dossier_etat or dossier), env=env,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

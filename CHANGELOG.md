@@ -4,6 +4,31 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.57, 17 December 2026
+
+### Added
+
+- The PDF opens on an “At a glance” block: item, CVE, critical, important and source counters,
+  followed by up to three priorities. It is read from the engine's own header; an unexpected
+  header leaves the PDF unchanged instead of inventing numbers.
+- The local HTML preview receives the same compact overview under an explicit
+  “LOCAL PREVIEW — NOTHING SENT” banner, with escaped titles and only http(s) priority links.
+  The HTML sent by e-mail keeps the engine's original rendering.
+- Preview works before any delivery setup: `--preview` and the window's preview button no longer
+  require a sender, recipient, SMTP settings or password, while timezone, window and format are
+  still validated. The window says that the preview was written and no e-mail was sent.
+- Named edition profiles in `editions.json` (`--run --edition NAME` or `--preview --edition NAME`):
+  optional title, recipient, window, format and perimeter; strict validation, no secret, local
+  preview file `preview-NAME.html`, and isolated state under `etats-editions/NAME/` so two
+  editions can run the same day. Local data erasure removes profiles, states and named previews.
+  See `docs/EDITIONS.md`.
+- `docs/COUTS-EXPLOITATION.md` records measured installation/data footprints, runtime, network
+  and optional API quotas, what is free, and what can vary the bill.
+
+### Tests
+
+- 658 tests: 634 passed, 24 skipped on Windows; 650 passed, 8 skipped under Linux.
+
 ## 1.8.56, 17 December 2026
 
 ### Fixed
