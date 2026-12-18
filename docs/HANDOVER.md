@@ -1,5 +1,30 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Refus d'écrasement du preview et statut CERT Santé (1.8.66, 18 décembre 2026)
+
+L'utilisateur a signalé le dernier échec du journal : à 17:33:56, le preview installé 1.8.65
+a écrit `preview.html` puis `os.replace(preview.txt…)` a levé `PermissionError [WinError 5]`.
+À la vérification, aucun processus ne verrouillait plus `preview.txt` ni `preview.html`
+(ouverture exclusive réussie), aucun attribut ReadOnly, aucun temporaire restant. Le HTML
+était à jour à 17:33:56, le TXT restait à 17:24:15 : échec d'un remplacement sous verrou
+transitoire (lecteur, indexeur ou antivirus), pas disque plein ni droits permanents.
+
+Deux corrections moteur dans la PR #63, fusionnée en
+`90bd07b0e3277db2dd03a143f30a9736e32d767f` :
+
+- `_write_text_atomic` refait `os.replace` jusqu'à 5 fois avec 50 ms de pause sur
+  `PermissionError` ; si le verrou persiste, l'ancien fichier reste intact et le temporaire
+  est supprimé. Tests : reprise après deux refus, échec durable sans perte d'ancien fichier.
+- `source_statuses` filtre les sources `disabled` : l'ancienne ligne d'état de CERT Santé
+  reste en base pour une future réactivation mais ne s'affiche plus dans le journal ni dans
+  le bandeau « Broken sources ». Le rapport contredisait donc notre conclusion antérieure :
+  il montrait encore CERT Santé comme cassée. Correction testée par source temporaire
+  désactivée + source saine.
+
+Moteur : 320 passés, 2 sautés ; `_check_veille.py` vert. Application ré-épinglée
+`vendor/veille.py` 354 820 octets, version **1.8.66**, branche `reprise-preview-2026-12-18`.
+Reconstruction et installation locales à refaire après fusion.
+
 ## Finitions PDF Orca (1.8.65, 18 décembre 2026)
 
 Revue du PDF réellement reçu (`D:\SecDailyBrief-2026-12-18.pdf`, 36 pages) : le bloc
