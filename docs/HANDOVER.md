@@ -201,13 +201,15 @@ commits `551082c` et `de46d11` de la branche `synthese-editions-2026-12-17` (qui
 le tri du brief d'audit `f0558ae`). La branche a été poussée et fusionnée par la PR #18 en
 `63f51e5` ; aucun tag ni release.
 
-- `src/secdailybrief/synthese.py` lit les compteurs de l'en-tête du moteur et ses trois
-  premières priorités. Le PDF commence par l'encadré « AT A GLANCE » (5 compteurs, détail,
-  3 priorités). Un en-tête absent ou tronqué ne produit rien et ne casse pas le PDF.
+- `src/secdailybrief/synthese.py` lit les compteurs de l'en-tête du moteur. Le PDF commence
+  par l'encadré « AT A GLANCE » (5 compteurs et détail). La liste « Top priorities » de
+  l'encadré HTML/PDF a été retirée en 1.8.62 : les priorités restent dans le corps du
+  rapport, sans second affichage. Un en-tête absent ou tronqué ne produit rien et ne casse
+  pas le PDF.
 - L'aperçu HTML local est décoré après écriture par le moteur, jamais avant l'envoi : bandeau
-  explicite « LOCAL PREVIEW — NOTHING SENT », libellé d'édition et format prévu, vue compacte
-  avec titres échappés et liens de priorité limités à http(s). Le HTML du courriel reste
-  celui du moteur. `data-secdailybrief-preview="1"` rend le décor idempotent.
+  explicite « LOCAL PREVIEW — NOTHING SENT », libellé d'édition et format prévu, vue
+  compacte des seuls compteurs. Le HTML du courriel reste celui du moteur.
+  `data-secdailybrief-preview="1"` rend le décor idempotent.
 - `configuration.valider(..., exiger_envoi=False)` ignore les champs de remise pour
   `--preview` et le bouton « Voir un aperçu » : un dossier neuf sans adresse, sans mot de
   passe et sans SMTP produit un aperçu ; fuseau, fenêtre et format restent validés. Le

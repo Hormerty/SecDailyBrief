@@ -4,6 +4,14 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.62, 18 December 2026
+
+### Changed
+
+- The compact "AT A GLANCE" block in the HTML preview and the PDF now shows only the five
+  counters and the detail line. The duplicated “Top priorities” list was removed from that
+  block because the priorities remain fully described in the report itself.
+
 ## 1.8.61, 18 December 2026
 
 ### Fixed

@@ -254,7 +254,7 @@ def _police() -> str:
 
 def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detail,
                    style_priorite):
-    """Encadré « AT A GLANCE » : cinq compteurs et les trois premières priorités."""
+    """Encadré « AT A GLANCE » : cinq compteurs seulement, sans doublon des priorités."""
     from reportlab.lib import colors
     from reportlab.lib.units import mm
     from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
@@ -294,14 +294,6 @@ def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detai
         tableau,
         Paragraph(escape(detail), style_detail),
     ]
-    if resume.priorites:
-        bloc.append(Spacer(1, 5))
-        bloc.append(Paragraph("TOP PRIORITIES", style_cle))
-        for indice, priorite in enumerate(resume.priorites, 1):
-            titre = _texte_affichable(priorite.titre)
-            if len(titre) > 170:
-                titre = titre[:167] + "..."
-            bloc.append(Paragraph(f"{indice}. {_ligne_en_xml(titre)}", style_priorite))
     bloc.append(Spacer(1, 9))
     return KeepTogether(bloc)
 
