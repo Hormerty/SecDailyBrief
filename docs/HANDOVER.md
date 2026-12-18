@@ -23,7 +23,13 @@ Deux corrections moteur dans la PR #63, fusionnée en
 
 Moteur : 320 passés, 2 sautés ; `_check_veille.py` vert. Application ré-épinglée
 `vendor/veille.py` 354 820 octets, version **1.8.66**, branche `reprise-preview-2026-12-18`.
-Reconstruction et installation locales à refaire après fusion.
+PR #29 fusionnée en `915dce5a592fa59d5bfea9618b76c638e2462472` ; version reconstruite et
+installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.66-win64` (exécutable 7 133 742 octets,
+SHA-256 `0e5c73d51a18f6c082d015ffb12b70d07606e3da3b797c74b3ace7abed18fc6f`, FileVersion
+1.8.66.0 ; archive 24 295 268 octets). Les deux tâches pointent vers ce dossier ; 1.8.65
+reste à côté. Preview réellement relancé depuis l'exécutable installé à 20:35:46 : code 0
+en 115,6 s, HTML et TXT écrits à 20:37:41–42, aucun temporaire restant, journal sans
+« Sources en panne » et rapport sans CERT Santé ni bandeau « Broken sources ».
 
 ## Finitions PDF Orca (1.8.65, 18 décembre 2026)
 
