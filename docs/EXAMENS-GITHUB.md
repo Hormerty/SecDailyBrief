@@ -1,7 +1,7 @@
 # Examens GitHub — classification consolidée (18 décembre 2026)
 
 Fiche canonique des dépôts examinés le 18 décembre 2026. Les notes de travail détaillées restent
-dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les sept dépôts
+dans `.tmp/` (brouillon, jetable) ; c'est ce document versionné qui fait foi. Les huit dépôts
 ont été lus en local (clone sous `.tmp/`), aucune modification ni publication n'a été faite sur
 ces dépôts.
 
@@ -16,6 +16,7 @@ ces dépôts.
 | [aktezed/wazuh-daily-brief](https://github.com/aktezed/wazuh-daily-brief) | Intérêt seulement pour un futur volet SOC | Présentation par actif ; pipeline dangereux sur de vraies données |
 | [digitaloconnor/security-awareness-briefing](https://github.com/digitaloconnor/security-awareness-briefing) | Un seul point retenu | Escalade en DM si Slack renvoie `ok:false` (pattern d'alerte d'échec) ; le reste écarté |
 | [sarthaksha9709/DarkBrief](https://github.com/sarthaksha9709/DarkBrief) | Aucun intérêt — coquille vide | — (aucun code : README seul, 2 commits) |
+| [joemurillo-ai/azure-ai-security-briefing-agent](https://github.com/joemurillo-ai/azure-ai-security-briefing-agent) | Aucun intérêt — stub non implémenté | — (script qui écrit un Markdown fixe ; intégrations Azure « planned ») |
 
 ## Réserves levées
 
@@ -30,7 +31,8 @@ ces dépôts.
   - deekgrs : 86 commits ;
   - wazuh : 6 commits ;
   - digitaloconnor : 2 commits (clone complet, non superficiel) ;
-  - DarkBrief : 2 commits (clone complet, non superficiel).
+  - DarkBrief : 2 commits (clone complet, non superficiel) ;
+  - azure-ai-security-briefing-agent : 15 commits (clone complet, non superficiel).
 - **Sortie de `.tmp`** : la classification ci-dessus est dans ce document du dépôt ; `.tmp/`
   n'est plus que brouillon et ne fait pas foi.
 
@@ -53,6 +55,8 @@ ces dépôts.
   déjà pas mémorisée. Rien n'est ajouté au lot de 12h05.
 - `sarthaksha9709/DarkBrief` : aucun élément retenu (coquille vide : README seul, aucun code ;
   l'installation cite un dépôt GrooveXlabs inexistant et un `.env.example` absent).
+- `joemurillo-ai/azure-ai-security-briefing-agent` : aucun élément retenu (stub documentaire :
+  `--input` ignoré, Markdown fixe ; intégrations Defender/Sentinel/Entra « planned »).
 
 ## Méthode (leçon)
 
