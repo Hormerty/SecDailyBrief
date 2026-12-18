@@ -31,6 +31,7 @@ from pathlib import Path
 
 import requests
 
+from . import archive
 from . import config as configuration
 from . import engine, historique, lock, paths, stockage
 
@@ -588,4 +589,15 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
             historique.enregistrer(statut, duree, mode, origine=origine)
         except OSError as exc:                  # disque plein, dossier en lecture seule…
             journal.warning("Historique non enregistre : %s", exc)
+        # L'archive locale : une copie datée du rapport envoyé. Une édition nommée a son
+        # propre dossier d'état et n'entre pas dans l'archive de l'édition par défaut.
+        # Un jour déjà archivé est réécrit sans bruit ; une panne d'archive ne change pas
+        # le résultat du run (le rapport est parti, lui).
+        if statut == "ok" and mode == "run" and dossier_etat is None:
+            try:
+                jour = archive.archiver_depuis_rapport(dossier, dossier_courant)
+                if jour:
+                    journal.info("Archive locale : rapport du %s enregistre.", jour)
+            except (OSError, ValueError) as exc:
+                journal.warning("Archive locale non ecrite : %s", exc)
         return Resultat(statut, code, duree, list(lignes))

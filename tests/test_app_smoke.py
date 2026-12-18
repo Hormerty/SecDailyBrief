@@ -1684,3 +1684,15 @@ def test_effacer_donnees_retire_les_profils_et_etats_d_edition(application, monk
     assert not (dossier / "etats-editions").exists()
     assert not (dossier / "preview-direction.html").exists()
     assert not (dossier / "preview-direction.txt").exists()
+
+
+def test_le_panneau_offre_l_archive_et_les_tendances(application):
+    application.afficher_panneau()
+    textes = [bouton.cget("text") for bouton in application.boutons_action]
+    assert application._texte("panneau.archive") in textes
+    assert application._texte("panneau.tendances") in textes
+
+
+def test_ouvrir_archive_et_tendances_sans_donnees_ne_leve_pas(application):
+    application._ouvrir_archive()
+    application._ouvrir_tendances()

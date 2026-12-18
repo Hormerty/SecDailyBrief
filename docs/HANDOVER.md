@@ -8,6 +8,33 @@ tags and releases point to that archive. The engine repository is unchanged; 1.8
 main pinned `1980c338`; after the security audit merged on 17 December 2026, main pins
 `fdd0f84` (see below).
 
+## Archive locale datée et vue tendances (18 décembre 2026, Unreleased)
+
+Deux évolutions demandées le 18 décembre après l'examen de dépôts GitHub sont sur la branche
+locale non poussée `archive-tendances-2026-12-18`, partie de la tête de
+`audit-2026-12-18-securite` (`25b5df5`). `docs/ARCHIVE.md` décrit le format et les limites.
+
+- **Archive locale datée (7 dates)** : un JSON par jour (`archive/AAAA-MM-JJ.json`) est la
+  source de vérité (HTML + texte du rapport envoyé) ; les pages datées et `index.html` sont
+  reconstruites depuis ce JSON au clic sur **Archive**, sans relancer le moteur. Le sélecteur
+  de date est vérifié contre la liste des dates et la liste par mois marche sans JavaScript ;
+  bannière d'archive, liens précédent/suivant et `../rapport.html`. La rétention garde sept
+  dates et supprime les fichiers sortants. Un jour n'entre qu'après un run réussi
+  (`derniere_veille.json`) ; les éditions nommées et les aperçus ne sont pas archivés.
+  `archive/` est retiré par « Effacer toutes les données locales ».
+- **Vue tendances** : le bouton **Tendances** dessine (trame Tk) le volume des sept jours
+  complets avant aujourd'hui avec la part critique en rouge, la part critique et la médiane,
+  puis les trois sources les plus prolifiques et les trois sources des alertes critiques. Les
+  chiffres viennent de `weekly_stats`, `trend_line`, `sources_line` du moteur épinglé ; la
+  série quotidienne lit `stats.db` sur la même fenêtre [J-7, J) et le même
+  `CRITICAL_THRESHOLD`.
+- Contrôles : Windows **668 passés, 24 sautés** ; Linux **684 passés, 8 sautés**
+  (692 tests collectés). `ruff check .` OK ; `relire_tests.py --exceptions` 44/44 ;
+  `bump_version.py --check` 1.8.57 ; `tests/test_docs.py` OK. Nouveaux tests :
+  `tests/test_archive_tendances.py` (13) et deux tests de fumée du panneau.
+- Version : pas de bump ni de publication ; les deux ajouts restent dans la section
+  `Unreleased` du CHANGELOG. Aucun push, tag, release, rebuild ni installation.
+
 ## Sécurité : mémoire des audits de décembre et dette restante
 
 Une session ne se souvient pas d'une autre. Au début de chaque session, lire, dans cet ordre :

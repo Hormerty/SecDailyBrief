@@ -4,6 +4,24 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Added
+
+- **A dated local archive (seven days)**: after a successful daily run, the sent
+  `rapport.html` / `rapport.txt` are archived under `archive/` as `AAAA-MM-JJ.json`
+  (source of truth) plus rendered dated HTML/txt pages and an index page. The **Archive**
+  button rebuilds the view from the JSON without the engine and opens a date picker
+  (checked against the archived dates), a month list that works without JavaScript, and
+  previous/next links. Retention is seven dates; the erase action removes `archive/`. Named
+  editions and previews are not archived. See `docs/ARCHIVE.md`.
+- **A trends view**: the **Tendances** button draws the seven full days before today —
+  daily volume with the critical share in red, critical share and median, top prolific and
+  critical sources — from the engine's `weekly_stats` / `trend_line` / `sources_line`,
+  reading the daily series from `stats.db` on the same seven-day window and
+  `CRITICAL_THRESHOLD`.
+- New tests: `tests/test_archive_tendances.py` (archive retention, index revalidation,
+  rebuild without the engine, rejected dates, trends series, runner archiving on success
+  only) and two panel smoke tests.
+
 ### Fixed
 
 - Security audit of 18 December 2026: `--doctor --json` still emits a valid report when

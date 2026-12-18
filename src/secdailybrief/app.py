@@ -23,7 +23,8 @@ from pathlib import Path
 
 from . import config as configuration
 from . import __version__ as version_actuelle
-from . import editions, engine, historique, i18n, lock, logging_setup, mail, paths, runner, schedule, secrets, updates
+from . import (archive, editions, engine, historique, i18n, lock, logging_setup, mail, paths,
+               runner, schedule, secrets, tendances, updates)
 from .assistant import AssistantMixin
 from .etat import (jetons_surs, journaliser_sans_lever,
                    langue_du_systeme, perimetre_sur, reglages_initiaux)
@@ -314,6 +315,8 @@ class Application(AssistantMixin, ThemeMixin):
         bouton(boutons, self._texte("panneau.historique"), self._ouvrir_historique, 2, 1)
         bouton(boutons, self._texte("panneau.verifier_maj"), self._verifier_maj, 2, 2)
         bouton(boutons, self._texte("panneau.versions"), self._ouvrir_versions, 3, 0)
+        bouton(boutons, self._texte("panneau.archive"), self._ouvrir_archive, 3, 1)
+        bouton(boutons, self._texte("panneau.tendances"), self._ouvrir_tendances, 3, 2)
 
         # Activité : une barre indéterminée et une phrase qui dit combien de temps ça prend.
         # Sans elles, « Lancer maintenant » ne montrait rien pendant quatre minutes.
@@ -641,6 +644,124 @@ class Application(AssistantMixin, ThemeMixin):
         ttk.Button(cadre, text=self._texte("commun.fermer"),
                    command=fenetre.destroy).pack(anchor="e", pady=(8, 0))
 
+    def _ouvrir_archive(self) -> None:
+        """Reconstruit l'archive locale depuis ses JSON et l'ouvre dans le navigateur."""
+        try:
+            entrees = archive.reconstruire(self.dossier, langue=self.langue)
+        except OSError as exc:
+            journaliser_sans_lever("Archive locale illisible : %s", exc)
+            messagebox.showerror(self._texte("commun.erreur"),
+                                 f"{type(exc).__name__} : {exc}")
+            return
+        if not entrees:
+            messagebox.showinfo(self._texte("panneau.archive"),
+                                self._texte("archive.vide"))
+            return
+        webbrowser.open(
+            (archive.dossier_archive(self.dossier) / archive.NOM_ACCUEIL).as_uri())
+
+    def _ouvrir_tendances(self) -> None:
+        """La série hebdomadaire du moteur : volume, part critique, sources."""
+        donnees = tendances.charger(self.dossier)
+        if donnees is None:
+            messagebox.showinfo(self._texte("panneau.tendances"),
+                                self._texte("tendances.vide"))
+            return
+
+        fenetre = tk.Toplevel(self.racine)
+        fenetre.title(self._texte("panneau.tendances"))
+        fenetre.geometry("900x760")
+        cadre = ttk.Frame(fenetre, padding=12)
+        cadre.pack(fill="both", expand=True)
+
+        ttk.Label(cadre, text=self._texte("tendances.titre"),
+                  font=self._titre(13)).pack(anchor="w")
+        ttk.Label(cadre, text=donnees["tendance"], wraplength=860,
+                  justify="left").pack(anchor="w", pady=(4, 0))
+        ttk.Label(cadre, text=self._texte("tendances.volume"), wraplength=860,
+                  justify="left").pack(anchor="w", pady=(12, 2))
+
+        volume = tk.Canvas(cadre, width=860, height=260, background="#ffffff",
+                           highlightthickness=1, highlightbackground="#bbbbbb")
+        volume.pack(fill="x")
+        self._tracer_volume(volume, donnees["serie"])
+
+        stats = donnees["statistiques"]
+        actuel = stats.get("current") or {}
+        total = int(actuel.get("articles") or 0)
+        critiques = int(actuel.get("critical") or 0)
+        part = float(stats.get("part_rouges") or 0) * 100
+        mediane = stats.get("mediane_recente") or 0
+        ttk.Label(cadre, wraplength=860, justify="left",
+                  text=self._texte("tendances.part").format(
+                      part=f"{part:.1f}", critiques=critiques, articles=total,
+                      mediane=f"{mediane:.0f}")).pack(anchor="w", pady=(6, 0))
+
+        ttk.Label(cadre, text=self._texte("tendances.sources_volume"), wraplength=860,
+                  justify="left").pack(anchor="w", pady=(12, 2))
+        sources = tk.Canvas(cadre, width=860, height=170, background="#ffffff",
+                            highlightthickness=1, highlightbackground="#bbbbbb")
+        sources.pack(fill="x")
+        self._tracer_sources(sources, stats.get("top") or [], stats.get("cruciales") or [])
+
+        ttk.Label(cadre, text=donnees["sources"], wraplength=860,
+                  justify="left").pack(anchor="w", pady=(6, 0))
+        ttk.Label(cadre, text=self._texte("tendances.note"), wraplength=860,
+                  justify="left").pack(anchor="w", pady=(4, 0))
+        ttk.Button(cadre, text=self._texte("commun.fermer"),
+                   command=fenetre.destroy).pack(anchor="e", pady=(10, 0))
+
+    def _tracer_volume(self, toile: tk.Canvas, serie: list[dict]) -> None:
+        """Barres du volume quotidien, la part des critiques en rouge sur la même barre."""
+        largeur, hauteur = 860, 260
+        gauche, droite, haut, bas = 48, 16, 26, 30
+        zone_l = largeur - gauche - droite
+        zone_h = hauteur - haut - bas
+        maximum = max([int(s.get("articles") or 0) for s in serie] + [1])
+        pas = zone_l / max(1, len(serie))
+        for indice, entree in enumerate(serie):
+            articles = int(entree.get("articles") or 0)
+            critiques = int(entree.get("critiques") or 0)
+            x0 = gauche + indice * pas + pas * 0.18
+            x1 = gauche + (indice + 1) * pas - pas * 0.18
+            y0 = haut + zone_h - zone_h * articles / maximum
+            toile.create_rectangle(x0, y0, x1, haut + zone_h, fill="#7aa7d9", outline="")
+            if critiques:
+                hc = zone_h * critiques / maximum
+                toile.create_rectangle(x0, haut + zone_h - hc, x1, haut + zone_h,
+                                       fill="#c0392b", outline="")
+            milieu = (x0 + x1) / 2
+            toile.create_text(milieu, max(4, y0 - 10), text=str(articles),
+                              font=("Segoe UI", 9))
+            toile.create_text(milieu, haut + zone_h + 14,
+                              text=str(entree.get("date", ""))[5:], font=("Segoe UI", 9))
+        toile.create_line(gauche, haut + zone_h, largeur - droite, haut + zone_h,
+                          fill="#888888")
+
+    def _tracer_sources(self, toile: tk.Canvas, top: list,
+                        cruciales: list) -> None:
+        """Deux groupes de trois barres horizontales : volume, puis alertes critiques."""
+        lignes = list(top)[:3]
+        autres = list(cruciales)[:3]
+        maximum = max([int(ligne[1]) for ligne in lignes + autres] + [1])
+        y = 6
+        for titre, groupe in ((self._texte("tendances.sources_volume"), lignes),
+                              (self._texte("tendances.sources_critiques"), autres)):
+            toile.create_text(6, y, text=titre, anchor="nw",
+                              font=("Segoe UI", 9, "bold"))
+            y += 16
+            for nom, nombre in groupe:
+                toile.create_text(6, y + 2, text=str(nom)[:28], anchor="nw",
+                                  font=("Segoe UI", 9))
+                longueur = 520 * int(nombre) / maximum
+                toile.create_rectangle(260, y, 260 + longueur, y + 14,
+                                       fill="#7aa7d9" if groupe is lignes else "#c0392b",
+                                       outline="")
+                toile.create_text(266 + longueur, y, text=str(nombre), anchor="nw",
+                                  font=("Segoe UI", 9))
+                y += 18
+            y += 4
+
     def _ouvrir_versions(self) -> None:
         """Page « Mes versions » : inventaire déclaré et vérification NVD à la demande."""
         from . import exposition
@@ -937,6 +1058,13 @@ class Application(AssistantMixin, ThemeMixin):
                 shutil.rmtree(etats_editions)
             except OSError:
                 restants.append(str(etats_editions))
+        # L'archive locale datée : des copies des rapports envoyés, à côté du reste.
+        dossier_archive = archive.dossier_archive(self.dossier)
+        if dossier_archive.exists():
+            try:
+                shutil.rmtree(dossier_archive)
+            except OSError:
+                restants.append(str(dossier_archive))
         # Les deux taches : la quotidienne et celle des alertes immediates, qui continuait de
         # tourner toutes les trois heures sur une configuration effacee.
         for nom in (schedule.NOM_TACHE, schedule.NOM_TACHE_ALERTE):

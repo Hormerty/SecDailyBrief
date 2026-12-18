@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial**: the ones where the obvious
-path fails, and, for each, the test that fixes it. It is not a map of the suite (658 tests:
-634 passed and 24 skipped on Windows; 650 passed and 8 skipped under Linux); it is the short list
+path fails, and, for each, the test that fixes it. It is not a map of the suite (692 tests:
+668 passed and 24 skipped on Windows; 684 passed and 8 skipped under Linux); it is the short list
 of cases someone decided were worth a test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -162,6 +162,20 @@ the defect 1.8.30 shipped - and requires an archive named portable to report a p
 directory. A missing archive, a binary that lost its pipe reading, an engine that does not import,
 or a portable archive that does not start in portable mode therefore fails the build rather than
 the download.
+
+## The dated archive and the trends view
+
+| Case | Test |
+|---|---|
+| Seven dates are kept; the older date JSON, HTML and TXT are removed | `tests/test_archive_tendances.py::test_la_retention_ne_garde_que_les_sept_dates_les_plus_recentes` |
+| An index entry cannot carry a path, a non-date or a malformed value | `tests/test_archive_tendances.py::test_un_index_abime_ne_produit_pas_de_chemin_hors_archive` |
+| A corrupt dated JSON or an empty HTML string is ignored | `tests/test_archive_tendances.py::test_un_json_abime_et_une_page_vide_sont_ignores` |
+| HTML pages and text are rebuilt from the JSON without the engine | `tests/test_archive_tendances.py::test_reconstruire_refait_les_pages_depuis_le_json_sans_relancer_le_moteur` |
+| The home page has a date picker checked against the date list and a no-JS date list | `tests/test_archive_tendances.py::test_la_page_accueil_offre_le_selecteur_valide_et_la_liste_sans_js` |
+| A successful run archives the sent report; a failed one does not | `tests/test_archive_tendances.py::test_un_run_reussi_archive_le_rapport_envoye`, `test_un_run_en_echec_n_archive_pas` |
+| The trend series covers the seven full days before today; an empty day stays at 0 | `tests/test_archive_tendances.py::test_la_serie_couvre_les_sept_jours_complets_avant_aujourd_hui` |
+| Without a stats base or history the view returns None instead of raising | `tests/test_archive_tendances.py::test_tendances_sans_base_ou_sans_donnees_ne_levent_pas` |
+| The panel exposes the Archive and Trends buttons; both no-op cleanly without data | `tests/test_app_smoke.py::test_le_panneau_offre_l_archive_et_les_tendances`, `test_ouvrir_archive_et_tendances_sans_donnees_ne_leve_pas` |
 
 ## Not covered, and why
 

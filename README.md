@@ -16,6 +16,7 @@
 - [Why not an RSS reader?](#why-not-an-rss-reader)
 - [Connecting the alert channels](docs/ALERTES.md)
 - [Editions : plusieurs vues, une seule mécanique](docs/EDITIONS.md)
+- [Archive locale datée et vue tendances](docs/ARCHIVE.md)
 - [Coûts et exploitation](docs/COUTS-EXPLOITATION.md)
 - [Installation](#installation)
 - [Principles](#principles)
@@ -59,6 +60,16 @@
   recipient, window, format, title or perimeter. `--run --edition direction` and
   `--preview --edition direction` reuse the same verified engine; a named run keeps its own
   state. See [docs/EDITIONS.md](docs/EDITIONS.md); there is no secret in a profile.
+- **A dated local archive, seven days**: the reports actually sent are copied under the data
+  folder's `archive/` — one JSON per day is the source of truth, and its dated HTML page, the
+  text and the index page are rebuilt from it without the engine or a server. The **Archive**
+  button opens a date picker checked against the archived dates, a month list that works
+  without JavaScript, and previous/next links on every page. Retention is seven dates and
+  **Effacer toutes les données locales** removes the archive. See [docs/ARCHIVE.md](docs/ARCHIVE.md).
+- **A trends view**: the **Tendances** button draws the seven full days before today (volume,
+  critical share in red), the critical share and median, and the top sources — from the
+  engine's own `weekly_stats`, `trend_line` and `sources_line`, with the daily series read
+  from `stats.db` on the same seven-day window and threshold.
 - **Exposure of your versions**: the **My versions** panel records the vendor, product and
   version you run and asks NVD for the CVE that affect that exact CPE, with KEV, SSVC, fixed
   version, end-of-life date and patch lag.
