@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.61, 18 December 2026
+
+### Fixed
+
+- Orca rendering: its bold/code Markdown markers are removed from the plain-text/HTML
+  summary and long source labels are cut at 80 characters with an ellipsis instead of
+  mid-word. Engine PR #60 merged in `af14a00246eb1c69343a5e95aa1b8a7c412d39df` and re-pinned
+  (353 059-byte vendor).
+
 ## 1.8.60, 18 December 2026
 
 ### Fixed

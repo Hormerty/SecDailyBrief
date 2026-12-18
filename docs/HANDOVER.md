@@ -1,5 +1,14 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Rendu Orca (1.8.61, 18 décembre 2026)
+
+Le premier aperçu réel a révélé deux défauts de présentation : les résumés Orca contiennent
+du Markdown (`**…**`, 405 fiches sur 497) et nos libellés de sources étaient coupés au
+caractère 80. Le moteur retire désormais ces marqueurs et coupe proprement avec une
+ellipse. PR moteur #60 fusionnée en `af14a00246eb1c69343a5e95aa1b8a7c412d39df`, ré-épinglée
+dans l'application (vendor 353 059 octets), version **1.8.61**, branche
+`finition-orca-2026-12-18`. Tests moteur : 316 passés, 2 sautés.
+
 ## Durcissement Orca (1.8.60, 18 décembre 2026)
 
 Après la fusion et une revue du code, les fiches Orca mal formées sont ignorées proprement
