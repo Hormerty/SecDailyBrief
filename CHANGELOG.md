@@ -20,7 +20,7 @@ Changes accumulate here between two versions. When one is cut, this section beco
   `CRITICAL_THRESHOLD`.
 - New tests: `tests/test_archive_tendances.py` (archive retention, index revalidation,
   rebuild without the engine, rejected dates, trends series, runner archiving on success
-  only) and two panel smoke tests.
+  only) and four panel smoke tests.
 
 ### Fixed
 

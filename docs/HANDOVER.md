@@ -28,10 +28,11 @@ locale non poussée `archive-tendances-2026-12-18`, partie de la tête de
   chiffres viennent de `weekly_stats`, `trend_line`, `sources_line` du moteur épinglé ; la
   série quotidienne lit `stats.db` sur la même fenêtre [J-7, J) et le même
   `CRITICAL_THRESHOLD`.
-- Contrôles : Windows **668 passés, 24 sautés** ; Linux **684 passés, 8 sautés**
-  (692 tests collectés). `ruff check .` OK ; `relire_tests.py --exceptions` 44/44 ;
+- Contrôles : Windows **670 passés, 24 sautés** ; Linux **686 passés, 8 sautés**
+  (694 tests collectés). `ruff check .` OK ; `relire_tests.py --exceptions` 44/44 ;
   `bump_version.py --check` 1.8.57 ; `tests/test_docs.py` OK. Nouveaux tests :
-  `tests/test_archive_tendances.py` (13) et deux tests de fumée du panneau.
+  `tests/test_archive_tendances.py` (13) et quatre tests de fumée du panneau (boutons,
+  ouverture sans données, archive existante, dessin des barres).
 - Version : pas de bump ni de publication ; les deux ajouts restent dans la section
   `Unreleased` du CHANGELOG. Aucun push, tag, release, rebuild ni installation.
 

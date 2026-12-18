@@ -1696,3 +1696,43 @@ def test_le_panneau_offre_l_archive_et_les_tendances(application):
 def test_ouvrir_archive_et_tendances_sans_donnees_ne_leve_pas(application):
     application._ouvrir_archive()
     application._ouvrir_tendances()
+
+
+def test_ouvrir_archive_existante_ouvre_l_accueil_dans_le_navigateur(application, monkeypatch):
+    from secdailybrief import archive
+
+    archive.enregistrer(application.dossier, "2026-12-18",
+                        "<html><body><h1>Rapport</h1></body></html>", "42 item(s) over 27 h")
+    vues = []
+    monkeypatch.setattr(app.webbrowser, "open", lambda url: vues.append(url))
+
+    application._ouvrir_archive()
+
+    assert len(vues) == 1
+    assert vues[0].endswith("archive/index.html")
+    assert (application.dossier / "archive" / "2026-12-18.html").is_file()
+
+
+def test_ouvrir_tendances_dessine_les_barres_avec_des_donnees(application, monkeypatch):
+    from secdailybrief import tendances
+
+    donnees = {
+        "jour": "2026-12-18",
+        "statistiques": {
+            "current": {"articles": 3, "critical": 1},
+            "part_rouges": 0.3, "mediane_recente": 2.0,
+            "top": [("Source A", 3)], "cruciales": [("Source B", 1)],
+        },
+        "serie": [{"date": f"2026-12-{jour:02d}", "articles": jour,
+                   "critiques": 1} for jour in range(11, 18)],
+        "tendance": "3 items · 🔴 1", "sources": "Most critical sources: Source B (1)",
+    }
+    monkeypatch.setattr(tendances, "charger", lambda dossier: donnees)
+
+    application._ouvrir_tendances()
+
+    fenetres = [w for w in application.racine.winfo_children()
+                if isinstance(w, tk.Toplevel)
+                and w.title() == application._texte("panneau.tendances")]
+    assert len(fenetres) == 1
+    fenetres[0].destroy()
