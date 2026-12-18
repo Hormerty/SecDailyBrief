@@ -25,7 +25,7 @@
 
 ## What it does
 
-- **199 sources** (188 feeds and 11 API collectors), including **21 national CERTs**: CERT-FR,
+- **199 sources** (188 feeds and 11 API collectors), including **23 CERT and public-authority advisory feeds**: CERT-FR,
   CERT-EU, NCSC, BSI, CSIRT Italia, INCIBE, CERT.at, NSM, NCSC-FI, NKI, DNSC, SK-CERT and more.
   Foreign advisory titles are **translated to English** by tables written from real titles, not
   guessed vocabulary.

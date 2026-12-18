@@ -225,40 +225,47 @@ def _executer(mode: str, origine: str = "ligne de commande",
               edition: str | None = None) -> int:
     dossier = paths.s_assurer_dossier()
     journal = logging_setup.journaliser(paths.chemin_journal())
+
+    def echec_validation(message: str) -> int:
+        journal.error("%s", message)
+        # Une tâche planifiée n'a pas de terminal : ne pas y ajouter de bruit. Un opérateur
+        # qui lance la commande, lui, doit lire la raison de son code 2 sans ouvrir le journal.
+        if origine == "ligne de commande" and sys.stderr is not None:
+            print(message, file=sys.stderr)
+        return 2
+
     try:
         reglages = configuration.charger(dossier)
     except ValueError as exc:
-        journal.error("Reglages illisibles : %s", exc)
-        return 2
+        return echec_validation(f"Reglages illisibles : {exc}")
 
     try:
         execution = editions.preparer(dossier, reglages, edition, mode=mode)
     except editions.ErreurEdition as exc:
-        journal.error("Edition invalide : %s", exc)
-        return 2
+        return echec_validation(f"Edition invalide : {exc}")
     reglages = execution.reglages
     problemes = configuration.valider(reglages, exiger_envoi=runner.exige_mot_de_passe(mode))
     if problemes:
-        journal.error("Configuration incomplete : %s", ", ".join(problemes))
-        return 2
+        return echec_validation(f"Configuration incomplete : {', '.join(problemes)}")
 
     try:
         jetons = secrets.charger_jetons(paths.chemin_secret())
     except (OSError, ValueError) as exc:      # binascii.Error est une ValueError
-        journal.error("Magasin de secrets illisible, mot de passe a ressaisir : %s", exc)
-        return 2
+        return echec_validation(
+            f"Magasin de secrets illisible, mot de passe a ressaisir : {exc}")
     mot_de_passe = jetons.get("smtp_password", "")
     # Seuls les modes qui envoient ont besoin du mot de passe, exactement comme dans l'interface :
     # « --preview » refuse de s'exécuter sans lui alors que le bouton « Voir un aperçu » s'en
     # passe. La règle vit dans runner.exige_mot_de_passe, une seule fois.
     if not mot_de_passe and runner.exige_mot_de_passe(mode):
-        journal.error("Aucun mot de passe enregistre : ouvrez l'interface et enregistrez-le.")
-        return 2
+        return echec_validation(
+            "Aucun mot de passe enregistre : ouvrez l'interface et enregistrez-le.")
 
     resultat = runner.executer(reglages, mot_de_passe, journal, mode=mode,
                                 dossier=dossier, jetons=jetons, origine=origine,
                                 dossier_etat=execution.dossier_etat,
                                 perimetre=execution.perimetre,
+                                perimetre_donnees=execution.perimetre_donnees,
                                 preview_out=execution.apercu,
                                 edition_titre=execution.libelle)
     return 0 if resultat.statut == "ok" else 1
@@ -294,7 +301,8 @@ def _signaler(erreur: Exception) -> None:
 # Les modes qui viennent d'un script ou d'une tâche planifiée : personne n'est devant
 # l'écran pour fermer une boîte de dialogue. `--planifie` est le marqueur que pose la tâche.
 MODES_SANS_INTERFACE = ("--run", "--alerte", "--preview", "--moteur", "--doctor",
-                        "--verifier-tube", "--check-feeds", "--check-links", "--planifie")
+                        "--exposition", "--verifier-tube", "--check-feeds", "--check-links",
+                        "--planifie")
 
 
 def _sans_personne_devant_l_ecran(arguments) -> bool:

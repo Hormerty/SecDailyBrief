@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config as configuration
-from . import stockage
 
 NOM_PROFILS = "editions.json"
 NOM_DOSSIER_ETATS = "etats-editions"
@@ -35,6 +34,7 @@ class Execution:
     libelle: str = ""
     dossier_etat: Path | None = None
     perimetre: Path | None = None
+    perimetre_donnees: dict | None = None
     apercu: Path | None = None
 
 
@@ -122,17 +122,17 @@ def preparer(dossier: Path, reglages: dict, nom: str | None = None,
     if "format" in profil:
         effectif["format_rapport"] = profil["format"]
     etat = dossier_etats(dossier) / nom
-    etat.mkdir(parents=True, exist_ok=True)
     perimetre = None
+    perimetre_donnees = None
     if "perimetre" in profil:
         perimetre = etat / "perimetre.json"
-        stockage.ecrire_atomique(
-            perimetre, json.dumps(profil["perimetre"], indent=2, ensure_ascii=False) + "\n")
+        perimetre_donnees = profil["perimetre"]
     return Execution(
         reglages=effectif,
         libelle=profil.get("titre", nom),
         dossier_etat=etat,
         perimetre=perimetre,
+        perimetre_donnees=perimetre_donnees,
         apercu=dossier / f"preview-{nom}" if mode == "preview" else None,
     )
 

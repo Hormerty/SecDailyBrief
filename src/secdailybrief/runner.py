@@ -19,8 +19,10 @@ import contextlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import deque
@@ -30,7 +32,7 @@ from pathlib import Path
 import requests
 
 from . import config as configuration
-from . import engine, historique, lock, paths
+from . import engine, historique, lock, paths, stockage
 
 URLS_TEMOIN = (
     "https://cert.cyber.gouv.fr/feed/",
@@ -415,6 +417,7 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
              origine: str = "",
              dossier_etat: Path | None = None,
              perimetre: Path | None = None,
+             perimetre_donnees: dict | None = None,
              preview_out: Path | None = None,
              edition_titre: str = "") -> Resultat:
     """Une exécution complète : verrou, pré-vol, moteur, journal.
@@ -477,15 +480,50 @@ def executer(config: dict, mot_de_passe: str, journal: logging.Logger, *,
                 journal.warning("Historique non enregistre : %s", exc)
             return Resultat("moteur")
 
+        # Le perimetre d'une edition est un etat derive : il n'est ecrit qu'apres acquisition
+        # du verrou. Un apercu travaille dans une copie temporaire, sans creer ni modifier le
+        # dossier durable de l'edition (son historique est ensuite enregistre comme avant).
+        dossier_courant = dossier_etat or dossier
+        perimetre_effectif = perimetre
+        try:
+            if dossier_etat is not None:
+                if mode == "preview":
+                    provisoire = pile.enter_context(tempfile.TemporaryDirectory(
+                        prefix="secdailybrief-preview-"))
+                    dossier_courant = Path(provisoire)
+                    if dossier_etat.is_dir():
+                        shutil.copytree(dossier_etat, dossier_courant, dirs_exist_ok=True)
+                    if perimetre_donnees is not None:
+                        perimetre_effectif = dossier_courant / "perimetre.json"
+                else:
+                    dossier_etat.mkdir(parents=True, exist_ok=True)
+                    dossier_courant = dossier_etat
+                    if perimetre_donnees is not None:
+                        perimetre_effectif = perimetre or dossier_etat / "perimetre.json"
+                if perimetre_donnees is not None:
+                    stockage.ecrire_atomique(
+                        perimetre_effectif,
+                        json.dumps(perimetre_donnees, indent=2, ensure_ascii=False) + "\n")
+                elif mode != "preview" and perimetre is None:
+                    # Le profil a retire "perimetre" : ne pas laisser l'ancien fichier orphelin.
+                    (dossier_etat / "perimetre.json").unlink(missing_ok=True)
+        except OSError as exc:
+            journal.error("Etat d'edition non prepare : %s", exc)
+            try:
+                historique.enregistrer("erreur", 0.0, mode, origine=origine)
+            except OSError as autre:
+                journal.warning("Historique non enregistre : %s", autre)
+            return Resultat("erreur")
+
         env = environnement(config, mot_de_passe, dossier, jetons, journal, mode=mode,
-                            perimetre=perimetre, preview_out=preview_out,
+                            perimetre=perimetre_effectif, preview_out=preview_out,
                             edition_titre=edition_titre)
         secrets = secrets_enfant(config, mot_de_passe, jetons, journal)
         masques = _secrets_a_masquer(config, mot_de_passe, jetons)
         debut = time.monotonic()
         try:
             processus = subprocess.Popen(
-                commande_moteur(mode), cwd=str(dossier_etat or dossier), env=env,
+                commande_moteur(mode), cwd=str(dossier_courant), env=env,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

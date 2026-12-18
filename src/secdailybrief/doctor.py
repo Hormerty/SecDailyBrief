@@ -52,7 +52,7 @@ def verifier_moteur() -> Verification:
                         f"commit {attendu['commit']}, {taille} octets, empreinte verifiee")
 
 
-def verifier_import_moteur() -> Verification:
+def verifier_import_moteur(dossier: Path | None = None) -> Verification:
     """Le moteur s'importe-t-il vraiment ? Un fichier présent ne suffit pas.
 
     C'est la vérification qui aurait attrapé le premier exe livré : `vendor/veille.py` était
@@ -66,7 +66,8 @@ def verifier_import_moteur() -> Verification:
         # croire que la configuration est ignoree. Un perimetre illisible est signale par la
         # verification « Configuration » ; ici on garde alors les valeurs par defaut.
         try:
-            module.CONFIG_FILE = str(configuration.chemin_perimetre(paths.s_assurer_dossier()))
+            dossier = dossier or paths.s_assurer_dossier()
+            module.CONFIG_FILE = str(configuration.chemin_perimetre(dossier))
             module.charger_perimetre()
         except Exception as exc:  # noqa: BLE001 - un perimetre illisible ne tue pas le docteur
             # Sans trace, une panne reelle du chargement ressemblait au passage antivirus.
@@ -215,7 +216,8 @@ def _texte_fichier_secret(chemin: Path, mode: int | None) -> str:
 
 
 def verifier_secret(jetons: dict, systeme: str | None = None,
-                    erreur: Exception | None = None) -> Verification:
+                    erreur: Exception | None = None,
+                    dossier: Path | None = None) -> Verification:
     """Le mot de passe est-il là, et protégé par quoi ?
 
     Sous Linux, deux cas très différents se ressemblent vus du fichier : le trousseau du bureau
@@ -236,7 +238,7 @@ def verifier_secret(jetons: dict, systeme: str | None = None,
     systeme = systeme or sys.platform
     if systeme == "win32":
         return Verification("Mot de passe", OK, "chiffre DPAPI, dechiffrable par ce compte")
-    chemin = paths.chemin_secret()
+    chemin = Path(dossier) / "secret.dpapi" if dossier is not None else paths.chemin_secret()
     try:
         brut = chemin.read_bytes()
     except OSError as exc:
@@ -408,31 +410,44 @@ def collecter(dossier: Path | None = None, *, reglages: dict | None = None,
               jetons: dict | None = None, tester_reseau=None,
               tester_smtp=None, tache_existe=None, prochaine=None) -> list[Verification]:
     dossier = dossier or paths.dossier_donnees()
-    reglages = configuration.charger(dossier) if reglages is None else reglages
+    configuration_erreur = None
+    if reglages is None:
+        try:
+            reglages = configuration.charger(dossier)
+        except (OSError, ValueError) as exc:
+            # Le diagnostic sert précisément quand un fichier édité à la main est cassé. Une
+            # configuration illisible ne doit pas court-circuiter les autres sondes ni vider
+            # la sortie machine de --doctor --json.
+            configuration_erreur = exc
+            reglages = dict(configuration.DEFAUTS)
     # Un fichier secret abime leve ici (base64 invalide, DPAPI refuse, droits retires). Le
     # diagnostic est justement ce qu'on lance quand quelque chose ne va pas : le laisser mourir
     # sur cette lecture supprimait le seul outil qui pouvait nommer la panne.
     secret_erreur = None
     if jetons is None:
         try:
-            jetons = secrets.charger_jetons(paths.chemin_secret())
+            jetons = secrets.charger_jetons(dossier / "secret.dpapi")
         except Exception as exc:        # noqa: BLE001 - frontiere : le rapport doit se produire
             secret_erreur = exc
             jetons = {}
     mot_de_passe = jetons.get("smtp_password", "")
     moteur = verifier_moteur()
     # Ne jamais importer un moteur dont l'empreinte a échoué : l'import exécute du code.
-    import_moteur = (verifier_import_moteur() if moteur.statut == OK
+    import_moteur = (verifier_import_moteur(dossier) if moteur.statut == OK
                      else Verification("Moteur importable", ECHEC,
                                        "import refusé : intégrité non vérifiée"))
+    configuration_verifiee = verifier_configuration(reglages, dossier)
+    if configuration_erreur is not None:
+        configuration_verifiee = Verification(
+            "Configuration", ECHEC, f"Configuration illisible : {configuration_erreur}")
     return [
         moteur,
         import_moteur,
         verifier_certificats(),
         verifier_dossier(dossier),
-        verifier_configuration(reglages, dossier),
+        configuration_verifiee,
         verifier_cles_en_clair(reglages),
-        verifier_secret(jetons, erreur=secret_erreur),
+        verifier_secret(jetons, erreur=secret_erreur, dossier=dossier),
         verifier_vulncheck(jetons),
         verifier_fuseau(reglages),
         verifier_reseau(tester_reseau),

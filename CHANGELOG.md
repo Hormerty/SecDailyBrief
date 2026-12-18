@@ -4,6 +4,21 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+### Fixed
+
+- Security audit of 18 December 2026: `--doctor --json` still emits a valid report when
+  `config.json` is malformed, and the doctor reads the secret and perimeter of the requested
+  data directory rather than the global profile. `--exposition` is recognized as a no-dialog
+  CLI mode, and pre-validation errors from `--run`, `--preview`, `--alerte` and named editions
+  are written to stderr instead of leaving code 2 silent.
+- Named-edition state is materialized only after the instance lock is acquired. A preview no
+  longer creates or mutates `etats-editions/NAME/`, and removing a profile's perimeter deletes
+  its stale perimeters file. `--exposition` uses the documented legacy `nvd_api_key` from
+  `config.json` when the encrypted store has none. A missing Unicode PDF font now logs its
+  Helvetica fallback, and priority links drop trailing punctuation.
+- Multi-line RSS titles are normalized to one line by the engine (upstream branch ready,
+  waiting for merge and re-pin in the app).
+
 ## 1.8.57, 17 December 2026
 
 ### Added
