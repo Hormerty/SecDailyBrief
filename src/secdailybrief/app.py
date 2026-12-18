@@ -1028,6 +1028,7 @@ class Application(AssistantMixin, ThemeMixin):
                        # laissait des pages d'articles apres la remise a zero.
                        *self.dossier.glob("stats.db-*"),
                        paths.chemin_etat("alertes_envoyees.json"),
+                       paths.chemin_etat("orca_state.json"),
                        paths.chemin_etat("kev_cache.json"),
                        paths.chemin_etat("ssvc_cache.json"),
                        paths.chemin_etat("metasploit_cache.json"),
