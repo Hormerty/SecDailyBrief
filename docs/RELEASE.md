@@ -405,6 +405,21 @@ shape itself, not only the six questions above.
   contradiction. Reproduce the claimed path on the current commit, inspect the proposed
   patch's reachability, and refuse stale or unreproduced claims with the passing probe, the
   existing test and the documented decision. No new code is added for a non-defect.
+- **The diagnostic is a failure path too, and its output is a contract.** The 18 December
+  audit found that `--doctor` read secrets and the perimeter as if `config.json` could never
+  be malformed. A truncated file escaped before every check, leaving `--doctor --json` with
+  empty stdout. Keep the diagnostic alive by turning the bad read into its own failed check,
+  continue the other probes, preserve machine-readable output, pass the requested data
+  directory to every path helper, and write code-2 CLI validation errors to stderr instead
+  of asking an operator to open a log. Test invalid input and the no-dialog modes explicitly;
+  a periodic diagnostic that cannot run on the broken installation is not a safety net.
+- **State derived from configuration belongs behind the same lock as its source, and must
+  disappear when the source does.** Named-edition `perimetre.json` was written by
+  `editions.preparer()` before the instance lock and even during a preview; removing the
+  profile field left the old file active. Materialize only after acquiring the lock, make a
+  preview work in a temporary copy of state, and delete the derived file when the profile
+  has no perimeter. The test must check both the durable tree and the directory the child
+  actually reads. A preview is a read, not an occasion to rewrite state.
 
 ## Tool discipline
 

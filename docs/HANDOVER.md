@@ -1,4 +1,4 @@
-# Handover, 17 December 2026 (1.8.57 local; 1.8.54 published, public history started 15 December 2026)
+# Handover, 18 December 2026 (1.8.57 local; 1.8.54 published, public history started 15 December 2026)
 
 The public repository was recreated from the clean tree for 1.8.52. Its Git history starts
 here; the previous repository, with its history, tags and releases through `v1.8.51`, is kept
@@ -19,9 +19,11 @@ PR #18 en `63f51e5`, reconstruite depuis ce `main` et installée dans
 `D:\SecDailyBrief\SecDailyBrief-1.8.57-win64` ; les deux tâches planifiées pointent vers elle.
 Ni 1.8.55, ni 1.8.56, ni 1.8.57 n'ont de tag ou de release ; 1.8.56 locale est remplacée par
 1.8.57. La branche `synthese-editions-2026-12-17` a été poussée et fusionnée par la PR #18 le
-18 décembre 2026 ; `main` local et `origin/main` sont à `63f51e5`.
+18 décembre 2026 en `63f51e5` ; la PR #19 a ensuite fusionné la clôture documentaire en
+`9977e0c5d1bdf4f3ddc15e3bbc0f6d24afd93e2c`. `main` local et `origin/main` sont à ce dernier
+commit, auquel est remise la branche locale non poussée `audit-2026-12-18-securite`.
 
-Les quatorze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
+Les seize motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
 au comportement par défaut d'une bibliothèque, borne non mesurée (temps et octets
 décompressés), chemins d'échec et restaurations, liste manuelle des fichiers persistés,
@@ -37,7 +39,25 @@ brief (reproduction et portée du correctif). Ils viennent de la relecture de
 accepté), et `AUDIT-2026-12-16-passe3.md`, ainsi que des rapports racine hors dépôt
 AUDIT-REPRISE-2026-12-03.md, AUDIT-SECURITE-2026-12-12.md et du brief BRIEF-Mode-A-2026-12-15.md
 (brief, sans constat), `docs/AUDIT-2026-12-17-securite.md` et
-`docs/AUDIT-2026-12-17-brief.md`.
+`docs/AUDIT-2026-12-17-brief.md`. Les deux derniers motifs, ajoutés par l'audit sécurité du
+18 décembre, disent qu'un diagnostic est lui-même un chemin d'échec dont la sortie est un
+contrat, et qu'un état dérivé de la configuration se matérialise sous verrou puis disparaît
+avec sa source.
+
+L'audit sécurité reçu le 18 décembre 2026 est trié dans
+`docs/AUDIT-2026-12-18-securite.md`. Il vise l'application `9977e0c` et le moteur `fdd0f84`.
+Six défauts sont confirmés (MAJ-1, MAJ-2, MIN-1, MIN-2, MIN-3, MIN-5), MIN-4 est refusé avec
+la sonde qui montre que les onze collecteurs API sont bien appelés et comptés dans l'alerte,
+OBS-1 est une correction documentaire et OBS-2 un non-défaut. Les correctifs applicatifs
+sont sur la branche locale non poussée `audit-2026-12-18-securite`, commit `2616c1b` ; ils
+comprennent `--doctor` résilient et isolé par dossier, `--exposition` sans dialogue et erreurs
+CLI sur stderr, l'état d'édition écrit seulement sous verrou, l'aperçu dans une copie
+temporaire, la suppression du périmètre orphelin, le repli `nvd_api_key` pour `--exposition`,
+la normalisation des URL de synthèse et l'avertissement du repli Helvetica. Le moteur porte
+la normalisation des titres RSS repliés sur sa branche locale `audit-2026-12-18-securite`,
+commit `655da94` ; **en attente d'autorisation de push, de fusion puis de ré-épinglage**,
+aucun push, tag, release, rebuild ni installation n'a été fait. Le rapport complet et les
+preuves rouges/vertes sont dans le document de tri.
 
 L'archive privée `Hormerty/SecDailyBrief-archive` reste accessible et contient l'historique
 antérieur à la recréation du dépôt public : remises 1.8.32 à 1.8.51 et leçons acceptées plus
