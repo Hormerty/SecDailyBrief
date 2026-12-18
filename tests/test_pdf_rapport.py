@@ -120,6 +120,29 @@ def test_les_marqueurs_de_titres_deviennent_des_styles():
         "corps", "- [CRITICAL] CVE-2026-0001")
 
 
+def test_les_titres_restent_dans_le_meme_bloc_que_le_premier_element(monkeypatch):
+    import reportlab.platypus as plat
+
+    groupes = []
+
+    class Capture(plat.KeepTogether):
+        def __init__(self, flowables, *args, **kwargs):
+            groupes.append(list(flowables))
+            super().__init__(flowables, *args, **kwargs)
+
+    monkeypatch.setattr(plat, "KeepTogether", Capture)
+    pdf_rapport.construire_pdf(
+        "##### AI INCIDENTS & AGENTS #####\n"
+        "== Orca AI Incident Archive (1) ==\n"
+        "- Première fiche\n"
+        "  Suite de la fiche\n")
+
+    styles = [[getattr(getattr(f, "style", None), "name", None) for f in groupe]
+              for groupe in groupes]
+    assert any(g[:2] == ["section", "sous_section"] and "corps" in g[2:]
+               for g in styles), styles
+
+
 def test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation():
     xml = pdf_rapport._ligne_en_xml(
         'Voir <script> https://example.com/a?x=1&y=2), puis "la suite".')
