@@ -1,5 +1,31 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Construction locale, installation 1.8.64 et premier envoi réel (18 décembre 2026)
+
+Sur demande explicite de l'utilisateur, l'application **1.8.64** a été construite depuis `main`
+(`6a02f81a0cc73969c87d64ac09a80c1871885cef`) avec `build\build.ps1`, sans tag ni release.
+Archive `D:\SecDailyBrief-build\dist\SecDailyBrief-1.8.64-win64.zip`, 24 292 999 octets,
+SHA-256 `4bb625e678a971c2df3ef4170637a9f163789f4c480a40c774df0486b347de00` ; exécutable
+7 133 233 octets, SHA-256 `75d52f5a59e86a1453e79e20a4f779fd710a94b5c537926d10fc30ced5ba6559`,
+FileVersion 1.8.64.0. Copié dans `D:\SecDailyBrief\SecDailyBrief-1.8.64-win64` ; les deux tâches
+planifiées pointent vers ce nouvel exécutable (arguments inchangés `--run --planifie` et
+`--alerte --planifie`). 1.8.57 reste à côté, pour revenir en arrière.
+
+Le 18 décembre le rapport quotidien principal était déjà parti à 07:02 avec 1.8.57 : un
+`--run --planifie` sur 1.8.64 a donc correctement répondu « already sent » sans nouvelle
+livraison. Pour un vrai test de bout en bout sans modifier ce garde, un profil d'édition
+ponctuel `orca-observation` (titre « Observation Orca ») a été créé dans `editions.json`.
+L'exécutable installé a lancé `--run --edition orca-observation --planifie` à 17:00: collecte
+de 126,1 s, journal `E-mail sent successfully.` à 17:02:38, code 0. Son rapport réel
+`etats-editions\orca-observation\rapport.txt` contient la section AI INCIDENTS & AGENTS et
+deux fiches Orca (ARTEX et Vite), la version 2026-12-16 et le commit
+`ccbf1c4d3d44` ; le HTML n'a pas de Markdown Orca brut, ni d'erreur CERT Santé.
+`etats-editions\orca-observation\orca_state.json` contient **274** empreintes : l'amorçage
+réel est vérifié. Le `orca_state.json` du rapport principal reste absent tant qu'un run
+quotidien principal n'a pas eu lieu ; le prochain déclenchement normal doit l'amorcer et
+afficher les deux fiches récentes. Le profil et son état d'édition sont conservés pour
+inspection ; aucun autre profil ne figurait dans `editions.json` auparavant.
+
 ## CERT Santé suspendu (1.8.64, 18 décembre 2026)
 
 Le portail CERT Santé a migré vers `esante.gouv.fr` le 17 décembre 2026. Son nouveau flux
