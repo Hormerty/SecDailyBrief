@@ -82,3 +82,15 @@ MIN-1. Les instructions de publication seront demandées à l'utilisateur.
 - **Refusé** : MIN-4, avec la sonde et les tests ci-dessus. OBS-2 n'est pas un défaut.
 - Le scan de secrets du diff doit être rejoué avant tout push ; les seules valeurs ajoutées
   sont des identifiants de test manifestement fictifs (`example.org`, clé NVD « 0011… »).
+
+## Confirmation de l'auditeur
+
+Après réception de ce tri, l'auditeur a confirmé le 18 décembre 2026 un accord complet sur
+les verdicts et formellement retiré MIN-4. Sa vérification de `veille.py` retrouve
+`collecter_apis(session, since, set())` dans `_main_alert_sous_verrou()`, les 11 entrées de
+`COLLECTEURS` et `EXTRA_SOURCES = 11` en plus des 32 flux de `sources_alerte()` ; le
+dénominateur 43 transmis à `degradation_reason()` est donc exact. Il valide aussi les points
+d'ancrage retenus : `Article.__post_init__` pour MIN-1 et la copie temporaire d'aperçu,
+l'écriture sous verrou et le nettoyage de l'orphelin pour MIN-2. Cette confirmation ferme
+le tri ; elle n'autorise pas à elle seule un push, une fusion, un ré-épinglage ou une
+publication.
