@@ -4,6 +4,21 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.65, 18 December 2026
+
+### Fixed
+
+- PDF layout of the Orca section: section, source and rubric headings are now kept with the
+  first following entry instead of being left alone at the bottom of a page. This also
+  applies to the other report sections.
+- Orca source labels are truncated on a word boundary without a dangling colon; each original
+  source URL sits on its own line. Engine PR #62 merged in
+  `664c4021cdc0770a87cd36251ebd81f61974a4e4` and is re-pinned here.
+
+### Tests
+
+- 698 tests: 674 passed and 24 skipped on Windows; 690 passed and 8 skipped under Linux.
+
 ## 1.8.64, 18 December 2026
 
 ### Changed

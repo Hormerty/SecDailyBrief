@@ -341,6 +341,7 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
 
     def fabriquer_histoire() -> list:
         histoire: list = []
+        titres_en_attente: list = []
         fragments(histoire, _ligne_en_xml(titre_affiche), entete)
         if resume is not None:
             histoire.append(_bloc_synthese(resume, style_synthese_cle,
@@ -353,18 +354,25 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
             premier = _texte_affichable(bloc[0])
             genre, contenu = _classer_ligne(premier)
             if genre == "separateur":
+                histoire.extend(titres_en_attente)
+                titres_en_attente.clear()
                 histoire.append(HRFlowable(width="100%", thickness=0.4,
                                            color=colors.HexColor("#888888"),
                                            spaceBefore=4, spaceAfter=4))
                 continue
             if genre == "section":
-                fragments(histoire, _ligne_en_xml(contenu), titre_section, contenu)
+                # ReportLab n'implémente pas keepWithNext sur ParagraphStyle : garder le titre
+                # nous-mêmes avec le premier contenu qui le suit. Sans cela, une rubrique peut
+                # rester seule en bas de page et son premier élément commencer a la suivante.
+                titre = Paragraph(_ligne_en_xml(contenu), titre_section)
+                titre._signet = contenu
+                titres_en_attente.append(titre)
                 continue
             if genre == "sous_section":
-                fragments(histoire, _ligne_en_xml(contenu), sous_section)
+                titres_en_attente.append(Paragraph(_ligne_en_xml(contenu), sous_section))
                 continue
             if genre == "rubrique":
-                fragments(histoire, _ligne_en_xml(contenu), rubrique)
+                titres_en_attente.append(Paragraph(_ligne_en_xml(contenu), rubrique))
                 continue
             lignes = []
             for brute in bloc:
@@ -380,10 +388,14 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                                              spaceBefore=4, spaceAfter=4))
                 else:
                     lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), corps))
-            if len(lignes) == 1:
+            if titres_en_attente:
+                histoire.append(KeepTogether(titres_en_attente + lignes))
+                titres_en_attente = []
+            elif len(lignes) == 1:
                 histoire.extend(lignes)
             elif lignes:
                 histoire.append(KeepTogether(lignes))
+        histoire.extend(titres_en_attente)
         return histoire
 
     class DocumentPDF(SimpleDocTemplate):

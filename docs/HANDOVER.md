@@ -1,5 +1,20 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Finitions PDF Orca (1.8.65, 18 décembre 2026)
+
+Revue du PDF réellement reçu (`D:\SecDailyBrief-2026-12-18.pdf`, 36 pages) : le bloc
+AT A GLANCE ne répète plus les priorités (une seule occurrence dans le corps), les fiches
+Orca sont en pages 18-19, sans Markdown brut ni erreur CERT Santé. Deux défauts de mise en
+page corrigés : les titres de section/source restaient seuls en bas de page 18, ReportLab
+n'implémentant pas `ParagraphStyle.keepWithNext` ; `fabriquer_histoire` garde désormais la
+chaîne des titres avec le premier élément suivant, pour toutes les rubriques. Le moteur PR
+#62 (`664c4021cdc0770a87cd36251ebd81f61974a4e4`) tronque les libellés Orca à une frontière
+de mot, sans deux-points après l'ellipse, et place chaque URL source sur la ligne suivante.
+Application version **1.8.65**, branche `pdf-finitions-orca-2026-12-18`. Suite complète
+rejouée : Windows 674 passés, 24 sautés ; Linux 690 passés, 8 sautés. Reconstruction locale
+à refaire pour que l'exécutable installé porte ces finitions (1.8.64 reste installé tant que
+ce n'est pas fait).
+
 ## Construction locale, installation 1.8.64 et premier envoi réel (18 décembre 2026)
 
 Sur demande explicite de l'utilisateur, l'application **1.8.64** a été construite depuis `main`
