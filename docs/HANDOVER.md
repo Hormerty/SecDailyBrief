@@ -1,5 +1,14 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Durcissement Orca (1.8.60, 18 décembre 2026)
+
+Après la fusion et une revue du code, les fiches Orca mal formées sont ignorées proprement
+(types `type`/`sources` non-listes, titre/résumé non textuel) et une erreur imprévue du
+collecteur devient une erreur de source au lieu d'arrêter le rapport. Moteur PR #59 fusionnée
+en `e3fe3c6b7b167591b79bc64d81bc87c2afad205c`, ré-épinglée dans l'application (vendor
+352 848 octets), version **1.8.60**, branche `durcissement-orca-2026-12-18`. Tests moteur :
+315 passés, 2 sautés. Pas de tag, release, rebuild ni installation.
+
 ## Orca — incidents IA, rapport seulement (1.8.59, 18 décembre 2026)
 
 La source Orca AI Incident Archive est intégrée au moteur par la PR #58, fusionnée en

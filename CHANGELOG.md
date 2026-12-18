@@ -4,6 +4,15 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.60, 18 December 2026
+
+### Fixed
+
+- Orca hardening: malformed third-party records (non-list `type`/`sources`, non-string
+  title/summary, or unexpected parser errors) are skipped or reported as a source error
+  instead of interrupting the daily report. Engine PR #59 merged in
+  `e3fe3c6b7b167591b79bc64d81bc87c2afad205c`, re-pinned to the 352 848-byte vendor.
+
 ## 1.8.59, 18 December 2026
 
 ### Added
