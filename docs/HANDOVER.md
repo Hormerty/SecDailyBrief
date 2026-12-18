@@ -14,11 +14,12 @@ Une session ne se souvient pas d'une autre. Au début de chaque session, lire, d
 `AGENTS.md` (racine du workspace), les sections « A new surface is reviewed before the commit »
 et « What the December 2026 audits taught » de `docs/RELEASE.md`, ce handover, puis l'audit en
 cours. Le moteur corrigé est fusionné en `fdd0f84` et l'application ré-épinglée sur ce
-commit ; `1.8.54` reste la version publiée. `1.8.57` est la version locale construite depuis
-la branche `synthese-editions-2026-12-17`, commit `551082c`, et installée dans
+commit ; `1.8.54` reste la version publiée. `1.8.57` est la version locale fusionnée par la
+PR #18 en `63f51e5`, reconstruite depuis ce `main` et installée dans
 `D:\SecDailyBrief\SecDailyBrief-1.8.57-win64` ; les deux tâches planifiées pointent vers elle.
 Ni 1.8.55, ni 1.8.56, ni 1.8.57 n'ont de tag ou de release ; 1.8.56 locale est remplacée par
-1.8.57. Les branches de cette version ne sont pas poussées.
+1.8.57. La branche `synthese-editions-2026-12-17` a été poussée et fusionnée par la PR #18 le
+18 décembre 2026 ; `main` local et `origin/main` sont à `63f51e5`.
 
 Les quatorze motifs récurrents tirés des constats acceptés ou acceptés autrement de tous les
 audits de décembre sont dans `docs/RELEASE.md` : filtre testé sur le cas facile, secret confié
@@ -93,9 +94,10 @@ connecteurs restent sur leur branche ; ce tri est sur `audit-brief-2026-12-17`, 
 
 ## Évolutions 1.8.57 : synthèse compacte, aperçu sans configuration, éditions
 
-Les quatre orientations retenues après l'examen de Daily Brief sont implémentées localement
-dans le commit `551082c` de la branche `synthese-editions-2026-12-17` (qui contient aussi le
-tri du brief d'audit `f0558ae`). Aucun push ni tag.
+Les quatre orientations retenues après l'examen de Daily Brief sont implémentées dans les
+commits `551082c` et `de46d11` de la branche `synthese-editions-2026-12-17` (qui contient aussi
+le tri du brief d'audit `f0558ae`). La branche a été poussée et fusionnée par la PR #18 en
+`63f51e5` ; aucun tag ni release.
 
 - `src/secdailybrief/synthese.py` lit les compteurs de l'en-tête du moteur et ses trois
   premières priorités. Le PDF commence par l'encadré « AT A GLANCE » (5 compteurs, détail,
@@ -128,13 +130,22 @@ emplacements ; `tests/test_docs.py` OK. Un vrai aperçu source avec dossier vide
 (preview.html/txt décorés), puis l'exécutable figé 1.8.57 en aperçu d'édition sans aucune
 configuration d'envoi : 311,4 s, entrée d'historique `ok`, aucun `config.json` ni secret créé,
 `preview-direction.html/.txt` écrits avec bandeau, libellé « Direction — gel local » et format
-PDF ; seul `etats-editions/direction/perimetre.json` existe dans l'état nommé. L'archive
-normale 1.8.57 pèse 24 260 577 octets (SHA-256
-`23a3cbe90f71943e98e79259d839a4689b020de36956a4cb5680b122dec76fdc`), l'exécutable installé
-7 105 081 octets, FileVersion 1.8.57.0, SHA-256
-`838c7d9283506518aa89bd4ba2f7720aa40dcd9349a98e6bb9e8d4cdb286f2c7`. `--doctor --json`
-sur dossier vide voit le moteur `fdd0f84` vérifié, 12 contrôles Windows ; échecs et
-avertissements attendus de configuration.
+PDF ; seul `etats-editions/direction/perimetre.json` existe dans l'état nommé. Après fusion,
+la reconstruction depuis `main` `63f51e5` donne une archive normale de 24 259 248 octets
+(SHA-256 `f86fb8110419fec04a75d523a3c55cf8ea010dcd689494062d683ec5d815b8e3`), une archive
+portable de 24 259 350 octets (SHA-256
+`dbbb278702878321b3f30194a695207aa86ca97202186c1c10aedd888b01c88e`). L'exécutable installé
+pèse 7 105 081 octets, FileVersion 1.8.57.0, SHA-256
+`ca4c86512d87247d91d9fcff9b0f1b234ef673da463d09b652af55d25cde4742`. `--doctor --json`
+sur dossier vide voit le moteur `fdd0f84` vérifié, 12 contrôles Windows, 2 échecs et
+2 avertissements attendus de configuration. Après fusion, les workflows `tests` et `CodeQL`
+de l'application sont `success`, l'analyse CodeQL de `main` retourne 0 résultat, et les deux
+dépôts sont à 0 alerte, 0 PR et 0 issue ouverte. Scan avant le push : gitleaks 8.30.1,
+0 fuite ; 130 fichiers suivis et 77 commits, aucun chemin utilisateur ni secret ; seuls les
+exemples publics `cve@infosec.exchange` et `mywatch@gmail.com` ressortent. Le contrôle local
+`fetch_engine.py --verify` passe ; le dernier `--verify --reseau` du 18 décembre a reçu un
+HTTP 403 de limite de débit GitHub, le pin `fdd0f84` restant inchangé et déjà vérifié en
+ligne le 17 décembre.
 
 Toute nouvelle leçon d'audit se consigne dans `docs/RELEASE.md` (règle), dans ce handover
 (reprise) et, si elle est mécanisable, dans un test. Ne pas compter sur la mémoire de
