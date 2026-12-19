@@ -337,9 +337,15 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     corps = ParagraphStyle("corps", fontName=police, fontSize=8.7, leading=11.2,
                            spaceAfter=1.5, splitLongWords=0)
     entete = ParagraphStyle("entete", parent=corps, fontSize=15, leading=19, spaceAfter=10)
+    # Les grands titres de section (TOP PRIORITIES, ALERTS, YOUR STACK, EUROPEAN FOCUS…)
+    # sont les portes d'entree du rapport : un cadre bleu clair les isole du corps, tandis
+    # que les origines de sources restent les bandeaux bleu fonce plus discrets dessous.
     titre_section = ParagraphStyle("section", parent=corps, fontSize=11, leading=14,
-                                   spaceBefore=9, spaceAfter=3, keepWithNext=1,
-                                   textColor=colors.HexColor("#17365d"))
+                                   spaceBefore=12, spaceAfter=6,
+                                   textColor=colors.HexColor("#17365d"),
+                                   backColor=colors.HexColor("#eaf1f8"),
+                                   borderColor=colors.HexColor("#86a0b8"), borderWidth=0.7,
+                                   borderPadding=(5, 6, 5, 6), borderRadius=2)
     # Les noms de sources sont les reprises visuelles du rapport : sans bandeau, ils se
     # confondaient avec les dizaines d'alertes bleues qui les suivent. Une bande pleine
     # largeur, plus d'air avant/après et un libelle blanc sur bleu les distinguent des
@@ -371,8 +377,9 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     # contraire mise en avant et centrée.
     style_pays = ParagraphStyle("annuaire_pays", parent=corps, fontSize=7.2, leading=9.2,
                                 spaceAfter=0.4, textColor=colors.HexColor("#394558"))
-    style_pied_titre = ParagraphStyle("pied_titre", parent=titre_section, fontSize=10.5,
-                                      leading=13, spaceBefore=0, spaceAfter=2)
+    style_pied_titre = ParagraphStyle("pied_titre", parent=corps, fontSize=10.5, leading=13,
+                                      spaceBefore=0, spaceAfter=2,
+                                      textColor=colors.HexColor("#17365d"))
     style_pied_corps = ParagraphStyle("pied_corps", parent=corps, fontSize=8.8, leading=11.7,
                                       spaceAfter=2)
     style_signature = ParagraphStyle("signature", parent=corps, fontSize=10.5, leading=14,

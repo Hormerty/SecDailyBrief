@@ -1,5 +1,17 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Cadres des grands titres de section PDF (1.8.70, 19 décembre 2026)
+
+L'utilisateur a envoyé une capture de `YOUR STACK (BOX · SLACK · …)` et demandé que ce titre
+soit lui aussi dans un cadre. Le style `titre_section` reçoit désormais fond bleu clair
+`#eaf1f8`, bord `#86a0b8`, padding, coins légèrement arrondis et plus d'espace avant/après.
+Le changement s'applique à tous les grands titres (TOP PRIORITIES, ALERTS, STACK, EUROPEAN
+FOCUS, etc.), pas seulement à YOUR STACK. Les en-têtes d'origine foncés restent le niveau
+du dessous ; le titre de section du pied encadré (`style_pied_titre`) a été reparenté au
+corps pour ne pas hériter d'un deuxième cadre. Un test vérifie le fond, la bordure et l'air
+du titre YOUR STACK. Revue visuelle sur le PDF du 19 décembre (pages 1, 25, 28), toujours
+28 pages. Version **1.8.70**.
+
 ## Pied de rapport PDF : statistiques, signature et annuaire (1.8.69, 19 décembre 2026)
 
 Trois retours de l'utilisateur sur le PDF : le bloc `EXPLOITED BY VENDOR` / `TREND` doit

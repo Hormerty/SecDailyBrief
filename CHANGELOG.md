@@ -4,6 +4,23 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.70, 19 December 2026
+
+### Changed
+
+- PDF top-level section headings (**TOP PRIORITIES TODAY**, **ALERTS & VULNERABILITIES**,
+  **YOUR STACK (…)**, **EUROPEAN FOCUS (IBM FOOTPRINT)**, etc.) are now enclosed in a
+  pale-blue bordered frame with internal padding and more space around. This answers the
+  `YOUR STACK` screenshot; the dark source-origin bands underneath remain a separate
+  hierarchy level.
+- Regression test covers the framed `YOUR STACK` title. Visual review of the 19 December
+  report confirms pages 1 (TOP PRIORITIES), 25 (YOUR STACK / EUROPEAN FOCUS) and 28
+  (footer frame + centered signature) remain 28 pages.
+
+### Tests
+
+- 702 tests: 678 passed and 24 skipped on Windows; 694 passed and 8 skipped under Linux.
+
 ## 1.8.69, 19 December 2026
 
 ### Changed
