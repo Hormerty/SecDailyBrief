@@ -177,6 +177,34 @@ def test_le_bandeau_et_ses_diagnostics_partagent_un_cadre(monkeypatch):
     assert any(commande[0] == "BOX" for commande in cadres[0]._linecmds)
 
 
+def test_les_origines_des_sources_ont_un_bandeau_visuel(monkeypatch):
+    import reportlab.platypus as plat
+
+    paragraphes = []
+
+    class Capture(plat.Paragraph):
+        def __init__(self, text, style, *args, **kwargs):
+            paragraphes.append((text, style))
+            super().__init__(text, style, *args, **kwargs)
+
+    monkeypatch.setattr(plat, "Paragraph", Capture)
+    pdf_rapport.construire_pdf(
+        "== DNSC (Roumanie) (1) ==\n"
+        "- Alerte de test\n"
+        "== CISA KEV (2) ==\n"
+        "- Deuxième source\n")
+
+    bandes = [style for texte, style in paragraphes
+              if texte in ("DNSC (Roumanie) (1)", "CISA KEV (2)")]
+    assert bandes
+    corps = next(style for texte, style in paragraphes if texte.startswith("- Alerte"))
+    for bande in bandes:
+        assert bande.backColor is not None and bande.backColor != corps.backColor
+        assert bande.textColor != corps.textColor
+        assert bande.spaceBefore > 0 and bande.spaceAfter > 0
+        assert bande.borderWidth > 0
+
+
 def test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation():
     xml = pdf_rapport._ligne_en_xml(
         'Voir <script> https://example.com/a?x=1&y=2), puis "la suite".')

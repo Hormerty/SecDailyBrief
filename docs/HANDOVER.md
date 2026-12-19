@@ -1,5 +1,17 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Hiérarchie des origines de sources dans le PDF (1.8.68, 19 décembre 2026)
+
+L'utilisateur a signalé que les en-têtes d'origine (`DNSC (Roumanie) (1)`, etc.) se
+confondaient avec la longue liste d'alertes. Dans `pdf_rapport.py`, `sous_section` utilise
+désormais une bande pleine largeur bleu foncé `#24557a`, texte blanc, 9.6/12.4 pt, 11 pt
+d'avant et 6 pt d'après, bordure et marge internes. Les grands titres de catégorie et
+les rubriques pays gardent leur hiérarchie propre. Un test vérifie fond, contraste,
+espacement et bordure. Revue visuelle sur le PDF du 19 décembre (pages 2 et 10) : origine
+et alertes nettement séparées ; 28 pages au lieu de 27 grâce à l'espace ajouté.
+Contrôle : 42 tests PDF/synthèse passent. Version **1.8.68**. Pas encore fusionnée,
+installée ni poussée au moment de ce paragraphe.
+
 ## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
 
 L'utilisateur a relu le PDF reçu le matin et demandé que la partie sous les compteurs
@@ -8,8 +20,13 @@ elle aussi dans un cadre. Dans `pdf_rapport._bloc_synthese`, le tableau des cinq
 la ligne Window et toutes les lignes de diagnostic sont maintenant dans un même cadre
 bordé. `fabriquer_histoire` retire ces lignes du corps pour ne pas les afficher deux fois.
 Un test de régression vérifie la présence du cadre et des diagnostics ; le PDF du
-19 décembre a été régénéré et relu visuellement (page 1, 27 pages). Reste la
-reconstruction/installation locale à effectuer après fusion. Prochaine version : 1.8.67.
+19 décembre a été régénéré et relu visuellement (page 1, 27 pages) :
+`D:\SecDailyBrief-2026-12-19-cadre.pdf`. PR #30 fusionnée en
+`06cfbc5f350019e4abaf75c5a4edc82439e5c1dc`, version reconstruite et installée dans
+`D:\SecDailyBrief\SecDailyBrief-1.8.67-win64` (exécutable 7 134 414 octets, SHA-256
+`7d5ab804df49c6ff931ba82ea3bdae0ec7906de01972cd2ee6d6208420058857`, FileVersion
+1.8.67.0). Les deux tâches pointent vers ce dossier ; 1.8.66 reste à côté. Aucun nouvel
+e-mail de test n'a été envoyé : le prochain rapport quotidien utilisera 1.8.67.
 
 ## Refus d'écrasement du preview et statut CERT Santé (1.8.66, 18 décembre 2026)
 
