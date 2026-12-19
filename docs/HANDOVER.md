@@ -13,7 +13,12 @@ tableau encadré (fond `#f8fafc`, bord `#b8c6d8`, marges internes) conservé ens
 centrée, bleu foncé `#17365d`, après un filet. L'annuaire des pays utilise 7,2 pt / 9,2 pt
 d'interlignage et un gris bleuté plus discret. Un test de régression vérifie le cadre, le
 centrage et les tailles. Revue visuelle du PDF du 19 décembre : page 27 pour l'annuaire
-compact, page 28 pour le cadre et la signature. Version **1.8.69**.
+compact, page 28 pour le cadre et la signature. Version **1.8.69**, PR #32 fusionnée en
+`48add4479757b9b5bf0971dba620514c37f1b05e`, reconstruite et installée dans
+`D:\SecDailyBrief\SecDailyBrief-1.8.69-win64` (exécutable 7 136 371 octets, SHA-256
+`24c52f65415ba72954e4a22a918e899fe099771509a9de56d558351268b4a70a`, FileVersion
+1.8.69.0). Les deux tâches pointent vers ce dossier ; 1.8.68 reste à côté. PDF de contrôle :
+`D:\SecDailyBrief-2026-12-19-pied.pdf`. Aucun nouvel e-mail de test envoyé.
 
 ## Hiérarchie des origines de sources dans le PDF (1.8.68, 19 décembre 2026)
 
