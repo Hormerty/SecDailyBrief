@@ -34,7 +34,10 @@
   and the forty highest-scoring CVEs of a run are enriched with the **CISA SSVC decision**
   (exploitation, automatable, technical impact) before ranking.
 - **Your stack first**: the products you list drive the ranking. A flaw in your firewall
-  outranks a theoretical one elsewhere.
+  outranks a theoretical one elsewhere. While you type a product name, a **local clickable
+  catalogue** proposes its usual keywords (156 products plus 14 vetted listed companies;
+  no network, no model) without overwriting what you typed. Click adds a term to the field;
+  “Add / update” still decides what is saved. See [docs/SUGGESTIONS-STACK.md](docs/SUGGESTIONS-STACK.md).
 - **Cross-checked, not merely aggregated.** When three independent sources report the same CVE,
   the brief says so (`3 sources`) and raises its rank; a CVE carried by one feed alone is not
   presented as if three outlets had confirmed it. A source that stops answering is counted and
@@ -45,10 +48,11 @@
 - **Nine interface languages**: French, English, Dutch, German, Spanish, Italian, Portuguese,
   Hindi, Chinese.
 - **Windows and Linux**, both built and tested in CI, and the Linux build verified by hand.
-- **Daily e-mail as text or PDF**: the `format_rapport` setting keeps the report in the e-mail
-  body (`texte`, default) or sends it only as `SecDailyBrief-YYYY-MM-DD.pdf` (`pdf`). If PDF
-  generation fails, the original text/HTML report still goes out without the attachment.
-  Immediate alerts stay in text.
+- **Daily e-mail in the formats you tick**: Text, HTML, PDF and JPG are independent checkboxes.
+  Text and HTML are alternative bodies; PDF and JPG are attachments. Text + HTML remains the
+  default. A JPG report is a numbered set of images; since JPEG cannot carry links, ticking JPG
+  also adds the clickable HTML body. If PDF or JPG generation fails, the chosen body format(s)
+  still go out without that attachment. Immediate alerts stay in text.
 - **The essentials first**: the PDF opens on an “At a glance” strip with the run's counters and
   top three priorities. The local HTML preview gets a compact, escaped version of the same
   overview under a clear “LOCAL PREVIEW — NOTHING SENT” banner; the HTML e-mail keeps the
@@ -196,7 +200,7 @@ asks for more than that ceiling, so a runner upgrade breaks the build instead of
 The script first verifies the engine checksum (a binary embedding an altered engine would be
 undetectable once shipped), then produces `dist\SecDailyBrief\` and **two** archives: a normal one,
 and a portable one whose `portable.flag` file moves the data into a `data\` folder beside the
-executable. Both contain the executable, `README.txt`, `LICENSE` and `CHANGELOG.md`; the Windows
+executable. Both contain the executable, `README.txt`, `LICENSE`, `NOTICE` and `CHANGELOG.md`; the Windows
 archive also carries `uninstall.ps1`, the Linux one `uninstall.sh`.
 
 The script refuses to build if any of the five version declarations disagree: the package,
@@ -271,6 +275,6 @@ it by hand before publishing. A version does not leave while a check fails.
 
 ## Licence
 
-MIT : see `LICENSE`.
+Apache License 2.0 : see `LICENSE` and `NOTICE`.
 
 Developed by Hormerty · © 2026

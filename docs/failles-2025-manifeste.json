@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "date_reference": "2026-12-18",
+  "avertissement": "Instantanes de recherche locaux, hors application. Le clone GitHub Advisory brut utilise pour 2026 a ete supprime apres une alerte antivirus ; aucune description ni preuve de code de 2025 ne reste sur disque.",
+  "sources": {
+    "nvd_2025": {
+      "url": "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-2025.json.gz",
+      "fichier_local": "D:\\SecDailyBrief-recherche\\failles-2025\\raw\\nvdcve-2.0-2025.json.gz",
+      "octets": 25992685,
+      "sha256": "70458aac329e749018dc4b37a3d67363f6603d4a2f69ed638be14fba62169fdb",
+      "timestamp_interne_utc": "2026-12-18T03:02:12.4642682Z",
+      "cve_total": 45774,
+      "statuts": {"Analyzed": 21047, "Deferred": 17336, "Modified": 5025, "Rejected": 1970, "Undergoing Analysis": 19, "Awaiting Analysis": 369, "Received": 8},
+      "non_rejetees": 43804,
+      "avec_cpe_vulnerable": 26090,
+      "paires_vendeur_produit_normalisees": 9555,
+      "paires_avec_kev_ajoutee_2025": 281,
+      "paires_avec_module_metasploit": 121,
+      "paires_avec_vecteur_reseau": 7847
+    },
+    "cisa_kev": {
+      "source": "meme instantane CISA que 2026, copie locale",
+      "fichier_local": "D:\\SecDailyBrief-recherche\\failles-2025\\raw\\known_exploited_vulnerabilities.json",
+      "octets": 1986309,
+      "sha256": "22aede28b1f50d9777764f26cae388f66c6c788e043e532932716de414e3e46c",
+      "catalogue": "2026.12.17",
+      "entrees_ajoutees_en_2025": 245,
+      "dont_cve_2025": 197
+    },
+    "github_advisory_metadata_api": {
+      "url": "https://api.github.com/advisories?published=2025-01-01..2025-12-31&per_page=100",
+      "mode": "metadonnees seules, sans ecriture des descriptions sur disque",
+      "recupere_le": "2026-12-18",
+      "pages": 486,
+      "avis": 48508,
+      "identifiants_uniques": 48508,
+      "retires": 122,
+      "paquets_distincts": 2318,
+      "severites": {"medium": 25558, "high": 15123, "critical": 3867, "unknown": 2316, "low": 1644}
+    },
+    "metasploit": {
+      "source": "cache local du moteur, recupere le 2026-12-18",
+      "fichier_local": "D:\\SecDailyBrief-data\\metasploit_cache.json",
+      "fetched_at": "2026-12-18T16:20:25.281153+00:00",
+      "cve_2025": 169
+    },
+    "corpus_local_titres": {
+      "fichier_local": "D:\\SecDailyBrief-data\\stats.db",
+      "titres_distincts": 6786,
+      "du": "2026-11-23",
+      "au": "2026-12-18",
+      "remarque": "fenetre de 26 jours seulement : sert de test de presence, pas de preuve d'absence sur l'annee 2025."
+    }
+  }
+}

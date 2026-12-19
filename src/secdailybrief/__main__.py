@@ -178,11 +178,10 @@ def executer_moteur(mode: str = "rapport") -> int:
         module = engine.module()
         if mode in ("rapport", "preview") and os.environ.get("EDITION_LABEL"):
             editions.greffer(module, os.environ["EDITION_LABEL"])
-        if (mode == "rapport"
-                and os.environ.get("REPORT_FORMAT", "").strip().lower() == "pdf"):
-            from . import pdf_rapport
+        if mode == "rapport" and callable(getattr(module, "build_message", None)):
+            from . import formats_rapport
 
-            pdf_rapport.installer(module)
+            formats_rapport.installer(module)
         # Les secrets ont ete poses dans l'environnement pour l'import ; le moteur les reprend
         # ici et l'environnement est nettoye avant la premiere seconde de collecte (S-05).
         _deplacer_secrets(module)

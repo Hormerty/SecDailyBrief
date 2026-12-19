@@ -139,6 +139,7 @@ if (-not (Select-String -Path (Join-Path $sortie "README.txt") -Pattern "SecDail
 }
 Copy-Item "build\uninstall.ps1" $sortie -Force
 Copy-Item "LICENSE" $sortie -Force
+Copy-Item "NOTICE" $sortie -Force
 Copy-Item "CHANGELOG.md" $sortie -Force
 
 $archive = Join-Path $sortieBase "dist\SecDailyBrief-$versionPaquet-win64.zip"

@@ -5,3 +5,5 @@ feedparser==6.0.14
 tzdata==2026.6
 # Rendu PDF du rapport quotidien joint au courriel.
 reportlab==5.1.3
+# Rendu JPG du rapport quotidien (images jointes, sans liens cliquables dans le JPG).
+Pillow==13.0.0

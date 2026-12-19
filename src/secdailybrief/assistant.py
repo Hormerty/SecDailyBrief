@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import config as configuration
 from . import engine, i18n, logging_setup, mail, paths, runner, schedule, secrets
+from . import suggestions_stack
 
 from .etat import domaines_contactes
 from .theme import FUSEAUX_COURANTS, URL_ALERTES, URL_CLE_VULNCHECK, URL_MOT_DE_PASSE
@@ -245,6 +246,13 @@ class AssistantMixin:
         self._en_arriere_plan(travail, suite)
 
     def page_stack(self) -> None:
+        attente = getattr(self, "_stack_suggestions_attente", None)
+        if attente is not None:
+            try:
+                self.racine.after_cancel(attente)
+            except tk.TclError:  # noqa: BLE001 - minuterie deja expiree ou fenetre detruite
+                pass
+            self._stack_suggestions_attente = None
         page = self._vider()
         page.pack(fill="both", expand=True)
 
@@ -289,8 +297,16 @@ class AssistantMixin:
         ttk.Entry(form, textvariable=self.var_stack_mots).grid(
             row=1, column=1, sticky="ew", padx=(8, 0), pady=(6, 0))
 
+        self.cadre_suggestions_stack = ttk.Frame(form)
+        self.cadre_suggestions_stack.grid(row=2, column=0, columnspan=2, sticky="ew",
+                                          pady=(6, 0))
+        self.var_stack_nom.trace_add("write", self._stack_programmer_suggestions)
+        self.var_stack_mots.trace_add("write", self._stack_programmer_suggestions)
+        self._stack_suggestions_attente = None
+        self._stack_programmer_suggestions()
+
         actions = ttk.Frame(form)
-        actions.grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        actions.grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 0))
         ttk.Button(actions, text=self._texte("stack.enregistrer"),
                    command=self._stack_enregistrer).pack(side="left")
         ttk.Button(actions, text=self._texte("stack.supprimer"),
@@ -298,7 +314,7 @@ class AssistantMixin:
         ttk.Button(actions, text=self._texte("stack.reinitialiser"),
                    command=self._stack_reinitialiser).pack(side="left")
         ttk.Label(form, text=self._texte("stack.aide"), foreground="#555").grid(
-            row=3, column=0, columnspan=2, sticky="w", pady=(6, 0))
+            row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
         barre = ttk.Frame(page)
         barre.grid(row=5, column=0, sticky="ew", padx=14, pady=(10, 0))
@@ -351,9 +367,56 @@ class AssistantMixin:
         self.var_stack_nom.set(self.arbre.item(selection[0], "text"))
         self.var_stack_mots.set(self.arbre.item(selection[0], "values")[0])
 
+    def _stack_mots_saisis(self) -> list[str]:
+        return [mot.strip() for mot in self.var_stack_mots.get().split(",") if mot.strip()]
+
+    def _stack_programmer_suggestions(self, *_args) -> None:
+        """Anti-rebond : ne relit le catalogue local que 180 ms après la dernière frappe."""
+        attente = getattr(self, "_stack_suggestions_attente", None)
+        if attente is not None:
+            try:
+                self.racine.after_cancel(attente)
+            except tk.TclError:  # noqa: BLE001 - minuterie deja expiree ou fenetre detruite
+                pass
+        self._stack_suggestions_attente = self.racine.after(180, self._stack_maj_suggestions)
+
+    def _stack_maj_suggestions(self) -> None:
+        """Affiche les mots-clés locaux sous les champs ; un clic les ajoute, rien de plus."""
+        attente = getattr(self, "_stack_suggestions_attente", None)
+        if attente is not None:
+            try:
+                self.racine.after_cancel(attente)
+            except tk.TclError:  # noqa: BLE001 - minuterie deja expiree ou fenetre detruite
+                pass
+        self._stack_suggestions_attente = None
+        cadre = getattr(self, "cadre_suggestions_stack", None)
+        if cadre is None or not cadre.winfo_exists():
+            return
+        for enfant in cadre.winfo_children():
+            enfant.destroy()
+        proposes = suggestions_stack.suggestions_pour(
+            self.var_stack_nom.get(), deja=self._stack_mots_saisis())
+        if not proposes:
+            return
+        ttk.Label(cadre, text=self._texte("stack.suggestions"), foreground="#555").grid(
+            row=0, column=0, columnspan=4, sticky="w")
+        for indice, mot in enumerate(proposes):
+            ttk.Button(cadre, text=mot, command=lambda proposition=mot:
+                       self._stack_ajouter_suggestion(proposition)).grid(
+                           row=1 + indice // 4, column=indice % 4, sticky="w",
+                           padx=(0, 6), pady=2)
+
+    def _stack_ajouter_suggestion(self, mot: str) -> None:
+        mots = self._stack_mots_saisis()
+        if suggestions_stack._identite_mot(mot) not in {
+                suggestions_stack._identite_mot(existant) for existant in mots}:
+            mots.append(mot)
+            self.var_stack_mots.set(", ".join(mots))
+        self._stack_maj_suggestions()
+
     def _stack_enregistrer(self) -> None:
         nom = self.var_stack_nom.get().strip()
-        mots = [mot.strip() for mot in self.var_stack_mots.get().split(",") if mot.strip()]
+        mots = self._stack_mots_saisis()
         if not nom or not mots:
             messagebox.showerror(self._texte("commun.erreur"), self._texte("stack.aide"))
             return
@@ -425,13 +488,21 @@ class AssistantMixin:
 
         format_cadre = ttk.Frame(page)
         format_cadre.pack(fill="x", padx=14, pady=(10, 0))
-        self.var_format = tk.StringVar(value=self.brouillon.get("format_rapport", "texte"))
         ttk.Label(format_cadre, text=self._texte("courriel.format"),
-                  font=self._titre(10)).pack(anchor="w")
-        ttk.Radiobutton(format_cadre, text=self._texte("courriel.format.texte"),
-                        variable=self.var_format, value="texte").pack(side="left")
-        ttk.Radiobutton(format_cadre, text=self._texte("courriel.format.pdf"),
-                        variable=self.var_format, value="pdf").pack(side="left", padx=(12, 0))
+                  font=self._titre(10)).grid(row=0, column=0, columnspan=2, sticky="w")
+        selection = configuration.formats_effectifs(self.brouillon.get("format_rapport"))
+        self.vars_format = {
+            cle: tk.BooleanVar(value=cle in selection)
+            for cle in configuration.FORMATS_RAPPORT
+        }
+        for indice, cle in enumerate(configuration.FORMATS_RAPPORT):
+            ttk.Checkbutton(format_cadre, text=self._texte(f"courriel.format.{cle}"),
+                            variable=self.vars_format[cle]).grid(
+                                row=1 + indice // 2, column=indice % 2,
+                                sticky="w", padx=(0, 24), pady=2)
+        ttk.Label(format_cadre, text=self._texte("courriel.format.aide"),
+                  foreground="#555", wraplength=680).grid(
+                      row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
         self.var_alertes = tk.BooleanVar(
             value=bool(self.brouillon.get("alertes_immediates", True)))
@@ -593,7 +664,9 @@ class AssistantMixin:
         self.brouillon["alerte_slack"] = bool(self.var_slack_on.get())
         self.brouillon["alerte_discord"] = bool(self.var_discord_on.get())
         self.brouillon["alerte_telegram"] = bool(self.var_telegram_on.get())
-        self.brouillon["format_rapport"] = self.var_format.get()
+        self.brouillon["format_rapport"] = [
+            cle for cle in configuration.FORMATS_RAPPORT if self.vars_format[cle].get()
+        ]
         self.jetons_saisis["slack_webhook"] = self.var_slack.get().strip()
         self.jetons_saisis["discord_webhook"] = self.var_discord.get().strip()
         self.jetons_saisis["telegram_token"] = self.var_telegram_token.get().strip()

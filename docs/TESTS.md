@@ -1,8 +1,8 @@
 # What the suite defends against
 
 This page lists the situations the project treats as **adversarial**: the ones where the obvious
-path fails, and, for each, the test that fixes it. It is not a map of the suite (703 tests:
-679 passed and 24 skipped on Windows; 695 passed and 8 skipped under Linux); it is the short list
+path fails, and, for each, the test that fixes it. It is not a map of the suite (747 tests:
+723 passed and 24 skipped on Windows; 739 passed and 8 skipped under Linux); it is the short list
 of cases someone decided were worth a test, plus what is deliberately not covered.
 
 A case that is not written down is a case nobody tested. The list itself was the second half of
@@ -130,6 +130,32 @@ and the startup migration moves them to the secret store when it can. `test_conf
 | In PDF mode the e-mail carries the PDF alone, not a second text/HTML copy of the report | `tests/test_pdf_rapport.py::test_en_mode_pdf_le_rapport_n_est_pas_aussi_dans_le_texte_du_courriel` |
 | A failed PDF build still sends the original text/HTML message without attachment | `tests/test_pdf_rapport.py::test_un_echec_du_pdf_laisse_partir_le_message_texte` |
 | The PDF opens on a compact overview read from the engine header, with its top priorities | `tests/test_synthese_editions.py::test_le_pdf_ouvre_sur_une_synthese_compacte` |
+
+## Multi-format e-mail (Text, HTML, PDF, JPG)
+
+| Case | Test |
+|---|---|
+| All four formats coexist in one message: two alternative bodies, PDF and numbered JPG attachments | `tests/test_formats_rapport.py::test_les_quatre_formats_coexistent_dans_un_meme_courriel` |
+| HTML alone is the clickable rich body, with no plain-text alternative; Text alone is plain only | `tests/test_formats_rapport.py::test_html_seul_garde_le_corps_riche_cliquable_sans_alternative_texte`, `tests/test_formats_rapport.py::test_texte_seul_ne_garde_pas_le_html_et_le_pdf_seul_reste_exclusif` |
+| JPG alone automatically adds the clickable HTML body because JPEG carries no links | `tests/test_formats_rapport.py::test_jpg_seul_ajoute_le_html_cliquable_car_une_image_n_a_pas_de_liens` |
+| PDF or JPG failure leaves the other selected format(s) intact; PDF alone falls back to original text/HTML | `tests/test_formats_rapport.py::test_un_echec_de_piece_jointe_n_empeche_pas_les_autres_formats`, `tests/test_formats_rapport.py::test_le_pdf_seul_en_echec_restaure_le_message_texte_html_d_origine` |
+| The message installer is idempotent | `tests/test_formats_rapport.py::test_installer_est_idempotent_et_suit_les_formats_choisis` |
+| JPG pages are valid full-size RGB JPEGs with the report hierarchy; oversize/too-many-page images are refused | `tests/test_jpg_rapport.py::test_le_jpg_produit_des_images_valides_avec_la_hierarchie_du_pdf`, `tests/test_jpg_rapport.py::test_les_garde_fous_de_taille_et_de_pages_empechent_une_piece_geante` |
+| JPG page 1 keeps the AT A GLANCE frame with leading diagnostics and has no red accent bars under the title | `tests/test_jpg_rapport.py::test_la_page_1_garde_le_cadre_synthese_et_ne_met_plus_de_barres_rouges` |
+| Settings accept all four formats, multiple choices, and still read legacy `texte`/`pdf` values | `tests/test_config.py::test_le_format_du_rapport_accepte_les_quatre_formats`, `tests/test_config.py::test_plusieurs_formats_se_cochent_et_les_anciens_reglages_restent_lisibles` |
+| Four checkboxes are shown; unchecking Texte while ticking HTML/PDF/JPG saves the three formats | `tests/test_app_smoke.py::test_la_planification_coche_plusieurs_formats_de_rapport` |
+| A list of formats crosses the engine environment without the legacy text ambiguity | `tests/test_runner.py::test_plusieurs_formats_sont_transmis_dans_l_ordre_au_moteur`, `tests/test_runner.py::test_le_texte_seul_reste_distinct_de_l_ancien_texte_plus_html` |
+
+## Stack keyword suggestions
+
+| Case | Test |
+|---|---|
+| Seven engine defaults are still proposed word for word; aliases, accents, prefixes and ambiguous prefixes behave as documented | `tests/test_suggestions_stack.py::test_les_produits_livres_par_le_moteur_restent_la_reference`, `tests/test_suggestions_stack.py::test_noms_reels_alias_casse_et_accents`, `tests/test_suggestions_stack.py::test_un_prefixe_non_ambigu_propose_deja_la_liste` |
+| The 14 vetted listed companies and 21 retained keywords are suggested; the 222 experimental candidates are not injected | `tests/test_suggestions_stack.py::test_la_couche_societes_cotee_est_disponible_pour_la_saisie`, `tests/test_suggestions_pilote.py::test_seuls_les_mots_cles_de_securite_touches_sont_promus_dans_le_catalogue` |
+| 54 evidence-backed 2026 terms, 16 strong external terms and 29 retained 2025 terms form the research layer; generic/rejected noise stays out | `tests/test_suggestions_stack.py::test_les_listes_de_recherche_retenues_sont_dans_le_catalogue_sans_bruit`, `tests/test_suggestions_stack.py::test_les_produits_des_recoltes_2025_2026_sont_proposes_avec_leurs_variantes` |
+| Already-entered words are not proposed again; a hyphenated spelling stays distinct; unknown distinctive names only yield their normalized form | `tests/test_suggestions_stack.py::test_les_mots_deja_saisis_sont_exclus_sans_modifier_la_graphie_proposee`, `tests/test_suggestions_stack.py::test_les_variantes_avec_et_sans_tiret_restent_distinctes`, `tests/test_suggestions_stack.py::test_un_nom_inconnu_ne_propose_que_sa_forme_normalisee` |
+| Suggestion buttons append to the keywords field without saving or replacing custom input, then vanish when already present | `tests/test_app_smoke.py::test_les_suggestions_de_stack_sont_cliquables_sans_remplacer_la_saisie`, `tests/test_app_smoke.py::test_une_suggestion_inconnue_normalisee_est_ajoutee_au_champ` |
+| All nine languages carry the suggestion heading | `tests/test_i18n.py::test_toutes_les_langues_ont_les_memes_cles` |
 
 ## Editions, compact overview and local preview
 

@@ -115,3 +115,23 @@ def test_le_lien_sources_suit_le_moteur_epingle():
     verrou = json.loads((RACINE / "vendor" / "engine.json").read_text(encoding="utf-8"))
     texte = (RACINE / "README.md").read_text(encoding="utf-8")
     assert f"Sec_Daily_report-/blob/{verrou['commit']}/SOURCES.md" in texte
+
+
+def test_la_licence_apache_ses_notices_et_sa_presence_dans_les_archives():
+    licence = (RACINE / "LICENSE").read_text(encoding="utf-8")
+    notice = (RACINE / "NOTICE").read_text(encoding="utf-8")
+    contribution = (RACINE / "CONTRIBUTING.md").read_text(encoding="utf-8")
+
+    assert "Apache License" in licence and "Version 2.0, January 2004" in licence
+    assert "SecDailyBrief" in notice and "github.com/Hormerty/SecDailyBrief" in notice
+    assert "Apache License 2.0" in contribution
+    assert "Developer Certificate of Origin" in contribution
+    assert 'license = { text = "Apache-2.0" }' in (
+        RACINE / "pyproject.toml").read_text(encoding="utf-8")
+    for nom in ("README.txt", "README-linux.txt"):
+        paquet = (RACINE / "build" / nom).read_text(encoding="utf-8")
+        assert "Apache License 2.0: see LICENSE and NOTICE" in paquet
+    assert 'Copy-Item "NOTICE"' in (
+        RACINE / "build" / "build.ps1").read_text(encoding="utf-8")
+    assert 'cp LICENSE NOTICE CHANGELOG.md' in (
+        RACINE / "build" / "build.sh").read_text(encoding="utf-8")

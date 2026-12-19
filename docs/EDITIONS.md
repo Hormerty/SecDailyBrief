@@ -16,7 +16,7 @@ installation portable. Il contient un objet dont chaque clé est le nom d'une é
 | `titre` | non | libellé du sujet et du PDF, et nom affiché dans le bandeau de l'aperçu ; par défaut le nom de la clé |
 | `destinataire` | non | adresse e-mail ASCII qui remplace `recipient_email` pour cette édition |
 | `fenetre_heures` | non | entier de 1 à 168 remplaçant `window_hours` |
-| `format` | non | `texte` ou `pdf`, remplaçant `format_rapport` |
+| `format` | non | `texte`, `html`, `pdf` et/ou `jpg`, ou une liste de ces formats, remplaçant `format_rapport` |
 | `perimetre` | non | périmètre propre à l'édition : `countries`, `stack` et/ou `targets`, avec les mêmes règles que `perimetre.json` |
 
 Un profil vide, un champ inconnu, une valeur mal typée ou un nom qui contient un chemin sont
@@ -33,7 +33,7 @@ Exemple :
     "titre": "Direction — synthèse",
     "destinataire": "direction@example.org",
     "fenetre_heures": 72,
-    "format": "pdf",
+    "format": ["html", "pdf"],
     "perimetre": {
       "targets": ["Microsoft 365", "SAP"]
     }
@@ -68,6 +68,11 @@ ouvrir l'interface.
   édition de partir. Chaque édition collecte néanmoins les sources pour elle-même.
 - Le titre choisi préfixe le sujet et le titre du PDF. Le HTML envoyé par courriel garde le
   rendu du moteur ; seul l'aperçu local reçoit la vue compacte de l'application.
+
+Les formats se combinent : `["texte", "html", "pdf", "jpg"]` envoie les deux corps alternatifs,
+le PDF et les pages JPG. Un JPG est une image sans liens cliquables : le format HTML cliquable
+est donc ajouté automatiquement dès que `jpg` est choisi. Les anciennes valeurs seules restent
+lues : `"texte"` valait texte + HTML et `"pdf"` le PDF seul.
 
 Pour une exécution récurrente, créer une tâche système qui appelle directement le programme
 avec `--run --edition direction --planifie`. L'écran de planification de l'application ne crée

@@ -4,281 +4,108 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
-## 1.8.71, 19 December 2026
+## 1.8.55, 19 December 2026
 
-### Changed
-
-- PDF colors and title alignment: the document title and every top-level section heading
-  are centered in a stronger sky-blue framed band; the main title is dark blue. Critical
-  alerts get a red dot and a red **CRITICAL** badge with white lettering, active alerts an
-  orange **ACTIVE** badge, and important alerts a pale amber badge. The text report stays
-  unchanged and HTML/JSON remain escaped.
-- A regression test checks badge colors, escaping and that free paragraphs are not
-  decorated. The main title and section frames were reviewed visually on page 1 and the
-  YOUR STACK / EUROPEAN FOCUS page.
-
-### Tests
-
-- 703 tests: 679 passed and 24 skipped on Windows; 695 passed and 8 skipped under Linux.
-
-## 1.8.70, 19 December 2026
-
-### Changed
-
-- PDF top-level section headings (**TOP PRIORITIES TODAY**, **ALERTS & VULNERABILITIES**,
-  **YOUR STACK (…)**, **EUROPEAN FOCUS (IBM FOOTPRINT)**, etc.) are now enclosed in a
-  pale-blue bordered frame with internal padding and more space around. This answers the
-  `YOUR STACK` screenshot; the dark source-origin bands underneath remain a separate
-  hierarchy level.
-- Regression test covers the framed `YOUR STACK` title. Visual review of the 19 December
-  report confirms pages 1 (TOP PRIORITIES), 25 (YOUR STACK / EUROPEAN FOCUS) and 28
-  (footer frame + centered signature) remain 28 pages.
-
-### Tests
-
-- 702 tests: 678 passed and 24 skipped on Windows; 694 passed and 8 skipped under Linux.
-
-## 1.8.69, 19 December 2026
-
-### Changed
-
-- PDF footer: the **EXPLOITED BY VENDOR** and **TREND (previous 7 days)** statistics now
-  share one bordered, lightly tinted panel at the end of the report. The
-  `Generated automatically by SecDailyBrief` signature is centered, larger and dark blue
-  above the page footer line.
-- PDF country directory: `NATIONAL CERT & TRUSTED SOURCES` entries use a compact 7.2 pt
-  font (9.2 pt leading) with a darker slate colour, so the long list is less dominant
-  while staying legible and clickable. A regression test checks the frame, signature
-  centering/emphasis and smaller country style.
-
-### Tests
-
-- 701 tests: 677 passed and 24 skipped on Windows; 693 passed and 8 skipped under Linux.
-
-## 1.8.68, 19 December 2026
-
-### Changed
-
-- PDF readability: each source-origin heading (`== Source (n) ==`) is now a full-width
-  dark-blue band with white text, more space above and below, so origins stand out from
-  the alert rows that follow. Country rubrics and top-level sections keep their own
-  smaller/plain hierarchy. A regression test asserts the band's background, contrast,
-  spacing and border.
-- Visual review on the 19 December report: source bands readable on pages 2 and 10; the
-  document grows from 27 to 28 pages because of the added breathing room.
-
-### Tests
-
-- 700 tests: 676 passed and 24 skipped on Windows; 692 passed and 8 skipped under Linux.
-
-## 1.8.67, 19 December 2026
-
-### Changed
-
-- PDF first-page header: the **AT A GLANCE** card now encloses the counters together
-  with the window line, the engine totals, TTP/actors, source errors, silent sources,
-  broken sources and moved feeds. These diagnostic lines are removed from the body so
-  they are not duplicated outside the frame.
-- A regression test checks that the outer report table carries a visible box and contains
-  all diagnostics. Windows 675 passed / 24 skipped; Linux 691 passed / 8 skipped (699 tests).
-
-## 1.8.66, 18 December 2026
-
-### Fixed
-
-- Windows preview: `preview.txt` replacement now retries briefly when `os.replace` hits a
-  transient `PermissionError` because another process holds the destination open. If the
-  lock persists, the old file is kept and the temporary is removed.
-- Temporarily disabled RSS sources are excluded from persisted `source_statuses` too:
-  CERT Santé no longer appears as a broken source in the daily log or report banner while
-  it remains disabled, even though its old database row is retained for re-enabling.
-- Engine PR #63 merged in `90bd07b0e3277db2dd03a143f30a9736e32d767f`; re-pinned here.
-
-## 1.8.65, 18 December 2026
-
-### Fixed
-
-- PDF layout of the Orca section: section, source and rubric headings are now kept with the
-  first following entry instead of being left alone at the bottom of a page. This also
-  applies to the other report sections.
-- Orca source labels are truncated on a word boundary without a dangling colon; each original
-  source URL sits on its own line. Engine PR #62 merged in
-  `664c4021cdc0770a87cd36251ebd81f61974a4e4` and is re-pinned here.
-
-### Tests
-
-- 698 tests: 674 passed and 24 skipped on Windows; 690 passed and 8 skipped under Linux.
-
-## 1.8.64, 18 December 2026
-
-### Changed
-
-- **CERT Santé (FR) temporarily disabled** after the ANS portal migration made its official RSS
-  answer with an Incapsula anti-bot HTML page instead of XML. The source stays catalogued but
-  is skipped by daily collection, alert mode, feed checking and silence detection. Active
-  sources: 198 of 199. Engine PR #61 merged in `2801f443f5823232b4d3107500576ab5f722b794`,
-  re-pinned to the 353 624-byte vendor. Remove `disabled` once the feed is readable again.
-
-## 1.8.63, 18 December 2026
-
-### Fixed
-
-- Erasing all local data also removes `orca_state.json`, the persistent collector state
-  introduced with Orca. The erase-list regression covers the new file explicitly.
-
-## 1.8.62, 18 December 2026
-
-### Changed
-
-- The compact "AT A GLANCE" block in the HTML preview and the PDF now shows only the five
-  counters and the detail line. The duplicated “Top priorities” list was removed from that
-  block because the priorities remain fully described in the report itself.
-
-## 1.8.61, 18 December 2026
-
-### Fixed
-
-- Orca rendering: its bold/code Markdown markers are removed from the plain-text/HTML
-  summary and long source labels are cut at 80 characters with an ellipsis instead of
-  mid-word. Engine PR #60 merged in `af14a00246eb1c69343a5e95aa1b8a7c412d39df` and re-pinned
-  (353 059-byte vendor).
-
-## 1.8.60, 18 December 2026
-
-### Fixed
-
-- Orca hardening: malformed third-party records (non-list `type`/`sources`, non-string
-  title/summary, or unexpected parser errors) are skipped or reported as a source error
-  instead of interrupting the daily report. Engine PR #59 merged in
-  `e3fe3c6b7b167591b79bc64d81bc87c2afad205c`, re-pinned to the 352 848-byte vendor.
-
-## 1.8.59, 18 December 2026
+*Version cumulée depuis la dernière publication, 1.8.54. Les étapes de développement locales
+1.8.56 à 1.8.75 n'ont jamais été publiées séparément : elles sont toutes comprises dans
+cette version 1.8.55. Le handover garde le détail chronologique de chaque étape.*
 
 ### Added
 
-- **AI incidents in the daily report only**: the engine reads the CC BY 4.0 Orca AI Incident
-  Archive at the resolved `main` SHA, validates its shape and filters to incident/vulnerability,
-  confidence A/B, undisputed and confirmed AI involvement. Each item shows its summary,
-  confidence, kind, version, commit and original sources; its editorial severity is never
-  turned into our criticality score. Orca is not counted among the 199 sources, never enters
-  alert mode and keeps its own durable state by record id and content hash in
-  `orca_state.json`. First run seeds the state without flooding; only shown items advance it.
-- Engine merged by PR #58 at `502c0b480e564138d0d2fabfb0335e324cae2321`, re-pinned in the app.
-  The compatibility test was red on the previous pin and is green on the 352 375-byte vendor.
+- **Daily e-mail in the formats you tick**: Text, HTML, PDF and JPG are independent
+  checkboxes usable together. Text and HTML are alternative bodies; PDF and JPG are
+  attachments. Text + HTML remains the default. A PDF or JPG failure omits that attachment
+  only and the other selected format(s) still go out; if an attachment was the only choice,
+  the original text/HTML message is the fallback. Immediate alerts stay text.
+- **JPG report**: numbered 1240×1754 RGB pages (`...-01.jpg`, `...-02.jpg`…) with blue framed
+  headings, dark-blue source bands, a five-card AT A GLANCE frame and diagnostics, blue
+  source links and red/amber critical/important alerts. A JPEG cannot carry clickable links,
+  so ticking JPG automatically adds the clickable HTML body. The full 19 December report
+  produced 22 pages (8,022,693 bytes); all four formats encoded to 11.14 MiB. Guard:
+  60 pages / 12 MB, after which the JPG is omitted with a warning while other formats go out.
+- **Local stack keyword suggestions** in the planning screen: after a 180 ms debounce, up
+  to eight clickable proposals appear beneath the product-name and keyword fields. Clicking
+  appends to the keyword field without replacing input and without saving; “Add / update”
+  still decides what is stored. Existing words are excluded and `ios xe` / `ios-xe` stay
+  distinct. No network, no model; the heading is translated in all nine interface languages.
+- **Stack catalogue from the 18 December research**: 156 products (357 keywords) plus 14
+  vetted listed companies (21 keywords). The historical 57 products remain separate; the
+  research layer adds 54 evidence-backed 2026 terms, 16 strong external 2026 terms and 29
+  retained 2025 candidates. `opentext`, `tsmc`, `next`, `tar`, `payload`, `mcp`, `kernel`,
+  `api`, `crypto`, `cryptography` and the 222 experimental company candidates are not shown.
+- **Local archive and trends**: after a successful daily run the sent HTML/text are stored
+  under `archive/` as one dated JSON (source of truth) plus rebuilt HTML/txt pages and an
+  index, retained seven dates; the **Archive** button opens a checked date picker and the
+  **Trends** button charts the last seven full days. Named editions and previews are not archived.
+- **Named editions**: `editions.json` profiles can override title, recipient, window,
+  format(s) and perimeter, with strict validation, no secret, a local preview file and an
+  isolated state directory. Preview works before any delivery setup and writes
+  `preview.html`/`preview.txt` under an explicit “LOCAL PREVIEW — NOTHING SENT” banner.
+- **Orca AI incidents in the daily report only** (CC BY 4.0 archive, pinned commit):
+  validated incident/vulnerability records with confidence A/B, undisputed, confirmed AI
+  involvement; original sources and confidence shown, editorial severity never converted
+  to our criticality score. Orca is not counted among the 199 sources, never enters alert
+  mode and keeps its own state by record id and content hash in `orca_state.json`; the
+  first run seeds without flooding and only shown items advance.
+- `docs/COUTS-EXPLOITATION.md` records measured disk, runtime and network costs.
 
-### Tests
+### Changed
 
-- 696 tests: 672 passed, 24 skipped on Windows; 688 passed, 8 skipped under Linux.
-
-## 1.8.58, 18 December 2026
-
-### Added
-
-- **A dated local archive (seven days)**: after a successful daily run, the sent
-  `rapport.html` / `rapport.txt` are archived under `archive/` as `AAAA-MM-JJ.json`
-  (source of truth) plus rendered dated HTML/txt pages and an index page. The **Archive**
-  button rebuilds the view from the JSON without the engine and opens a date picker
-  (checked against the archived dates), a month list that works without JavaScript, and
-  previous/next links. Retention is seven dates; the erase action removes `archive/`. Named
-  editions and previews are not archived. See `docs/ARCHIVE.md`.
-- **A trends view**: the **Tendances** button draws the seven full days before today —
-  daily volume with the critical share in red, critical share and median, top prolific and
-  critical sources — from the engine's `weekly_stats` / `trend_line` / `sources_line`,
-  reading the daily series from `stats.db` on the same seven-day window and
-  `CRITICAL_THRESHOLD`.
-- New tests: `tests/test_archive_tendances.py` (archive retention, index revalidation,
-  rebuild without the engine, rejected dates, trends series, runner archiving on success
-  only) and four panel smoke tests.
-
-### Fixed
-
-- Security audit of 18 December 2026: `--doctor --json` still emits a valid report when
-  `config.json` is malformed, and the doctor reads the secret and perimeter of the requested
-  data directory rather than the global profile. `--exposition` is recognized as a no-dialog
-  CLI mode, and pre-validation errors from `--run`, `--preview`, `--alerte` and named editions
-  are written to stderr instead of leaving code 2 silent.
-- Named-edition state is materialized only after the instance lock is acquired. A preview no
-  longer creates or mutates `etats-editions/NAME/`, and removing a profile's perimeter deletes
-  its stale perimeters file. `--exposition` uses the documented legacy `nvd_api_key` from
-  `config.json` when the encrypted store has none. A missing Unicode PDF font now logs its
-  Helvetica fallback, and priority links drop trailing punctuation.
-- Multi-line RSS titles are normalized to one line by the engine. Merged in
-  `ce1aab75402fc59a70c16473ef140dd86debc87f` (PR #57) and re-pinned; the application
-  compatibility test is red on `fdd0f84` and green on the new vendor.
-
-### Tests
-
-- 695 tests: 671 passed, 24 skipped on Windows; 687 passed, 8 skipped under Linux.
-
-## 1.8.57, 17 December 2026
-
-### Added
-
-- The PDF opens on an “At a glance” block: item, CVE, critical, important and source counters,
-  followed by up to three priorities. It is read from the engine's own header; an unexpected
-  header leaves the PDF unchanged instead of inventing numbers.
-- The local HTML preview receives the same compact overview under an explicit
-  “LOCAL PREVIEW — NOTHING SENT” banner, with escaped titles and only http(s) priority links.
-  The HTML sent by e-mail keeps the engine's original rendering.
-- Preview works before any delivery setup: `--preview` and the window's preview button no longer
-  require a sender, recipient, SMTP settings or password, while timezone, window and format are
-  still validated. The window says that the preview was written and no e-mail was sent.
-- Named edition profiles in `editions.json` (`--run --edition NAME` or `--preview --edition NAME`):
-  optional title, recipient, window, format and perimeter; strict validation, no secret, local
-  preview file `preview-NAME.html`, and isolated state under `etats-editions/NAME/` so two
-  editions can run the same day. Local data erasure removes profiles, states and named previews.
-  See `docs/EDITIONS.md`.
-- `docs/COUTS-EXPLOITATION.md` records measured installation/data footprints, runtime, network
-  and optional API quotas, what is free, and what can vary the bill.
-
-### Tests
-
-- 658 tests: 634 passed, 24 skipped on Windows; 650 passed, 8 skipped under Linux.
-
-## 1.8.56, 17 December 2026
+- **Apache License 2.0** replaces MIT in the app and the engine from this release onward.
+  Copyright remains with Hormerty; earlier MIT snapshots keep their rights. Added `NOTICE`
+  (origin and engine credit) and `CONTRIBUTING.md` (inbound Apache 2.0 grant, no copyright
+  assignment, DCO sign-off requested). The About dialog, metadata, READMEs and launch drafts
+  say Apache-2.0; Windows/Linux archives carry `LICENSE`, `NOTICE` and `CHANGELOG.md`.
+  Pillow moved from dev-only to runtime for the JPG renderer.
+- **PDF readability and hierarchy**: the AT A GLANCE frame encloses the five counters,
+  Window line, totals, TTP/actors and source diagnostics; top-level headings are centered in
+  sky-blue bordered frames and the title is centered dark blue; source origins are
+  full-width dark-blue bands with white words; critical/active/important alerts carry red,
+  orange and amber badges and critical/active rows a red dot; the footer statistics share a
+  bordered panel and its generated-by signature is centered, larger and dark blue; the
+  country directory is compact 7.2 pt slate text. Links remain clickable and titled sections
+  are bookmarked. A short-lived duplicate priorities list was removed from the AT A GLANCE block.
+- `format_rapport` accepts an ordered list and still reads legacy `"texte"` (text + HTML)
+  and `"pdf"` (PDF only). Edition profiles accept a name or list; `REPORT_FORMAT` carries
+  the ordered list, and the HTML form describes the JPG/HTML pairing.
+- A report still above the finite e-mail cap after reduction is not sent; the default is
+  8,000,000 bytes and the old opt-out is gone from production. Immediate alert messages are unchanged.
+- CERT Santé (FR) is temporarily disabled after its official feed started returning an
+  anti-bot HTML page; it stays catalogued, is skipped by collection/alert/check/silence and
+  does not appear as a broken source. Active sources: 198 of 199. Re-enable by removing `disabled`.
 
 ### Fixed
 
-- Engine security audit of 17 December 2026 (C-2): `MAX_EMAIL_BYTES` now defaults to
-  8 000 000 bytes, the production workflow no longer disables it, and a report still above
-  the cap after reduction is not sent. Merged as `fdd0f84152dc2e29d330bbb6b15484108dd7a716`
-  (PR #56) and re-pinned; `vendor/veille.py` is now 343 018 bytes. A failed send leaves the
-  day open; preview remains available.
+- External audits of 16–18 December: NVD key no longer follows redirects and the JSON is a
+  bounded stream; endoflife slugs and CPE wildcards validated; version order handles
+  suffixes/pre-releases; local erase removes `actifs.json` and `orca_state.json`; a bad PDF
+  font falls through; secrets are restored after a failed settings write; e-mail addresses
+  are ASCII; VulnCheck doctor refuses redirects; the NVD rate limit is locked across threads;
+  doctor JSON survives a broken config and reads the requested data directory;
+  pre-validation errors reach stderr in CLI modes; named-edition state is created only after
+  the instance lock and a preview no longer mutates it; `--exposition` uses the documented
+  legacy key; IPv6 transition/DNS rebinding, proxy without local DNS, HTTPS-only VulnCheck
+  backups, directory fsync tolerance and `O_NOFOLLOW` lock are enforced.
+- Windows preview `preview.txt` replacement retries briefly on a transient `PermissionError`;
+  if the lock persists the old file stays and the temporary is removed. Disabled sources are
+  filtered out of persisted `source_statuses` too.
+- Orca hardening and rendering: malformed records are skipped or reported as a source error
+  instead of stopping the report; Markdown markers are removed from text/HTML summaries;
+  labels cut on word boundaries without dangling colons; each original source URL on its line.
+- PDF page-break and link fixes: headings stay with their first entry, oversized URLs wrap
+  in measured clickable fragments, emojis/flags absent from the font become readable labels,
+  and raw Markdown markers become real styles. The country directory, footer and JPG first
+  page (AT A GLANCE frame restored, two unwanted red accent bars removed) follow the same hierarchy.
+- Multi-line RSS titles are normalized to one line. A long `format_rapport` list or a
+  malformed setting cannot ambiguously turn `["texte"]` into the legacy text+HTML pair.
 
 ### Tests
 
-- 630 tests: 606 passed, 24 skipped on Windows; 622 passed, 8 skipped under Linux.
-
-## 1.8.55, 17 December 2026
-
-### Fixed
-
-- External audit of 16 December 2026, pass 3. Application: the NVD key no longer follows a
-  redirect, the JSON reply is read as a bounded stream, the endoflife slug is validated, the
-  version order handles suffixes and pre-releases, CPE wildcards are refused, the local erase
-  removes `actifs.json`, the PDF font fallback continues after a bad font, secrets are restored
-  after a failed settings write, email addresses are ASCII, the VulnCheck doctor does not
-  follow redirects and the NVD rate limit is locked across threads. PDF failure stays non
-  blocking and keyword exposure stays explicitly approximate.
-- Engine: merged as `1980c338` (PR #55) and re-pinned with the compatibility tests that fail
-  on the old copy: IPv6 transition and DNS-rebinding protection, proxy use without local DNS,
-  HTTPS-only VulnCheck backups, directory-fsync tolerance, `O_NOFOLLOW` lock, hashed-only
-  workflow installs. `vendor/veille.py` now matches `1980c338` (341 750 bytes).
-- Documentation, complement of 17 December 2026: README and release checklist present
-  `audit_sortie.py` as a manual control not called by a workflow; the README now links
-  `SOURCES.md` at the pinned engine commit; SECURITY.md and launch.md state the keyring and
-  checksum limits precisely; a docs test keeps the SOURCES link on the pinned commit.
-- Daily PDF of 17 December 2026: emojis and flags absent from DejaVuSans become readable
-  labels (`[CRITICAL]`, `[NEW]`, `[FR]`...), Markdown heading markers become real styles,
-  URLs are clickable and oversized ones wrap in measured fragments, entries stay together
-  across page breaks, and pages carry a footer, a running title and section bookmarks.
-- `format_rapport = pdf` is now exclusive: when the PDF is built, the e-mail carries only the
-  PDF attachment and the report is no longer repeated as text and HTML. Headers are preserved;
-  if PDF generation fails, the original text/HTML message goes out without attachment.
-
-### Tests
-
-- 629 tests: 605 passed, 24 skipped on Windows; 621 passed, 8 skipped under Linux.
+- 747 app tests: 723 passed and 24 skipped on Windows; 739 passed and 8 skipped under Linux.
+  Engine: 321 passed and 2 skipped. Coverage includes PDF links/layout, MIME trees for every
+  format combination, HTML/JPG failure isolation, JPG validity and limits, settings
+  migration and checkboxes, archive/trends, Orca, suggestion catalogue/prefix/alias rules
+  and clickable buttons without accidental save.
 
 ## 1.8.54, 16 December 2026
 

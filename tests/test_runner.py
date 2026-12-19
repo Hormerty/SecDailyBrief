@@ -87,6 +87,22 @@ def test_format_pdf_est_transmis_au_moteur(tmp_path):
     assert env["REPORT_FORMAT"] == "pdf"
 
 
+def test_plusieurs_formats_sont_transmis_dans_l_ordre_au_moteur(tmp_path):
+    env = runner.environnement(dict(CONFIG, format_rapport=["jpg", "texte", "html", "pdf"]),
+                               "x", tmp_path)
+
+    assert env["REPORT_FORMAT"] == "texte,html,pdf,jpg,"
+    assert configuration.formats_depuis_env(env["REPORT_FORMAT"]) == (
+        "texte", "html", "pdf", "jpg")
+
+
+def test_le_texte_seul_reste_distinct_de_l_ancien_texte_plus_html(tmp_path):
+    env = runner.environnement(dict(CONFIG, format_rapport=["texte"]), "x", tmp_path)
+    assert env["REPORT_FORMAT"] == "texte,"
+    assert configuration.formats_depuis_env(env["REPORT_FORMAT"]) == ("texte",)
+    assert configuration.formats_effectifs("texte") == ("texte", "html")
+
+
 def test_l_environnement_ne_garde_pas_une_variable_du_moteur(tmp_path, monkeypatch):
     """Une variable heritee ne doit pas changer le run ni l'ancre TLS."""
     monkeypatch.setenv("FORCE_VEILLE", "1")

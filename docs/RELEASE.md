@@ -384,9 +384,11 @@ shape itself, not only the six questions above.
   the visible and clickable result: no NUL or replacement glyph, no leftover markup, real
   annotations, page numbers and extraction; compare its CVE and URL counts with the source.
   The same inspection found that `format_rapport = pdf` still sent the full text and HTML
-  report alongside the PDF. A named format choice is exclusive: assert the delivered MIME
-  envelope's content types, not only that a PDF part exists, while keeping the text/HTML
-  report as the explicit failure fallback.
+  report alongside the PDF. A named format choice was exclusive at the time: assert the
+  delivered MIME envelope's content types, not only that a PDF part exists, while keeping
+  the text/HTML report as the explicit failure fallback. Since 1.8.55 the user can tick
+  several formats; assert the exact MIME tree for each selection (Text/HTML are alternative
+  bodies, PDF/JPG are attachments, and JPG always adds the clickable HTML body).
 - **A guard disabled in the default configuration is not a guard.** The 17 December security
   audit found `MAX_EMAIL_BYTES` implemented but set to 0 both in the engine default and in the
   production workflow; every test of the optional path could pass while the shipped run had

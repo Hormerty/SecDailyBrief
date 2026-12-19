@@ -188,7 +188,7 @@ def environnement(config: dict, mot_de_passe: str, dossier: Path,
         "SMTP_HOST": config.get("smtp_host") or "smtp.gmail.com",
         "SMTP_SECURITY": config.get("smtp_security") or "ssl",
         "ALERT_MAIL": "1" if config.get("alerte_mail", True) else "0",
-        "REPORT_FORMAT": str(config.get("format_rapport") or "texte"),
+        "REPORT_FORMAT": configuration.formats_vers_env(config.get("format_rapport")),
     })
     if config.get("smtp_port"):
         env["SMTP_PORT"] = str(config["smtp_port"])

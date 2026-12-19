@@ -135,10 +135,10 @@ if ! grep -q "^SecDailyBrief ${version}" "$sortie/SecDailyBrief/README.txt"; the
     exit 1
 fi
 
-# L archive Linux doit porter ce que le README annonce : la licence MIT, le changelog et un
+# L archive Linux doit porter ce que le README annonce : la licence Apache, sa notice, le changelog et un
 # desinstalleur. Les trois manquaient, et l absence de build/uninstall.sh etait masquee par
 # un "|| true".
-cp LICENSE CHANGELOG.md "$sortie/SecDailyBrief/"
+cp LICENSE NOTICE CHANGELOG.md "$sortie/SecDailyBrief/"
 if [ ! -f build/uninstall.sh ]; then
     echo "build/uninstall.sh absent : l archive n aurait pas de desinstalleur" >&2
     exit 1
