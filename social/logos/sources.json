@@ -1,0 +1,29 @@
+{
+ "x": {
+  "titre": "File:X logo 2023.svg",
+  "page": "https://commons.wikimedia.org/wiki/File:X_logo_2023.svg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/c/ce/X_logo_2023.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/X_logo_2023.svg/120px-X_logo_2023.svg.png",
+  "licence": "Public domain",
+  "artiste": "<a rel=\"nofollow\" class=\"external text\" href=\"https://x.com/SawyerMerritt\">Sawyer Merritt</a> on <a href=\"https://en.wikipedia.org/wiki/Twitter\" class=\"extiw\" title=\"en:Twitter\">Twitter</a>",
+  "octets": 2372
+ },
+ "bluesky": {
+  "titre": "File:Bluesky Logo.svg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bluesky_Logo.svg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Bluesky_Logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Bluesky_Logo.svg/120px-Bluesky_Logo.svg.png",
+  "licence": "Public domain",
+  "artiste": "Eric Bailey",
+  "octets": 2603
+ },
+ "telegram": {
+  "titre": "File:Telegram logo.svg",
+  "page": "https://commons.wikimedia.org/wiki/File:Telegram_logo.svg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/120px-Telegram_logo.svg.png",
+  "licence": "Public domain",
+  "artiste": "Telegram Messenger LLP",
+  "octets": 4694
+ }
+}
