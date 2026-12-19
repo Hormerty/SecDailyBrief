@@ -205,6 +205,35 @@ def test_les_origines_des_sources_ont_un_bandeau_visuel(monkeypatch):
         assert bande.borderWidth > 0
 
 
+def test_le_titre_your_stack_est_dans_un_cadre(monkeypatch):
+    import reportlab.platypus as plat
+
+    paragraphes = []
+
+    class Capture(plat.Paragraph):
+        def __init__(self, text, style, *args, **kwargs):
+            paragraphes.append((text, style))
+            super().__init__(text, style, *args, **kwargs)
+
+    monkeypatch.setattr(plat, "Paragraph", Capture)
+    pdf_rapport.construire_pdf(
+        "##### YOUR STACK (BOX · SLACK · TEAMS) #####\n"
+        "-- Microsoft 365 (1) --\n"
+        "- Une alerte de stack\n"
+        "##### EUROPEAN FOCUS (IBM FOOTPRINT) #####\n"
+        "-- France (1) --\n"
+        "- Une alerte pays\n")
+
+    titres = [style for texte, style in paragraphes
+              if style.name == "section" and "YOUR STACK" in texte]
+    assert titres
+    titre = titres[0]
+    corps = next(style for texte, style in paragraphes if "Une alerte de stack" in texte)
+    assert titre.backColor is not None and titre.backColor != corps.backColor
+    assert titre.borderWidth > 0 and titre.borderPadding
+    assert titre.spaceBefore > 0 and titre.spaceAfter > 0
+
+
 def test_pied_encadre_signature_centree_et_annuaire_plus_petit(monkeypatch):
     import reportlab.platypus as plat
 
