@@ -21,10 +21,23 @@ Installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.55-win64` : exécutable 7 22
 SHA-256 `54c829e59bca4ba28223f2f298bccf78acbbb86e98053bc5a6c00f59c54edbce`, FileVersion
 1.8.55.0. L'ancienne installation locale 1.8.55 est archivée sous
 `D:\SecDailyBrief-archive\ancien-local-1.8.55-win64` ; les deux tâches planifiées pointent
-vers la nouvelle. La publication suit la porte du dépôt : branche/PR, tests et CodeQL sur
-la tête, revue indépendante consignée, fusion puis `tools/etiqueter.py` et push du tag
-`v1.8.55`. La release GitHub est construite par le workflow sur ce tag. Le verdict et les
-empreintes publiées seront ajoutés après le run. Aucun autre numéro ne doit être publié.
+vers la nouvelle. **Publication effectuée** : revue indépendante `revue-1855` (agent
+DeepSeek Harness) — verdict **aller** le 2026-12-19T13:58:36Z sur le commit de branche
+`96bc66206192568897d70d781273067391fbe653`, arbre
+`43cb024b815149e773d9076ff21ad1757e843faf`. PR #35 fusionnée par merge commit
+`9686b76142002f0b63e71ed7038e55a8aec723b6`. Tag annoté `v1.8.55`
+`cf0b21c3103fd2616cebf401a289fa3f753193ae` posé par `tools/etiqueter.py`, poussé ; le
+workflow release `50496016340` a passé `revue`, `windows`, `linux` et `publier`. Release
+GitHub **SecDailyBrief 1.8.55** (id 489135719) publiée le 2026-12-19T14:02:49Z, non
+brouillon, non prérelease. Les quatre actifs publiés et `SHA256SUMS` concordent :
+`SecDailyBrief-1.8.55-win64.zip` 26 061 740 octets / SHA-256
+`8c39c4c40a9ceddfb04547d0005bee59f1a64dd15d0f9f694a66d3452faee07b` ; portable Windows
+26 061 842 / `6469f44638bcca585938fb63c50a1b3fb9e7a888766e46fc064e7c6dcbc56c61` ; Linux
+26 046 785 / `107c1cbb3655a1e6a94af4faa9cb4f7b43f2c81eaeafd8089997f97af832dcf3` ; Linux
+portable 26 046 715 / `58a7761062e53fe369d6225aefbabec1d2a8096a478d824b4f0f743a6294c648`.
+Tests et CodeQL post-fusion verts, 0 alerte Code Scanning ouverte sur les deux dépôts.
+Le moteur a été fusionné par PR #64 en `3c3b9ca75c141d24aabf04d54e58c03a755e9e63` ; ses
+contrôles post-fusion sont verts. Aucun autre numéro ne doit être publié.
 
 ## Version unique 1.8.75 après fusion de l'historique local (19 décembre 2026)
 
