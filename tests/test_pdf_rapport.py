@@ -205,6 +205,57 @@ def test_les_origines_des_sources_ont_un_bandeau_visuel(monkeypatch):
         assert bande.borderWidth > 0
 
 
+def test_pied_encadre_signature_centree_et_annuaire_plus_petit(monkeypatch):
+    import reportlab.platypus as plat
+
+    paragraphes = []
+    tableaux = []
+
+    class CaptureParagraphe(plat.Paragraph):
+        def __init__(self, text, style, *args, **kwargs):
+            paragraphes.append((text, style))
+            super().__init__(text, style, *args, **kwargs)
+
+    class CaptureTable(plat.Table):
+        def __init__(self, data, *args, **kwargs):
+            self._data_source = data
+            tableaux.append(self)
+            super().__init__(data, *args, **kwargs)
+
+    monkeypatch.setattr(plat, "Paragraph", CaptureParagraphe)
+    monkeypatch.setattr(plat, "Table", CaptureTable)
+    pdf_rapport.construire_pdf(
+        "##### ALERTES #####\n- Une alerte normale\n"
+        "##### NATIONAL CERT & TRUSTED SOURCES #####\n"
+        "France — CERT-FR (https://cert.cyber.gouv.fr/)\n"
+        "##### EXPLOITED BY VENDOR (30 D, KEV — NOT ATTACK COUNTS) #####\n"
+        "Mitel (13) [NEW] · Microsoft (5) ▲\n"
+        "##### TREND (previous 7 days) #####\n"
+        "2587 items · [CRITICAL] 394 · 1338 new CVE\n"
+        "Most critical sources: GitHub Advisory (199)\n"
+        "----------------------------------------------------------\n"
+        "Generated automatically by SecDailyBrief\n")
+
+    def style_du(terme):
+        return next(style for texte, style in paragraphes if terme in texte)
+
+    annuaire = style_du("CERT-FR")
+    alerte = style_du("Une alerte normale")
+    signature = style_du("Generated automatically")
+    assert annuaire.fontSize < alerte.fontSize
+    assert annuaire.fontSize >= 7
+    assert signature.alignment == 1 and signature.fontSize > alerte.fontSize
+
+    cadres = [t for t in tableaux if isinstance(t._data_source[0][0], list)
+              and any("Mitel (13)" in getattr(f, "text", "") for f in t._data_source[0][0])]
+    assert cadres
+    contenus = [f.text for f in cadres[0]._data_source[0][0] if hasattr(f, "text")]
+    assert any("EXPLOITED BY VENDOR" in texte for texte in contenus)
+    assert any("TREND" in texte for texte in contenus)
+    assert any("Most critical sources" in texte for texte in contenus)
+    assert any(commande[0] == "BOX" for commande in cadres[0]._linecmds)
+
+
 def test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation():
     xml = pdf_rapport._ligne_en_xml(
         'Voir <script> https://example.com/a?x=1&y=2), puis "la suite".')

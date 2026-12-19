@@ -329,7 +329,9 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.lib import colors
-    from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate
+    from reportlab.platypus import (
+        HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    )
 
     police = _police()
     corps = ParagraphStyle("corps", fontName=police, fontSize=8.7, leading=11.2,
@@ -364,6 +366,18 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                                            textColor=colors.HexColor("#394558"))
     style_synthese_priorite = ParagraphStyle("synthese_priorite", parent=corps, fontSize=8,
                                              leading=10.5, leftIndent=8, spaceAfter=1.5)
+    # L'annuaire des CERT ferme un rapport de plusieurs dizaines de pages : il reste
+    # lisible mais prend moins de place que les alertes. La signature, elle, est au
+    # contraire mise en avant et centrée.
+    style_pays = ParagraphStyle("annuaire_pays", parent=corps, fontSize=7.2, leading=9.2,
+                                spaceAfter=0.4, textColor=colors.HexColor("#394558"))
+    style_pied_titre = ParagraphStyle("pied_titre", parent=titre_section, fontSize=10.5,
+                                      leading=13, spaceBefore=0, spaceAfter=2)
+    style_pied_corps = ParagraphStyle("pied_corps", parent=corps, fontSize=8.8, leading=11.7,
+                                      spaceAfter=2)
+    style_signature = ParagraphStyle("signature", parent=corps, fontSize=10.5, leading=14,
+                                     alignment=1, spaceBefore=10, spaceAfter=4,
+                                     textColor=colors.HexColor("#17365d"))
 
     def fragments(histoire: list, xml: str, style, signet: str | None = None):
         paragraphe = Paragraph(xml, style)
@@ -394,6 +408,58 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                                            style_synthese_priorite, diagnostics))
         if not blocs and not diagnostics:
             fragments(histoire, "(rapport vide)", corps)
+        # Les statistiques de fin sont un bloc autonome dans le texte. Dans le PDF elles
+        # partagent un cadre, comme le résumé de tête, et la signature devient une vraie
+        # ligne de clôture centrée plutôt qu'un paragraphe de corps ordinaire.
+        blocs_pied: list[list[str]] = []
+        signature = ""
+        debut_pied = next((i for i, b in enumerate(blocs)
+                           if _classer_ligne(_texte_affichable(b[0]))[0] == "section"
+                           and _classer_ligne(_texte_affichable(b[0]))[1].startswith(
+                               "EXPLOITED BY VENDOR")), None)
+        if debut_pied is not None:
+            i_signature = next((i for i in range(debut_pied, len(blocs))
+                                if _classer_ligne(_texte_affichable(blocs[i][0]))[1].startswith(
+                                    "Generated automatically")), None)
+            if i_signature is not None and i_signature - 1 >= debut_pied:
+                i_sep = i_signature - 1
+                if _classer_ligne(_texte_affichable(blocs[i_sep][0]))[0] == "separateur":
+                    blocs_pied = blocs[debut_pied:i_sep]
+                    signature = _classer_ligne(_texte_affichable(blocs[i_signature][0]))[1]
+                    blocs = blocs[:debut_pied]
+        a_la_fin: list = []
+        if blocs_pied:
+            contenu_pied: list = []
+            for bloc_pied in blocs_pied:
+                premier_pied = _texte_affichable(bloc_pied[0])
+                genre_pied, texte_pied = _classer_ligne(premier_pied)
+                if genre_pied == "section":
+                    if contenu_pied:
+                        contenu_pied.append(Spacer(1, 6))
+                    contenu_pied.append(Paragraph(_ligne_en_xml(texte_pied), style_pied_titre))
+                    continue
+                for brute_pied in bloc_pied:
+                    propre_pied = _texte_affichable(brute_pied)
+                    if propre_pied:
+                        contenu_pied.append(Paragraph(_ligne_en_xml(propre_pied), style_pied_corps))
+            largeur_pied = 210 * mm - 32 * mm
+            cadre_pied = Table([[contenu_pied]], colWidths=[largeur_pied])
+            cadre_pied.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f8fafc")),
+                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#b8c6d8")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ]))
+            a_la_fin.append(KeepTogether([Spacer(1, 10), cadre_pied]))
+        if signature:
+            a_la_fin.append(HRFlowable(width="100%", thickness=0.4,
+                                       color=colors.HexColor("#b8c6d8"),
+                                       spaceBefore=10, spaceAfter=4))
+            a_la_fin.append(Paragraph(_ligne_en_xml(signature), style_signature))
+        section_courante = ""
         for bloc in blocs:
             premier = _texte_affichable(bloc[0])
             genre, contenu = _classer_ligne(premier)
@@ -411,6 +477,7 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                 titre = Paragraph(_ligne_en_xml(contenu), titre_section)
                 titre._signet = contenu
                 titres_en_attente.append(titre)
+                section_courante = contenu
                 continue
             if genre == "sous_section":
                 titres_en_attente.append(Paragraph(_ligne_en_xml(contenu), sous_section))
@@ -419,19 +486,21 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                 titres_en_attente.append(Paragraph(_ligne_en_xml(contenu), rubrique))
                 continue
             lignes = []
+            style_ligne = (style_pays if section_courante == "NATIONAL CERT & TRUSTED SOURCES"
+                           else corps)
             for brute in bloc:
                 propre = _texte_affichable(brute)
                 if not propre:
                     continue
                 genre_ligne, contenu_ligne = _classer_ligne(propre)
                 if genre_ligne == "corps":
-                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), corps))
+                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), style_ligne))
                 elif genre_ligne == "separateur":
                     lignes.append(HRFlowable(width="100%", thickness=0.4,
                                              color=colors.HexColor("#888888"),
                                              spaceBefore=4, spaceAfter=4))
                 else:
-                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), corps))
+                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), style_ligne))
             if titres_en_attente:
                 histoire.append(KeepTogether(titres_en_attente + lignes))
                 titres_en_attente = []
@@ -440,6 +509,7 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
             elif lignes:
                 histoire.append(KeepTogether(lignes))
         histoire.extend(titres_en_attente)
+        histoire.extend(a_la_fin)
         return histoire
 
     class DocumentPDF(SimpleDocTemplate):

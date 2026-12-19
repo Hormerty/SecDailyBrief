@@ -1,5 +1,20 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Pied de rapport PDF : statistiques, signature et annuaire (1.8.69, 19 décembre 2026)
+
+Trois retours de l'utilisateur sur le PDF : le bloc `EXPLOITED BY VENDOR` / `TREND` doit
+être dans un cadre, la dernière ligne `Generated automatically by SecDailyBrief` doit
+être centrée et mise en évidence, et la liste des pays du `NATIONAL CERT & TRUSTED
+SOURCES` doit être plus petite mais visible.
+
+Dans `pdf_rapport.py`, les deux sections de statistiques finales forment maintenant un
+tableau encadré (fond `#f8fafc`, bord `#b8c6d8`, marges internes) conservé ensemble par
+`KeepTogether`. La signature a son propre style : 10,5 pt contre 8,7 pt pour le corps,
+centrée, bleu foncé `#17365d`, après un filet. L'annuaire des pays utilise 7,2 pt / 9,2 pt
+d'interlignage et un gris bleuté plus discret. Un test de régression vérifie le cadre, le
+centrage et les tailles. Revue visuelle du PDF du 19 décembre : page 27 pour l'annuaire
+compact, page 28 pour le cadre et la signature. Version **1.8.69**.
+
 ## Hiérarchie des origines de sources dans le PDF (1.8.68, 19 décembre 2026)
 
 L'utilisateur a signalé que les en-têtes d'origine (`DNSC (Roumanie) (1)`, etc.) se
@@ -10,7 +25,12 @@ les rubriques pays gardent leur hiérarchie propre. Un test vérifie fond, contr
 espacement et bordure. Revue visuelle sur le PDF du 19 décembre (pages 2 et 10) : origine
 et alertes nettement séparées ; 28 pages au lieu de 27 grâce à l'espace ajouté.
 Contrôle : 42 tests PDF/synthèse passent. Version **1.8.68**. Pas encore fusionnée,
-installée ni poussée au moment de ce paragraphe.
+PR #31 fusionnée en `d5cc6441cfefed5918d802d2293faba5549b0c04`, puis version reconstruite
+et installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.68-win64` (exécutable 7 134 529 octets,
+SHA-256 `554e85776c1cff3c5603e63640bd1ee049b93556de8561a4e4ee456cad6490c1`, FileVersion
+1.8.68.0 ; archive 24 296 392 octets). Les deux tâches planifiées pointent vers ce dossier ;
+1.8.67 reste à côté. Aucun nouvel e-mail de test envoyé. PDF de contrôle :
+`D:\SecDailyBrief-2026-12-19-sources.pdf` (28 pages).
 
 ## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
 
