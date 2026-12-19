@@ -16,8 +16,8 @@ def test_defauts_appliques_quand_rien_n_est_enregistre(tmp_path):
     assert lue["heure"] == "06:00"
 
 
-def test_le_format_du_rapport_accepte_texte_ou_pdf(tmp_path):
-    for valeur in ("texte", "pdf"):
+def test_le_format_du_rapport_accepte_les_quatre_formats(tmp_path):
+    for valeur in ("texte", "html", "pdf", "jpg"):
         config.enregistrer(tmp_path, {"email_user": "bot@example.com",
                                       "format_rapport": valeur})
         assert config.charger(tmp_path)["format_rapport"] == valeur
@@ -26,6 +26,21 @@ def test_le_format_du_rapport_accepte_texte_ou_pdf(tmp_path):
                                     format_rapport="docx"))
 
     assert "courriel.format" in problemes
+
+
+def test_plusieurs_formats_se_cochent_et_les_anciens_reglages_restent_lisibles(tmp_path):
+    choix = ["texte", "html", "pdf", "jpg"]
+    config.enregistrer(tmp_path, {"email_user": "bot@example.com", "format_rapport": choix})
+    assert config.charger(tmp_path)["format_rapport"] == choix
+
+    assert config.formats_effectifs("texte") == ("texte", "html")
+    assert config.formats_effectifs("pdf") == ("pdf",)
+    assert config.formats_effectifs(["texte"]) == ("texte",)
+    assert config.formats_effectifs(["jpg", "pdf"]) == ("pdf", "jpg")
+    for invalide in ([], ["pdf", "pdf"], ["docx"], "docx", 42):
+        problemes = config.valider(dict(config.DEFAUTS, email_user="bot@example.com",
+                                        format_rapport=invalide))
+        assert "courriel.format" in problemes, invalide
 
 
 def test_aller_retour(tmp_path):

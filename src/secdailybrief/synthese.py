@@ -135,8 +135,11 @@ def _bloc_html(resume: Resume | None, libelle: str = "", format_prevu: str = "")
     """Bandeau d'aperçu et vue compacte, en HTML autonome et échappé."""
     e = html.escape
     edition = f" · {e(libelle)}" if libelle else ""
-    format_txt = e({"texte": "TEXT", "pdf": "PDF"}.get(
-        str(format_prevu).lower(), str(format_prevu).upper())) if format_prevu else ""
+    libelles_formats = {"texte": "TEXT", "html": "HTML", "pdf": "PDF", "jpg": "JPG"}
+    choix_formats = [morceau.strip().lower() for morceau in str(format_prevu).split(",")
+                     if morceau.strip()]
+    format_txt = e(" + ".join(libelles_formats.get(choix, choix.upper())
+                              for choix in choix_formats)) if format_prevu else ""
     suite = ""
     if resume is not None:
         cartes = "".join((

@@ -46,7 +46,7 @@ Alerts also go to Slack, Discord or Telegram if you want them within the three h
 the next morning.
 
 It runs on Windows and Linux, needs no Python, and no account anywhere: it reads public feeds and
-sends you an e-mail. Source (MIT) and a binary in the releases.
+sends you an e-mail. Source (Apache-2.0) and a binary in the releases.
 
 Windows will say "Windows protected your PC": the executable is not code-signed, which is a
 deliberate choice and documented in the archive.
@@ -84,14 +84,14 @@ Two design choices worth mentioning:
 - Every source examined and refused is documented with its measurements in SOURCES.md: including
   the aggregators I turned down, and why.
 
-Windows and Linux, MIT, no telemetry, no account.
+Windows and Linux, Apache-2.0, no telemetry, no account.
 ```
 
 ## Mastodon / LinkedIn (short)
 
 ```
 A daily security brief by e-mail: 199 sources including 23 CERT and public-authority advisory feeds, CISA KEV deadlines, SSVC
-decisions, and alerts to mail, Slack, Discord or Telegram. Windows and Linux, MIT.
+decisions, and alerts to mail, Slack, Discord or Telegram. Windows and Linux, Apache-2.0.
 github.com/Hormerty/SecDailyBrief
 ```
 
@@ -122,7 +122,7 @@ Add SecDailyBrief to Tools
 
 ```
 Adds SecDailyBrief, a desktop application that aggregates public security feeds into a single
-daily brief, with CISA KEV and SSVC enrichment. MIT, Windows and Linux.
+daily brief, with CISA KEV and SSVC enrichment. Apache-2.0, Windows and Linux.
 
 It follows the table formatting of the Tools section and is placed alphabetically.
 ```

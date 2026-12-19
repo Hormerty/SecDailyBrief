@@ -49,3 +49,14 @@ test_exposition.py	PAUSE_NVD_429	constante de temporisation du client NVD, contr
 test_pdf_rapport.py	backColor="#b42318"	code couleur attendu du badge critique, contrat visuel
 test_pdf_rapport.py	backColor="#ffe2a8"	code couleur attendu du badge important, contrat visuel
 test_pdf_rapport.py	backColor="#c2410c"	code couleur attendu du badge actif, contrat visuel
+test_app_smoke.py	: Apache-2.0	suffixe attendu de la licence affichee dans About, contrat
+test_formats_rapport.py	JPG du rapport non genere, piece jointe omise	message de journal attendu quand seul le JPG echoue, contrat
+test_formats_rapport.py	PDF du rapport non genere, piece jointe omise	message de journal attendu quand seul le PDF echoue, contrat
+test_suggestions_stack.py	Microsoft 365	nom affiche du catalogue, contrat de suggestion
+test_suggestions_stack.py	Microsoft 365 Copilot	alias de societe/produit attendu, contrat de suggestion
+test_suggestions_stack.py	Microsoft365	alias du catalogue, contrat de suggestion
+test_suggestions_stack.py	Office 365	alias du catalogue, contrat de suggestion
+test_suggestions_stack.py	SAP S/4HANA	nom affiche du catalogue, contrat de suggestion
+test_suggestions_stack.py	microsoft 365	mot-cle attendu du catalogue, contrat de suggestion
+test_suggestions_stack.py	office 365	alias attendu du catalogue, contrat de suggestion
+test_suggestions_stack.py	sap s/4hana	mot-cle attendu du catalogue, contrat de suggestion

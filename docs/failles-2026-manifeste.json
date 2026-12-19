@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "date_reference": "2026-12-18",
+  "avertissement": "Instantanes de recherche locaux, hors application. Les fichiers bruts ne sont pas versionnes dans le depot.",
+  "sources": {
+    "nvd_2026": {
+      "url": "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-2026.json.gz",
+      "fichier_local": "D:\\SecDailyBrief-recherche\\failles-2026\\raw\\nvdcve-2.0-2026.json.gz",
+      "octets": 56711717,
+      "sha256": "ed15fb48a88f74a5cf2ad4d78297a7c8be55e5896e31f5917c3ad7e54981712f",
+      "timestamp_interne_utc": "2026-12-18T03:00:06.3608742Z",
+      "cve_total": 114955,
+      "statuts": {"Deferred": 42809, "Analyzed": 38256, "Awaiting Analysis": 16722, "Received": 9086, "Modified": 5641, "Rejected": 1568, "Undergoing Analysis": 873},
+      "non_rejetees": 113387,
+      "avec_cpe_vulnerable": 44121,
+      "paires_vendeur_produit_normalisees": 6876,
+      "paires_avec_kev_ajoutee_2026": 904,
+      "paires_avec_module_metasploit": 272,
+      "paires_avec_vecteur_reseau": 5361
+    },
+    "cisa_kev": {
+      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "fichier_local": "D:\\SecDailyBrief-recherche\\failles-2026\\raw\\known_exploited_vulnerabilities.json",
+      "octets": 1986309,
+      "sha256": "22aede28b1f50d9777764f26cae388f66c6c788e043e532932716de414e3e46c",
+      "catalogue": "2026.12.17",
+      "date_publication": "2026-12-17T20:04:47.4534Z",
+      "entrees_totales": 1853,
+      "entrees_ajoutees_en_2026": 369,
+      "dont_cve_2026": 262
+    },
+    "github_advisory_database": {
+      "url": "https://github.com/github/advisory-database",
+      "clone_brut_supprime": true,
+      "raison_suppression": "Alerte Avast PHP:BackDoor.Y sur un fichier d'avis contenant une preuve de code ; fichier mis en quarantaine par l'utilisateur puis clone brut supprime.",
+      "agregat_conserve": "D:\\SecDailyBrief-recherche\\failles-2026\\processed\\ghsa_reviewed_packages.json",
+      "commit": "d79810c3b1967c73bdfc7af6ddf7d9498016c0bb",
+      "date_commit": "2026-12-18T17:26:28Z",
+      "perimetre": ["advisories/github-reviewed/2026", "advisories/unreviewed/2026"],
+      "avis_2026_relus_github_reviewed": 13381,
+      "avis_2026_non_relus": 106589,
+      "identifiants_uniques": 119970,
+      "paquets_distincts_reviewed": 4845
+    },
+    "metasploit": {
+      "source": "cache local du moteur, recupere le 2026-12-18",
+      "fichier_local": "D:\\SecDailyBrief-data\\metasploit_cache.json",
+      "fetched_at": "2026-12-18T16:20:25.281153+00:00",
+      "cve_toutes_annees": 3297,
+      "cve_2026": 128
+    },
+    "corpus_local_titres": {
+      "fichier_local": "D:\\SecDailyBrief-data\\stats.db",
+      "table": "articles.titre",
+      "titres_bruts": 6899,
+      "titres_distincts": 6786,
+      "du": "2026-11-23",
+      "au": "2026-12-18"
+    }
+  }
+}

@@ -950,7 +950,7 @@ class Application(AssistantMixin, ThemeMixin):
         lignes = [f"SecDailyBrief {version_actuelle}"]
         if verrou.get("commit"):
             lignes.append(f"{self._texte('about.moteur')}: {verrou['commit']}")
-        lignes += [f"{self._texte('about.licence')}: MIT",
+        lignes += [f"{self._texte('about.licence')}: Apache-2.0",
                    f"{self._texte('about.depot')}: {URL_DEPOT}",
                    "",
                    self._texte("app.pied")]

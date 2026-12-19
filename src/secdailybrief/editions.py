@@ -76,9 +76,11 @@ def _valider_profil(nom: object, brut: object) -> dict:
         propre["fenetre_heures"] = heures
     if "format" in brut:
         fmt = brut["format"]
-        if not isinstance(fmt, str) or fmt.strip().lower() not in configuration.FORMATS_RAPPORT:
-            raise ErreurEdition(f"{nom} : format texte ou pdf attendu")
-        propre["format"] = fmt.strip().lower()
+        if not configuration.formats_valides(fmt):
+            raise ErreurEdition(
+                f"{nom} : format texte, html, pdf ou jpg attendu, seul ou en liste")
+        propre["format"] = (fmt.strip().lower() if isinstance(fmt, str)
+                            else list(configuration.formats_effectifs(fmt)))
     if "perimetre" in brut:
         perimetre = brut["perimetre"]
         problemes = configuration.valider_perimetre(perimetre)

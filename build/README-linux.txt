@@ -1,4 +1,4 @@
-SecDailyBrief 1.8.71
+SecDailyBrief 1.8.55
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
@@ -131,6 +131,6 @@ available.
 LICENCE
 -------
 
-MIT: see LICENSE. Software provided without warranty.
+Apache License 2.0: see LICENSE and NOTICE. Software provided without warranty.
 
 Developed by Hormerty · © 2026

@@ -44,7 +44,8 @@ HOTE_DNS = re.compile(
 ADRESSE_VALIDE = re.compile(r"[^@\s,;:]+@[^@\s,;:]+\.[^@\s,;:]{2,}")
 HEURE_VALIDE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SECURITES_SMTP = ("ssl", "starttls")
-FORMATS_RAPPORT = ("texte", "pdf")
+FORMATS_RAPPORT = ("texte", "html", "pdf", "jpg")
+FORMATS_RAPPORT_DEFAUT = ("texte", "html")
 SECTIONS_PERIMETRE = ("countries", "stack", "targets")
 #: Messages qui ne concernent que la remise du courriel. L'aperçu local les ignore : il
 #: doit pouvoir être généré avant toute configuration d'envoi, sans affaiblir le contrôle
@@ -113,10 +114,67 @@ def _securite_valide(valeur) -> bool:
     return str(valeur or "").lower() in SECURITES_SMTP
 
 
+def formats_valides(valeur) -> bool:
+    """Un format historique, un nom seul, ou une liste non vide de formats sans doublon."""
+    if valeur is None:
+        return True
+    if isinstance(valeur, str):
+        return valeur.strip().lower() in FORMATS_RAPPORT
+    if isinstance(valeur, (list, tuple)):
+        if not valeur:
+            return False
+        tries = []
+        for element in valeur:
+            if not isinstance(element, str) or element.strip().lower() not in FORMATS_RAPPORT:
+                return False
+            tries.append(element.strip().lower())
+        return len(set(tries)) == len(tries)
+    return False
+
+
+def formats_effectifs(valeur) -> tuple[str, ...]:
+    """Les formats réellement livrés.
+
+    Les anciens réglages texte et pdf restent lisibles : ``texte`` était le courriel
+    multipart texte + HTML, ``pdf`` le PDF seul. Une liste est une sélection explicite
+    (par exemple ``["texte"]`` pour le seul texte brut).
+    """
+    if valeur is None:
+        valeur = FORMATS_RAPPORT_DEFAUT
+    if isinstance(valeur, str):
+        choisi = valeur.strip().lower()
+        if choisi == "texte":
+            return ("texte", "html")
+        return (choisi,) if choisi in FORMATS_RAPPORT else ()
+    if isinstance(valeur, (list, tuple)):
+        tries = {str(x).strip().lower() for x in valeur if isinstance(x, str)}
+        return tuple(choisi for choisi in FORMATS_RAPPORT if choisi in tries)
+    return ()
+
+
+def formats_vers_env(valeur) -> str:
+    """Sérialise la sélection pour la variable REPORT_FORMAT du moteur.
+
+    Une liste est marquée par une virgule finale : ``["texte"]`` (texte seul) ne doit pas
+    être relu comme l'ancienne valeur ``"texte"`` qui valait texte + HTML.
+    """
+    texte = ",".join(formats_effectifs(valeur))
+    return texte + ("," if isinstance(valeur, (list, tuple)) else "")
+
+
+def formats_depuis_env(brut: str | None) -> tuple[str, ...]:
+    """Relit REPORT_FORMAT, y compris les anciennes valeurs texte/pdf."""
+    texte = str(brut or "").strip()
+    if not texte:
+        return FORMATS_RAPPORT_DEFAUT
+    if "," not in texte:
+        return formats_effectifs(texte)
+    return formats_effectifs([element for element in texte.split(",") if element.strip()])
+
+
 def _format_valide(valeur) -> bool:
     # `None` est l'absence du champ dans un brouillon ou un ancien fichier : le defaut s'applique.
-    return valeur is None or (isinstance(valeur, str)
-                              and valeur.strip().lower() in FORMATS_RAPPORT)
+    return formats_valides(valeur)
 
 
 def _booleen(valeur) -> bool:
@@ -175,8 +233,8 @@ CHAMPS: tuple[Champ, ...] = (
     Champ("timezone", FUSEAU_PAR_DEFAUT, _fuseau_valide, "planif.fuseau"),
     Champ("smtp_host", "smtp.gmail.com",
           lambda v: v in (None, "") or _hote_valide(str(v).strip()), "courriel.serveur"),
-    # Le format du rapport quotidien : le courriel texte actuel, ou le meme rapport en PDF seul.
-    Champ("format_rapport", "texte", _format_valide, "courriel.format"),
+    # Le rapport quotidien : plusieurs cases (corps texte/HTML et pieces PDF/JPG).
+    Champ("format_rapport", FORMATS_RAPPORT_DEFAUT, _format_valide, "courriel.format"),
     # Alerte immédiate toutes les trois heures, en plus du rapport quotidien.
     Champ("alertes_immediates", True),
     # Canaux de l'alerte : le courriel par défaut, les discussions sur demande.

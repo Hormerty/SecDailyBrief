@@ -92,6 +92,18 @@ def test_parcours_des_pages_ne_leve_pas(application):
     application.afficher_panneau()
 
 
+def test_la_planification_coche_plusieurs_formats_de_rapport(application):
+    application.page_planification()
+
+    assert list(application.vars_format) == ["texte", "html", "pdf", "jpg"]
+    choisisf = {"html", "pdf", "jpg"}
+    for cle, variable in application.vars_format.items():
+        variable.set(cle in choisisf)
+    application._collecter_canaux()
+
+    assert application.brouillon["format_rapport"] == ["html", "pdf", "jpg"]
+
+
 def test_le_consentement_conditionne_le_bouton(application):
     """Une case à cocher qui ne bloque rien ne demande rien."""
     application.page_consentement()
@@ -294,6 +306,46 @@ def test_ajout_d_un_produit_a_la_stack(application):
     assert "GitLab" in [application.arbre.item(l, "text")
                         for l in application.arbre.get_children()]
     assert application.perimetre["stack"]["GitLab"] == ["gitlab", "gitlab runner"]
+
+
+def test_les_suggestions_de_stack_sont_cliquables_sans_remplacer_la_saisie(application):
+    application.page_stack()
+    avant = len(application.arbre.get_children())
+    deja = list(application.stack["QRadar"])
+    application.var_stack_nom.set("QRadar")
+    application.var_stack_mots.set("qradar")
+    application._stack_maj_suggestions()
+
+    cadre = application.cadre_suggestions_stack
+    boutons = [enfant for enfant in cadre.winfo_children()
+               if enfant.winfo_class() == "TButton"]
+    textes = [bouton.cget("text") for bouton in boutons]
+    assert "qradar siem" in textes
+    assert "qradar" not in textes             # déjà saisi, donc pas reproposé
+    assert any(enfant.cget("text") == application._texte("stack.suggestions")
+               for enfant in cadre.winfo_children() if enfant.winfo_class() == "TLabel")
+
+    bouton = boutons[textes.index("qradar siem")]
+    bouton.invoke()
+
+    assert application.var_stack_mots.get() == "qradar, qradar siem"
+    assert application.stack["QRadar"] == deja
+    assert len(application.arbre.get_children()) == avant
+    assert "qradar siem" not in [
+        enfant.cget("text") for enfant in cadre.winfo_children()
+        if enfant.winfo_class() == "TButton"]
+
+
+def test_une_suggestion_inconnue_normalisee_est_ajoutee_au_champ(application):
+    application.page_stack()
+    application.var_stack_nom.set("Acme Sécurité")
+    application._stack_maj_suggestions()
+    boutons = [enfant for enfant in application.cadre_suggestions_stack.winfo_children()
+               if enfant.winfo_class() == "TButton"]
+
+    assert [bouton.cget("text") for bouton in boutons] == ["acme securite"]
+    boutons[0].invoke()
+    assert application.var_stack_mots.get() == "acme securite"
 
 
 def test_suppression_d_un_produit(application):
@@ -763,6 +815,7 @@ def test_about_affiche_la_version_du_paquet(application):
 
     assert lignes[0] == f"SecDailyBrief {__version__}"
     assert "1.0.0" not in "\n".join(lignes)
+    assert any(ligne.endswith(": Apache-2.0") for ligne in lignes)
 
 
 def test_about_suit_une_version_differente(application, monkeypatch):

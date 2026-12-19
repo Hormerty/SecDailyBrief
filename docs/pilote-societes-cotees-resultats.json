@@ -1,0 +1,1448 @@
+{
+  "base": "D:\\SecDailyBrief-data\\stats.db",
+  "pilote": "D:\\Security Code GitHub\\SecDailyBrief\\docs\\pilote-societes-cotees.json",
+  "societes": 50,
+  "corpus_titres_bruts": 6899,
+  "corpus_titres_distincts": 6786,
+  "date_min": "2026-11-23",
+  "date_max": "2026-12-18",
+  "mots_cles": 246,
+  "mots_cles_distincts": 246,
+  "deja_dans_catalogue": 3,
+  "resultats": [
+    {
+      "nom": "Microsoft",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "microsoft copilot": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "microsoft sharepoint": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "sharepoint server": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "microsoft onedrive": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "microsoft power pages": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 2
+    },
+    {
+      "nom": "Cisco Systems",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "cisco webex": {
+          "deja_dans_catalogue": true,
+          "titres": 0
+        },
+        "webex": {
+          "deja_dans_catalogue": true,
+          "titres": 0
+        },
+        "cisco umbrella": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cisco meraki": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cisco identity services engine": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 3,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Fortinet",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "fortinac": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fortianalyzer": {
+          "deja_dans_catalogue": false,
+          "titres": 4
+        },
+        "fortisandbox": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fortiedr": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fortipam": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 4
+    },
+    {
+      "nom": "Palo Alto Networks",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "cortex xdr": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cortex xsoar": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "prisma cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "wildfire malware": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "palo alto networks": {
+          "deja_dans_catalogue": true,
+          "titres": 17
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "CrowdStrike",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "falcon identity protection": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "falcon cloud security": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "falcon complete": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "crowdstrike falcon xdr": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Okta",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "okta verify": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "okta fastpass": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "okta access gateway": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "okta advanced server access": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Zscaler",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "zscaler internet access": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "zscaler private access": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "zscaler client connector": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "zpa": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "zia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "SolarWinds",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "solarwinds orion": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "serv-u": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "solarwinds web help desk": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "solarwinds access rights manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "solarwinds network configuration manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 2,
+      "nouveaux_hits": 4
+    },
+    {
+      "nom": "Progress Software",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "whatsup gold": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "kemp loadmaster": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "progress loadmaster": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sitefinity": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 1
+    },
+    {
+      "nom": "Cloudflare",
+      "pays": "Etats-Unis",
+      "mots_cles": {
+        "cloudflare workers": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cloudflare zero trust": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cloudflare warp": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cloudflare access": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cloudflare gateway": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Open Text",
+      "pays": "Canada",
+      "mots_cles": {
+        "opentext": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "opentext extended ecm": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "opentext content manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "opentext carbonite": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "opentext endpoint security": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 1
+    },
+    {
+      "nom": "BlackBerry",
+      "pays": "Canada",
+      "mots_cles": {
+        "blackberry uem": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "blackberry dynamics": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "blackberry athoc": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "qnx neutrino": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "qnx hypervisor": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Shopify",
+      "pays": "Canada",
+      "mots_cles": {
+        "shopify plus": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "shopify storefront": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "shopify admin": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "shopify checkout": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "shopify apps": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "SAP",
+      "pays": "Allemagne",
+      "mots_cles": {
+        "sap business technology platform": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sap btp": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sap successfactors": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sap commerce cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sap business one": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Siemens",
+      "pays": "Allemagne",
+      "mots_cles": {
+        "siemens simatic": {
+          "deja_dans_catalogue": false,
+          "titres": 4
+        },
+        "simatic": {
+          "deja_dans_catalogue": false,
+          "titres": 4
+        },
+        "siemens sipass": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "siemens desigo": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "siemens scalance": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "siemens tia portal": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 4,
+      "nouveaux_hits": 11
+    },
+    {
+      "nom": "Siemens Healthineers",
+      "pays": "Allemagne",
+      "mots_cles": {
+        "siemens healthineers": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "syngo.via": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "syngo fastview": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "teamplay": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "atellica": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Deutsche Telekom",
+      "pays": "Allemagne",
+      "mots_cles": {
+        "deutsche telekom": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "telekom security": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "open telekom cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "t-online": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "telekom deutschland": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "ASML",
+      "pays": "Pays-Bas",
+      "mots_cles": {
+        "asml holding": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "twinscan": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "asml euv": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "asml duv": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "euv lithography": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Nokia",
+      "pays": "Finlande",
+      "mots_cles": {
+        "nokia netguard": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nokia sros": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nokia airscale": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nokia airframe": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nokia fastmile": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Ericsson",
+      "pays": "Suede",
+      "mots_cles": {
+        "ericsson": {
+          "deja_dans_catalogue": false,
+          "titres": 3
+        },
+        "ericsson security manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ericsson network manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ericsson cloud container distribution": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ericsson baseband": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 3
+    },
+    {
+      "nom": "Check Point Software",
+      "pays": "Israel",
+      "mots_cles": {
+        "check point quantum": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "checkpoint quantum": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "check point harmony": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "check point cloudguard": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "check point maestro": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "CyberArk",
+      "pays": "Israel",
+      "mots_cles": {
+        "cyberark": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cyberark pam": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cyberark identity": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cyberark conjur": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cyberark privilege cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Thales",
+      "pays": "France",
+      "mots_cles": {
+        "thales luna hsm": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "thales payshield": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "thales safenet": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "thales imperva": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "imperva": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Dassault Systemes",
+      "pays": "France",
+      "mots_cles": {
+        "dassault systemes": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "3dexperience": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "solidworks": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "catia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "enovia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "delmia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 1
+    },
+    {
+      "nom": "Schneider Electric",
+      "pays": "France",
+      "mots_cles": {
+        "schneider electric": {
+          "deja_dans_catalogue": false,
+          "titres": 5
+        },
+        "ecostruxure": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "ecostruxure power": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "schneider modicon": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "modicon": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "powerchute": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 4,
+      "nouveaux_hits": 9
+    },
+    {
+      "nom": "STMicroelectronics",
+      "pays": "France / Pays-Bas",
+      "mots_cles": {
+        "stmicroelectronics": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "stm32": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "stm32mp1": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "stm32h7": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "stm8": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Temenos",
+      "pays": "Suisse",
+      "mots_cles": {
+        "temenos transact": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "temenos infinitude": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "temenos quanti": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "temenos journey manager": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Sage Group",
+      "pays": "Royaume-Uni",
+      "mots_cles": {
+        "sage x3": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sage 300": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sage 50": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sage intacct": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sage xrt": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Leonardo",
+      "pays": "Italie",
+      "mots_cles": {
+        "leonardo finmeccanica": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "leonardo electronics": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "leonardo cyber": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 3,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Barco",
+      "pays": "Belgique",
+      "mots_cles": {
+        "barco": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "barco clickshare": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "clickshare": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "barco demetra": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Sony Group",
+      "pays": "Japon",
+      "mots_cles": {
+        "playstation network": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sony bravia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sony imaging edge": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sony xperia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "sony global": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Fujitsu",
+      "pays": "Japon",
+      "mots_cles": {
+        "fujitsu serverview": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fujitsu primergy": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fujitsu eternus": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fujitsu interstage": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fujitsu network management": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "NEC",
+      "pays": "Japon",
+      "mots_cles": {
+        "nec corporation": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nec express5800": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nec univerge": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nec esmpro": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nec ix": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Hitachi",
+      "pays": "Japon",
+      "mots_cles": {
+        "hitachi vantara": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "hitachi energy": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "hitachi id": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "pentaho": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "lumada": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 1
+    },
+    {
+      "nom": "Trend Micro",
+      "pays": "Japon",
+      "mots_cles": {
+        "trend micro": {
+          "deja_dans_catalogue": false,
+          "titres": 6
+        },
+        "trend micro vision one": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "deep security": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "apex one": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "trend micro cloud one": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 6
+    },
+    {
+      "nom": "TSMC",
+      "pays": "Taiwan",
+      "mots_cles": {
+        "tsmc": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "taiwan semiconductor": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "tsmc cowos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cowos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "tsmc fab": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 2
+    },
+    {
+      "nom": "MediaTek",
+      "pays": "Taiwan",
+      "mots_cles": {
+        "mediatek": {
+          "deja_dans_catalogue": false,
+          "titres": 16
+        },
+        "dimensity": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "filogic": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "genio": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "kompanio": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 16
+    },
+    {
+      "nom": "Hon Hai / Foxconn",
+      "pays": "Taiwan",
+      "mots_cles": {
+        "foxconn industrial internet": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "foxconn": {
+          "deja_dans_catalogue": false,
+          "titres": 2
+        },
+        "hon hai technology": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ingrasys": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 2
+    },
+    {
+      "nom": "ASUS",
+      "pays": "Taiwan",
+      "mots_cles": {
+        "asuswrt": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "asus framework": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "armoury crate": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "asus live update": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "asus systemweb": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Alibaba",
+      "pays": "Chine",
+      "mots_cles": {
+        "alibaba cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "aliyun": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nacos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "dubbo": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "rocketmq": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "fastjson": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Tencent",
+      "pays": "Chine",
+      "mots_cles": {
+        "tencent cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "tencent meeting": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "wechat": {
+          "deja_dans_catalogue": false,
+          "titres": 5
+        },
+        "weixin": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "tlinux": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 5
+    },
+    {
+      "nom": "Xiaomi",
+      "pays": "Chine",
+      "mots_cles": {
+        "xiaomi": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "miui": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "hyperos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "redmi": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "xiaomi home": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "mijia": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Hikvision",
+      "pays": "Chine",
+      "mots_cles": {
+        "hikvision": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "hik-connect": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ivms-4200": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ivms-8700": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ezviz": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Lenovo",
+      "pays": "Chine",
+      "mots_cles": {
+        "lenovo": {
+          "deja_dans_catalogue": false,
+          "titres": 1
+        },
+        "xclarity": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "thinksystem": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "thinkpad": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "lenovo vantage": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 1,
+      "nouveaux_hits": 1
+    },
+    {
+      "nom": "Samsung Electronics",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "samsung electronics": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "samsung mobile": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "samsung knox": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "galaxy store": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "smartthings": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "exynos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 6,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "SK hynix",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "sk hynix": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "hynix": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "hbm3e": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "cxl memory": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Naver",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "naver": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "naver cloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ncloud": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "whale browser": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "line messenger": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "AhnLab",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "ahnlab": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ahnlab v3": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ahnlab eps": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ahnlab edr": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "ahnlab xdr": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "Samsung SDS",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "samsung sds": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "samsung cloud platform": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nexacro": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "nexacro platform": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "brightics ai": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 5,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    },
+    {
+      "nom": "LG Electronics",
+      "pays": "Coree du Sud",
+      "mots_cles": {
+        "lg electronics": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "lg thinq": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "webos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        },
+        "lg webos": {
+          "deja_dans_catalogue": false,
+          "titres": 0
+        }
+      },
+      "nouveaux_mots_cles": 4,
+      "nouveaux_avec_hit": 0,
+      "nouveaux_hits": 0
+    }
+  ]
+}

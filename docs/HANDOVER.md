@@ -1,5 +1,214 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Numéro publié 1.8.55 (19 décembre 2026)
+
+L'utilisateur a rappelé que la dernière **release GitHub** est `v1.8.54` : le prochain
+numéro publié doit être **1.8.55**, pas un numéro local intermédiaire. Les étapes locales
+1.8.56 à 1.8.75 n'ayant jamais eu de release, elles sont repliées dans une seule entrée
+`CHANGELOG` **1.8.55** cumulative, entre la section publique 1.8.54 et `Unreleased`. Les
+numéros d'étape restent dans l'historique interne de ce handover et dans les archives
+locales, mais ne seront pas publiés comme versions séparées. Les cinq déclarations de
+version de l'app disent **1.8.55** (`bump_version.py --check` vert). La branche locale
+`archive-avant-fusion-1.8.75` garde les commits antérieurs à l'aplatissement ; la version
+finale est le seul commit au-dessus de `origin/main`.
+
+Contrôles du commit final : **app Windows 723 passés /24 sautés (747)**, Linux **739 /8
+(747)** ; `ruff`, `relire_tests` (58 acceptés), `bump_version --check` verts. Reconstruit
+en local : archive standard 25 420 373 octets, SHA-256
+`f2d8afe080daa648dab716e3b4fe77d76b3af881e16851b3b18afae6d432a75c` ; portable
+25 420 475 octets, SHA-256 `1a8bb34c6319c2e9af963746b814f42160539b08de95aaf3de7a542256f40f4b`.
+Installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.55-win64` : exécutable 7 227 455 octets,
+SHA-256 `54c829e59bca4ba28223f2f298bccf78acbbb86e98053bc5a6c00f59c54edbce`, FileVersion
+1.8.55.0. L'ancienne installation locale 1.8.55 est archivée sous
+`D:\SecDailyBrief-archive\ancien-local-1.8.55-win64` ; les deux tâches planifiées pointent
+vers la nouvelle. La publication suit la porte du dépôt : branche/PR, tests et CodeQL sur
+la tête, revue indépendante consignée, fusion puis `tools/etiqueter.py` et push du tag
+`v1.8.55`. La release GitHub est construite par le workflow sur ce tag. Le verdict et les
+empreintes publiées seront ajoutés après le run. Aucun autre numéro ne doit être publié.
+
+## Version unique 1.8.75 après fusion de l'historique local (19 décembre 2026)
+
+L'utilisateur a demandé de fusionner toutes les versions locales en une seule avant
+publication. Les commits locaux jamais poussés (14 dans l'app, 2 dans le moteur) ont été
+écrasés en **un seul commit par dépôt** au-dessus de leur `origin/main` respectif. Le
+contenu est exactement l'état livré en 1.8.75 ; les anciens commits restent accessibles
+localement via la branche `archive-avant-fusion-1.8.75` dans chaque dépôt. Aucun historique
+déjà public n'a été réécrit. `CHANGELOG.md` ne présente plus qu'une entrée publiée cumulée
+1.8.75 (les étapes 1.8.72 à 1.8.74 n'ont jamais été publiées séparément) ; les détails par
+étape restent dans ce handover. L'état final a été reconstruit : archive standard 25 423 874
+octets, SHA-256 `98b522a92a36c80843fe70cb531e30fb414876618ac03bcb68e396e2092b775b` ;
+portable 25 423 976 octets, SHA-256
+`a6ce12b136980683f4f0980e23db7bc370130126f1515a197354efbb5efaa59d`. Exécutable installé
+dans `D:\SecDailyBrief\SecDailyBrief-1.8.75-win64`, 7 227 455 octets, SHA-256
+`a6c6c0b618a9767d7559db3fe9eff581a2cb80fccd7dd6434a9ef3325335884d`, FileVersion 1.8.75.0.
+L'installation précédente est archivée sous `D:\SecDailyBrief-archive\avant-fusion-1.8.75`.
+Les versions 1.8.72 à 1.8.74 ne sont pas publiées. **Aucun push GitHub effectué** : la
+publication reste à demander explicitement. `main` local = un commit d'avance sur `origin`
+pour chaque dépôt.
+
+## Suggestions de stack branchées et récoltes versées au catalogue (1.8.75, 19 décembre 2026)
+
+L'utilisateur a demandé de traiter le chantier antérieur `suggestions-stack-2026-12-18`
+avant toute publication. La branche locale `suggestions-stack-ui-2026-12-19`, créée depuis
+le `main` 1.8.74, reprend les fichiers du chantier puis les branche :
+
+- `suggestions_stack.py` : catalogue historique de 57 produits /257 mots-clés inchangé pour
+  ses tests et sa provenance. Nouveau `CATALOGUE_RECHERCHE` de 99 produits /100 mots-clés,
+  séparé : 54 termes 2026 avec preuve + titre local, 16 preuves externes fortes 2026
+  (n-able n-central dédoublonné), 29 candidats 2025 retenus. `Google Chrome` propose
+  `google chrome` et `chrome` ; `Open WebUI` propose `open-webui`. Les 220 candidats sans
+  titre local hors preuves externes restent expérimentaux. `opentext`, `tsmc` et les mots
+  génériques restent refusés. `TOUS_PRODUITS` = 156 produits, 357 mots-clés produits +21
+  sociétés cotées validées (14 sociétés) = 378 mots-clés proposables. Les alias communs
+  (Chrome, VS Code, Microsoft 365 Copilot, Mac OS, BIG-IP, NextJS, 7zip, etc.) sont ajoutés.
+- Interface `assistant.page_stack` : après 180 ms d'anti-rebond, `_stack_maj_suggestions`
+  affiche le libellé localisé `stack.suggestions` et jusqu'à huit boutons (grille 4
+  colonnes). Un clic appelle `_stack_ajouter_suggestion`, ajoute au champ des mots-clés sans
+  doublon ni écrasement, ne modifie pas `stack`, `perimetre` ou le disque. La trace est
+  posée sur les deux champs ; les temporisations antérieures sont annulées et un rappel sur
+  cadre détruit ne fait rien. Géométrie Tk mesurée : 760×552, formulaire 453×240, les jeux
+  QRadar (6), Fortinet (7), Box (8), Siemens et Palo Alto (4) tiennent dans 680 px.
+- Textes `stack.suggestions` ajoutés aux neuf langues. Docs `SUGGESTIONS-STACK`, `FAILLES-2025/2026`
+  et `PILOTE-SOCIETES-COTEES` mises à jour pour dire ce qui est livré et ce qui reste
+  expérimental ; README et `docs/TESTS.md` complétés.
+- Garde-fous : `ruff` vert, `relire_tests` 58 littéraux acceptés (8 noms de catalogue du
+  chantier + anciens), `bump_version --check` vert. Suite Windows **723 passés /24 sautés
+  (747)**, Linux **739 /8 (747)**. Moteur non touché (dernier relevé 321 /2).
+  Version **1.8.75**. Les commits d'étape avant fusion (`578b704c…` pour l'app,
+  `eb946aad…` pour son commit de fusion, `2f274c0…`/`9abc3ba…` pour le moteur) restent
+  accessibles via `archive-avant-fusion-1.8.75`. Après fusion et reconstruction : archive
+  standard 25 423 874 octets, SHA-256
+  `98b522a92a36c80843fe70cb531e30fb414876618ac03bcb68e396e2092b775b` ; portable
+  25 423 976 octets, SHA-256 `a6ce12b136980683f4f0980e23db7bc370130126f1515a197354efbb5efaa59d`.
+  Installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.75-win64` (exécutable 7 227 455 octets,
+  SHA-256 `a6c6c0b618a9767d7559db3fe9eff581a2cb80fccd7dd6434a9ef3325335884d`, FileVersion
+  1.8.75.0). L'archive PyInstaller contient `secdailybrief.suggestions_stack` ; l'ancienne
+  installation est archivée sous `D:\SecDailyBrief-archive\avant-fusion-1.8.75`. Les deux
+  tâches planifiées pointent vers ce dossier et 1.8.74 reste à côté. Aucun push GitHub.
+  La branche historique `suggestions-stack-2026-12-18` reste sur disque, dont le contenu est
+  désormais repris et intégré ici.
+
+## Cadre supérieur et filets du JPG (1.8.74, 19 décembre 2026)
+
+L'utilisateur a relu l'aperçu JPG page 1 : le cadre supérieur `AT A GLANCE` manquait par
+rapport au PDF, et deux petites barres rouge/orange apparaissaient sous le filet bleu du
+titre. `jpg_rapport._Pages.cadre_synthese` dessine maintenant un cadre `#fbfcfe` bordé
+`#b8c6d8` avec cinq cartes (Items 412, Distinct CVEs 205, Critical 92, Important 151,
+Sources 67/199 dans le rapport du jour), la ligne Window et les diagnostics d'en-tête
+(totaux, TTP/acteurs, sources en erreur/silencieuses). `rendre` retire ces diagnostics des
+blocs du corps pour ne pas les répéter. Les deux traits `_ROUGE` et orange sous la ligne
+bleue ont été supprimés ; seul le filet bleu reste. Le libellé `AT A GLANCE` reste à
+gauche au-dessus du cadre, comme dans le PDF.
+Rendu complet du 19 décembre : 22 pages,
+8 022 693 octets (contre 7 968 821 avant le cadre), revue visuelle pages 1, 2 et dernière.
+Tests ciblés JPG : 3 passent, dont le nouvel espion de `cadre_synthese` et le contrôle
+pixel qu'aucune barre rouge ne subsiste sous le titre. Version **1.8.74**. Suite complète
+app Windows **694 passés / 24 sautés**, Linux **710 / 8** (718) ; moteur inchangé 321 / 2.
+`ruff`, `relire_tests` (50 acceptés) et `bump_version --check` verts. Commit
+`a551b1d6f979c47d391b267721a631b3e5492a50`, fusionné dans le `main` local en
+`617a538e6ab66621669ab83be31ef82afa24a5e5` (branche
+`jpg-cadre-superieur-2026-12-19`). Archive standard : 25 410 889 octets, SHA-256
+`89cb85f961044d716ba6c429fb5c25eaa8ff1a3cad463fdedc39d65723535b05` ; portable 25 410 991
+octets, SHA-256
+`9073c22aec9b17d58faeebb3b2e47489963009ea3fe23b57b85a05891dac4a8e2`. Installée dans
+`D:\SecDailyBrief\SecDailyBrief-1.8.74-win64` (exécutable 7 215 776 octets, SHA-256
+`2830e20581d1ccdda0009c212c532909134c9b6ae434e2bcf5f93643e62a8c01`, FileVersion
+1.8.74.0). Les deux tâches pointent vers ce dossier ; 1.8.73 reste à côté. Aucun push
+GitHub effectué (`main` local en avance de 10 commits sur `origin`). Aucun e-mail de test.
+
+## Formats de rapport multiples : texte, HTML, PDF et JPG (1.8.73, 19 décembre 2026)
+
+Demande utilisateur : l'écran de planification ne proposait que deux boutons radio Texte ou
+PDF ; il veut HTML et JPG en plus, avec des liens cliquables, et pouvoir cocher plusieurs
+formats. La branche locale `formats-rapport-multiples-2026-12-19` (basée sur le `main` local
+encore non poussé de 1.8.72) ajoute :
+
+- `config.FORMATS_RAPPORT = ("texte", "html", "pdf", "jpg")` et
+  `FORMATS_RAPPORT_DEFAUT = ("texte", "html")`. `format_rapport` accepte une liste non vide
+  sans doublon ; les anciens scalaires `"texte"` (texte + HTML) et `"pdf"` (PDF seul) restent
+  lisibles. `formats_effectifs`, `formats_vers_env` (une liste porte une virgule finale pour
+  distinguer `["texte"]` de l'ancien `"texte"`) et `formats_depuis_env` sont les helpers
+  uniques. `runner` envoie REPORT_FORMAT, `__main__` installe la greffe pour le mode rapport.
+- `assistant.page_planification` affiche quatre `Checkbutton` dans `self.vars_format` et
+  `_collecter_canaux` écrit la liste dans l'ordre canonique ; textes dans les neuf langues
+  (`courriel.format.{texte,html,pdf,jpg}`, `.aide`). Un JPG est une image sans liens : il
+  ajoute automatiquement le corps HTML cliquable, et l'aide UI le dit.
+- `formats_rapport.installer(module, formats)` remplace l'ancien greffon PDF côté application.
+  `composer_message` : Texte et HTML sont des corps `multipart/alternative` (ou un seul
+  `text/plain`/`text/html`), PDF et JPG des pièces jointes `multipart/mixed`. Un échec PDF ou
+  JPG omet seulement cette pièce ; si aucun corps n'était choisi, le message texte+HTML
+  d'origine reste le repli. `pdf_rapport.installer` reste l'ancien helper testé, inchangé.
+- `jpg_rapport.construire_jpg(texte, titre)` : pages RGB 1240×1754, JPEG qualité 75
+  sous-échantillonnage 4:2:0, titres/sections bleus encadrés, origines bleu foncé, critiques
+  rouge bordeaux, importantes ambre, liens source en bleu ; pied « SecDailyBrief · JPEG » et
+  numéro de page. Noms `SecDailyBrief-YYYY-MM-DD-01.jpg`, `-02.jpg`… ; 22 pages et
+  7 968 821 octets mesurés sur le rapport du 19 décembre, en 3,2 s environ. Garde-fous :
+  `MAX_PAGES = 60`, `MAX_OCTETS = 12_000_000` ; au-delà ValueError -> pièce omise, HTML
+  cliquable automatique toujours envoyé. Pillow 13.0.0 passe de dev à runtime
+  (`requirements.txt`, `pyproject.toml`), `requirements-ci.lock` inchangé car il le contenait
+  déjà. Revue visuelle des JPG pages 1, 9 et 22 : lisible, couleurs et bandeaux présents.
+- Assemblage mesuré sur le vrai rapport avec les quatre formats : 25 parties, texte 100 266
+  octets, HTML 173 414 octets et 579 ancres, PDF 293 489 octets, 22 JPG (7,97 Mo bruts),
+  message encodé 11 686 305 octets (11,14 MiB), 5,4 s.
+
+Tests du lot : **app Windows 693 passés / 24 sautés (717), Linux 709 / 8 (717)** ; moteur
+inchangé 321 / 2. `ruff` app vert, `relire_tests` 50 littéraux acceptés (2 messages de
+journal JPG/PDF ajoutés aux exceptions), `bump_version --check` vert. Docs README,
+EDITIONS, TESTS, RELEASE et CHANGELOG mises à jour. Commit
+`78899a5d98dc85fac06a30c81f8d4c8edb29b006`, fusionné dans le `main` local en
+`82d9331550506820560b73706620644fce10e994` (branche
+`formats-rapport-multiples-2026-12-19`). Version **1.8.73** construite :
+archive standard 25 408 690 octets, SHA-256
+`e06f25c2d43447391505befb48bc4e6773e5d2754d3ada5f11ebb72448d575c4` ; portable
+25 408 792 octets, SHA-256 `5745fb35d75623e9c771d9e83173c3c8dbe61ed49966499324519ac912788310`.
+Installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.73-win64` (exécutable 7 213 645 octets,
+SHA-256 `472109a480e5ded1f86f0a0718f2ee8325261e6e6a7f72ee91f9053b19873680`, FileVersion
+1.8.73.0). Les deux archives portent `LICENSE` et `NOTICE` ; PyInstaller a traité les hooks
+Pillow et l'archive contient `secdailybrief.formats_rapport`, `jpg_rapport`, `PIL.ImageDraw`
+et `PIL.ImageFont`, avec `_internal\PIL\_imaging.cp312-win_amd64.pyd` et
+`_imagingft.cp312-win_amd64.pyd`. Les deux tâches planifiées pointent vers ce dossier ;
+1.8.72 reste à côté. Aucun e-mail de test envoyé. **Aucun push GitHub effectué** : `main`
+local est en avance sur `origin` (7 commits app, 2 moteur).
+
+## Licence Apache 2.0 des deux dépôts (1.8.72, 19 décembre 2026)
+
+L'utilisateur a choisi **Apache License 2.0** après avoir comparé MIT, AGPL et PolyForm
+Noncommercial. Le `LICENSE` des deux dépôts a été remplacé par le texte officiel
+`https://www.apache.org/licenses/LICENSE-2.0.txt` (11 358 octets, SHA-256
+`cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`). Le changement vaut
+pour les nouvelles versions (app **1.8.72**) ; les commits déjà publiés sous MIT restent MIT
+pour qui les a reçus.
+
+Ajouté dans chaque dépôt : `NOTICE` (origine GitHub et crédit mutuel app/moteur),
+`CONTRIBUTING.md` (contribution entrante sous Apache 2.0 sans CLA ni cession de droits ;
+sign-off DCO demandé ; conservation de LICENSE/NOTICE et marquage des modifications).
+Registre des auteurs vérifié : seuls Hormerty et des bots (dependabot, noursecbot) dans
+l'historique ; aucune contribution humaine tierce à faire autoriser. App : `About` et
+`pyproject.toml` disent Apache-2.0 ; archives Windows/Linux copient maintenant `NOTICE` ;
+READMEs, brouillons de lancement et feuille de coûts mis à jour. `AUDIT.md` et les anciens
+CHANGELOG restent historiques et parlent de MIT.
+
+Contrôles : app Windows **680 passés / 24 sautés** (704), Linux **696 / 8** (704), moteur
+**321 passés / 2 sautés** (323). `ruff` app vert, `tools/relire_tests.py` vert
+(48 littéraux acceptés), `bump_version.py --check` vert ; le nouveau test moteur passe
+`ruff`, le dépôt moteur garde ses 186 constats `ruff` antérieurs hors porte CI. Commit app
+local `d89f72a295e7e09fdf1dedfdefa99268613851a3`, fusionné dans le `main` local en
+`99b77753f330f948097a0814a5cbea13bb1db065` ; commit moteur
+`2f274c0e288c1d23743f88a09969067f6edaedb1`, fusionné en
+`9abc3baed19888b820cba24a8dd63edd1deca734`. Branches locales
+`licence-apache-2-0-2026-12-19` conservées. **Aucun push GitHub effectué** (règle
+workspace) : `main` local est en avance de 3 commits sur `origin` pour l'app, de 2 pour le
+moteur.
+
+Version **1.8.72** construite localement : les deux archives contiennent `LICENSE`
+(SHA-256 Apache canonique `cfc7749…523d30`) et `NOTICE`. Archivée standard :
+24 299 832 octets, SHA-256 `a94684fde30f65d25ee7a966a099c0184949fbf5f122edd958c450cf63134f57` ;
+portable SHA-256 `b2b7732bdb7bbc56676e99edefc9bdf2f22d272571b9a59472b0b9447cc3c541`.
+Installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.72-win64` (exécutable 7 137 132 octets,
+SHA-256 `fe04c23d19131034959239be983c50bc944f4dc0f50fb188e3ac049aba0d5396`, FileVersion
+1.8.72.0). Les deux tâches pointent vers ce dossier ; 1.8.71 reste à côté. Aucun e-mail de
+test envoyé. Prochaine étape : proposer la publication GitHub des commits locaux.
+
 ## Couleurs, titres centrés et badges critique/actif du PDF (1.8.71, 19 décembre 2026)
 
 L'utilisateur veut le titre centré, un PDF plus coloré et les alertes critiques ET actives
@@ -12,7 +221,11 @@ rouge + badge rouge `#b42318` blanc pour `[CRITICAL]`, badge orange `#c2410c` bl
 échappés par `_ligne_en_xml` ; le rapport texte brut ne change pas. Un test couvre les
 badges, l'échappement et le fait qu'un paragraphe libre n'est jamais décoré. Revue visuelle
 page 1 : le rouge/orange/ambre ressort nettement, les badges sont bien espacés. Version
-**1.8.71**. Prochaine étape après fusion : reconstruire et installer localement.
+**1.8.71**, PR #34 fusionnée en `7cc3d507d735afa6c900d6343e5a3e8f4e321d90`, reconstruite
+et installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.71-win64` (exécutable 7 137 128 octets,
+SHA-256 `0158f7dc97ecc63e5cccb9f24a554293e50cb632c78e9bd6eccf428565a01064`, FileVersion
+1.8.71.0). Les deux tâches pointent vers ce dossier ; 1.8.70 reste à côté. PDF de contrôle :
+`D:\SecDailyBrief-2026-12-19-couleurs.pdf`. Aucun nouvel e-mail de test envoyé.
 
 ## Cadres des grands titres de section PDF (1.8.70, 19 décembre 2026)
 
