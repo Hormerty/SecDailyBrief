@@ -143,6 +143,40 @@ def test_les_titres_restent_dans_le_meme_bloc_que_le_premier_element(monkeypatch
                for g in styles), styles
 
 
+def test_le_bandeau_et_ses_diagnostics_partagent_un_cadre(monkeypatch):
+    import reportlab.platypus as plat
+
+    tableaux = []
+
+    class Capture(plat.Table):
+        def __init__(self, data, *args, **kwargs):
+            tableaux.append(self)
+            self._data_source = data
+            super().__init__(data, *args, **kwargs)
+
+    monkeypatch.setattr(plat, "Table", Capture)
+    pdf_rapport.construire_pdf(
+        "412 item(s) over 27 h · 67/199 sources active · 205 CVE · critical: 92 · "
+        "important: 151 · CVE ransomware: 1 · cyberattacks recorded: 0 · "
+        "IBM countries flagged: 13/29\n"
+        "TTP: T1190 (18)\n"
+        "Sources in error: CERT-EU: injoignable\n"
+        "Silent sources: Objective-See (62 d, cadence 60)\n"
+        "##### TOP PRIORITIES TODAY #####\n- Une priorité\n")
+
+    cadres = [t for t in tableaux if isinstance(t._data_source[0][0], list)
+              and any("Sources in error: CERT-EU" in getattr(flowable, "text", "")
+                      for flowable in t._data_source[0][0])]
+    assert cadres, "le résumé doit être entouré d'un cadre"
+    contenu = cadres[0]._data_source[0][0]
+    textes = [getattr(flowable, "text", "") for flowable in contenu]
+    assert any("Sources in error: CERT-EU" in texte for texte in textes)
+    assert any("Silent sources: Objective-See" in texte for texte in textes)
+    assert any("TTP: T1190" in texte for texte in textes)
+    assert any("412 item(s) over 27 h" in texte for texte in textes)
+    assert any(commande[0] == "BOX" for commande in cadres[0]._linecmds)
+
+
 def test_les_url_deviennent_des_liens_sans_avaler_la_ponctuation():
     xml = pdf_rapport._ligne_en_xml(
         'Voir <script> https://example.com/a?x=1&y=2), puis "la suite".')

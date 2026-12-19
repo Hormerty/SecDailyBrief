@@ -253,9 +253,10 @@ def _police() -> str:
 
 
 def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detail,
-                   style_priorite):
-    """Encadré « AT A GLANCE » : cinq compteurs seulement, sans doublon des priorités."""
+                   style_priorite, diagnostics: list[str] | None = None):
+    """Encadré « AT A GLANCE » : compteurs, fenêtre et diagnostics dans un même cadre."""
     from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
 
@@ -270,7 +271,9 @@ def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detai
             Paragraph(f'<font color="{couleur}">{escape(str(valeur))}</font>', style_valeur),
             Paragraph(escape(libelle), style_cle),
         ])
-    largeur = (210 * mm - 32 * mm) / len(cartes)
+    largeur_totale = 210 * mm - 32 * mm
+    marge = 6
+    largeur = (largeur_totale - 2 * marge) / len(cartes)
     tableau = Table([cartes], colWidths=[largeur] * len(cartes))
     tableau.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f6fb")),
@@ -288,11 +291,33 @@ def _bloc_synthese(resume: synthese.Resume, style_cle, style_valeur, style_detai
         f"Recorded cyberattacks: {resume.attaques} · "
         f"Countries flagged: {resume.pays}/{resume.pays_total}"
     )
+    contenu = [
+        tableau,
+        Paragraph(escape(detail), style_detail),
+    ]
+    if diagnostics:
+        # Le bandeau de tête reste lisible d'un seul coup d'œil : fenêtre, synthèse,
+        # TTP, sources en erreur et sources silencieuses partagent le cadre des compteurs.
+        style_diag = ParagraphStyle(
+            "synthese_diagnostic", parent=style_detail, fontSize=8, leading=10.5,
+            spaceBefore=1, spaceAfter=0)
+        contenu.append(Spacer(1, 3))
+        for ligne in diagnostics:
+            contenu.append(Paragraph(escape(ligne), style_diag))
+    cadre = Table([[contenu]], colWidths=[largeur_totale])
+    cadre.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#fbfcfe")),
+        ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#b8c6d8")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), marge),
+        ("RIGHTPADDING", (0, 0), (-1, -1), marge),
+        ("TOPPADDING", (0, 0), (-1, -1), marge),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), marge + 1),
+    ]))
     bloc = [
         Paragraph("AT A GLANCE", style_detail),
         Spacer(1, 2),
-        tableau,
-        Paragraph(escape(detail), style_detail),
+        cadre,
     ]
     bloc.append(Spacer(1, 9))
     return KeepTogether(bloc)
@@ -343,12 +368,24 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
         histoire: list = []
         titres_en_attente: list = []
         fragments(histoire, _ligne_en_xml(titre_affiche), entete)
+        blocs = _grouper_lignes(texte)
+        diagnostics: list[str] = []
         if resume is not None:
+            # Le résumé PDF reprend en tête les lignes de diagnostic du rapport texte
+            # (totaux, TTP, sources en erreur ou silencieuses). Les sortir du corps
+            # évite de les afficher deux fois et les place dans le cadre du résumé.
+            while blocs:
+                premier_diagnostic = _texte_affichable(blocs[0][0])
+                if not re.match(
+                        r"^(?:\d+ item\(s\) over |TTP:|Sources in error:|Silent sources|"
+                        r"Broken sources|Moved feeds)", premier_diagnostic):
+                    break
+                diagnostics.append(premier_diagnostic)
+                blocs.pop(0)
             histoire.append(_bloc_synthese(resume, style_synthese_cle,
                                            style_synthese_valeur, style_synthese_detail,
-                                           style_synthese_priorite))
-        blocs = _grouper_lignes(texte)
-        if not blocs:
+                                           style_synthese_priorite, diagnostics))
+        if not blocs and not diagnostics:
             fragments(histoire, "(rapport vide)", corps)
         for bloc in blocs:
             premier = _texte_affichable(bloc[0])

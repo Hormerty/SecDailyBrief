@@ -4,6 +4,17 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.67, 19 December 2026
+
+### Changed
+
+- PDF first-page header: the **AT A GLANCE** card now encloses the counters together
+  with the window line, the engine totals, TTP/actors, source errors, silent sources,
+  broken sources and moved feeds. These diagnostic lines are removed from the body so
+  they are not duplicated outside the frame.
+- A regression test checks that the outer report table carries a visible box and contains
+  all diagnostics. Windows 675 passed / 24 skipped; Linux 691 passed / 8 skipped (699 tests).
+
 ## 1.8.66, 18 December 2026
 
 ### Fixed

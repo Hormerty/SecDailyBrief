@@ -1,5 +1,16 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
+
+L'utilisateur a relu le PDF reçu le matin et demandé que la partie sous les compteurs
+(`Window: …`, totaux du moteur, TTP/acteurs, `Sources in error`, `Silent sources`) soit
+elle aussi dans un cadre. Dans `pdf_rapport._bloc_synthese`, le tableau des cinq compteurs,
+la ligne Window et toutes les lignes de diagnostic sont maintenant dans un même cadre
+bordé. `fabriquer_histoire` retire ces lignes du corps pour ne pas les afficher deux fois.
+Un test de régression vérifie la présence du cadre et des diagnostics ; le PDF du
+19 décembre a été régénéré et relu visuellement (page 1, 27 pages). Reste la
+reconstruction/installation locale à effectuer après fusion. Prochaine version : 1.8.67.
+
 ## Refus d'écrasement du preview et statut CERT Santé (1.8.66, 18 décembre 2026)
 
 L'utilisateur a signalé le dernier échec du journal : à 17:33:56, le preview installé 1.8.65

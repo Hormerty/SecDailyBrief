@@ -1,4 +1,4 @@
-SecDailyBrief 1.8.66
+SecDailyBrief 1.8.67
 ====================
 
 A daily cyber-security brief by e-mail, composed from public sources and adapted to your
