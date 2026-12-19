@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily pages — SecDailyBrief</title>
+<meta name="description" content="Daily pages of the SecDailyBrief watch on X and Bluesky.">
+<link rel="canonical" href="https://hormerty.github.io/SecDailyBrief/social/">
+<style>
+:root { color-scheme: light; --encre:#1c1e21; --doux:#555c66; --trait:#d7dbe0;
+        --fond:#f5f6f8; --carte:#ffffff; --accent:#b3261e; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--fond); color:var(--encre);
+       font:17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.1rem 3rem; }
+a { color:#0b4f9c; }
+header .marque { margin:0; color:var(--doux); font-size:.9rem; letter-spacing:.02em; }
+h1 { margin:.3rem 0 .4rem; font-size:1.9rem; line-height:1.2; }
+.chiffres { margin:.2rem 0 1.6rem; color:var(--doux); }
+h2 { margin:2.2rem 0 .8rem; font-size:1.3rem; border-bottom:2px solid var(--trait); padding-bottom:.25rem; }
+ol.risques { list-style:none; margin:0; padding:0; }
+ol.risques > li { background:var(--carte); border:1px solid var(--trait);
+                  border-left:4px solid var(--accent); border-radius:6px;
+                  padding:1rem 1.1rem; margin:0 0 1rem; }
+ol.risques h3 { margin:0 0 .35rem; font-size:1.2rem; }
+.faits { margin:0 0 .6rem; font-weight:600; }
+.metriques { margin:.2rem 0 .4rem; padding-left:1.2rem; color:var(--doux); font-size:.93rem; }
+.metriques li { margin:.1rem 0; }
+.cves, .source { margin:.25rem 0; font-size:.93rem; }
+ul.priorites { padding-left:1.2rem; }
+ul.priorites li { margin:.55rem 0; }
+.pastille { display:inline-block; background:#fdecea; color:var(--accent);
+            border-radius:4px; padding:0 .35rem; font-size:.8rem; font-weight:700; }
+.note { color:var(--doux); font-size:.92rem; }
+footer { margin-top:2.6rem; padding-top:1rem; border-top:1px solid var(--trait);
+         color:var(--doux); font-size:.9rem; }
+code { font-family: ui-monospace, Consolas, monospace; font-size:.92em; }
+</style>
+</head>
+<body>
+<main>
+<p class="marque"><a href="https://github.com/Hormerty/SecDailyBrief">SecDailyBrief</a> · Cybersecurity watch</p>
+<h1>Daily pages</h1>
+<p class="note">Each page lists the priority vulnerabilities of the day, their sources and the selection method.</p>
+<ul class="priorites">
+<li><a href="./2026-12-19.html">19 December 2026</a></li>
+</ul>
+<footer>
+<p>Program, code and releases: <a href="https://github.com/Hormerty/SecDailyBrief" rel="noopener noreferrer nofollow" target="_blank">github.com/Hormerty/SecDailyBrief</a>.</p>
+</footer>
+</main>
+</body>
+</html>
