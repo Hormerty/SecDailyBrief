@@ -1,5 +1,16 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
+
+L'utilisateur a relu le PDF reçu le matin et demandé que la partie sous les compteurs
+(`Window: …`, totaux du moteur, TTP/acteurs, `Sources in error`, `Silent sources`) soit
+elle aussi dans un cadre. Dans `pdf_rapport._bloc_synthese`, le tableau des cinq compteurs,
+la ligne Window et toutes les lignes de diagnostic sont maintenant dans un même cadre
+bordé. `fabriquer_histoire` retire ces lignes du corps pour ne pas les afficher deux fois.
+Un test de régression vérifie la présence du cadre et des diagnostics ; le PDF du
+19 décembre a été régénéré et relu visuellement (page 1, 27 pages). Reste la
+reconstruction/installation locale à effectuer après fusion. Prochaine version : 1.8.67.
+
 ## Refus d'écrasement du preview et statut CERT Santé (1.8.66, 18 décembre 2026)
 
 L'utilisateur a signalé le dernier échec du journal : à 17:33:56, le preview installé 1.8.65
@@ -23,7 +34,13 @@ Deux corrections moteur dans la PR #63, fusionnée en
 
 Moteur : 320 passés, 2 sautés ; `_check_veille.py` vert. Application ré-épinglée
 `vendor/veille.py` 354 820 octets, version **1.8.66**, branche `reprise-preview-2026-12-18`.
-Reconstruction et installation locales à refaire après fusion.
+PR #29 fusionnée en `915dce5a592fa59d5bfea9618b76c638e2462472` ; version reconstruite et
+installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.66-win64` (exécutable 7 133 742 octets,
+SHA-256 `0e5c73d51a18f6c082d015ffb12b70d07606e3da3b797c74b3ace7abed18fc6f`, FileVersion
+1.8.66.0 ; archive 24 295 268 octets). Les deux tâches pointent vers ce dossier ; 1.8.65
+reste à côté. Preview réellement relancé depuis l'exécutable installé à 20:35:46 : code 0
+en 115,6 s, HTML et TXT écrits à 20:37:41–42, aucun temporaire restant, journal sans
+« Sources en panne » et rapport sans CERT Santé ni bandeau « Broken sources ».
 
 ## Finitions PDF Orca (1.8.65, 18 décembre 2026)
 
