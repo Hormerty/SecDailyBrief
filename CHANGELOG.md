@@ -4,6 +4,23 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.69, 19 December 2026
+
+### Changed
+
+- PDF footer: the **EXPLOITED BY VENDOR** and **TREND (previous 7 days)** statistics now
+  share one bordered, lightly tinted panel at the end of the report. The
+  `Generated automatically by SecDailyBrief` signature is centered, larger and dark blue
+  above the page footer line.
+- PDF country directory: `NATIONAL CERT & TRUSTED SOURCES` entries use a compact 7.2 pt
+  font (9.2 pt leading) with a darker slate colour, so the long list is less dominant
+  while staying legible and clickable. A regression test checks the frame, signature
+  centering/emphasis and smaller country style.
+
+### Tests
+
+- 701 tests: 677 passed and 24 skipped on Windows; 693 passed and 8 skipped under Linux.
+
 ## 1.8.68, 19 December 2026
 
 ### Changed
