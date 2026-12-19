@@ -180,8 +180,9 @@ def test_le_pdf_ouvre_sur_une_synthese_compacte(monkeypatch):
     assert "42" in flux and "12 distinct cves" not in flux
     # Conservé une seule fois dans le corps du rapport, plus de doublon dans l'encadré.
     assert flux.count("top priorities") == 1
-    # ReportLab écrit les accents en octal dans le flux : on cherche le début ASCII du titre.
-    assert "[critical] [kev] premi" in flux
+    # Le badge critique est coloré en fragments distincts par ReportLab ; le reste du titre
+    # reste en ASCII (les accents sont écrits en octal dans le flux).
+    assert "critical" in flux and "[kev] premi" in flux
 
 
 def _flux_decompresses(donnees: bytes) -> str:

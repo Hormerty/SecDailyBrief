@@ -232,6 +232,25 @@ def test_le_titre_your_stack_est_dans_un_cadre(monkeypatch):
     assert titre.backColor is not None and titre.backColor != corps.backColor
     assert titre.borderWidth > 0 and titre.borderPadding
     assert titre.spaceBefore > 0 and titre.spaceAfter > 0
+    assert titre.alignment == 1
+    entete = next(style for texte, style in paragraphes if style.name == "entete")
+    assert entete.alignment == 1 and entete.textColor != corps.textColor
+
+
+def test_les_badges_d_alerte_sont_colores_et_le_texte_reste_echappe():
+    critique = pdf_rapport._colorer_alertes(
+        pdf_rapport._ligne_en_xml("- [CRITICAL] [ACTIVE] Titre <script> & suite"))
+    assert 'backColor="#b42318"' in critique and 'backColor="#c2410c"' in critique
+    assert critique.startswith('<font color="#b42318">●</font> ')
+    assert "&lt;script&gt; &amp; suite" in critique
+    assert "<script>" not in critique
+
+    important = pdf_rapport._colorer_alertes(
+        pdf_rapport._ligne_en_xml("- [IMPORTANT] Sujet orange"))
+    assert 'backColor="#ffe2a8"' in important and "●" not in important
+    # Un paragraphe libre n'est jamais transforme.
+    libre = pdf_rapport._ligne_en_xml("Texte [CRITICAL] hors alerte")
+    assert pdf_rapport._colorer_alertes(libre) == libre
 
 
 def test_pied_encadre_signature_centree_et_annuaire_plus_petit(monkeypatch):

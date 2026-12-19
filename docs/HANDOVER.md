@@ -1,5 +1,19 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Couleurs, titres centrés et badges critique/actif du PDF (1.8.71, 19 décembre 2026)
+
+L'utilisateur veut le titre centré, un PDF plus coloré et les alertes critiques ET actives
+mises en évidence par un logo ou un équivalent. Dans `pdf_rapport.py`, `entete` (15 pt) et
+`titre_section` (12,5 pt) sont centrés ; le titre principal est bleu foncé, les grands
+titres sont dans un bandeau bleu clair plus soutenu `#d8ecfa` bordé `#4b8fbd`.
+`_colorer_alertes` ne s'applique qu'aux lignes de corps commençant par `- ` : pastille
+rouge + badge rouge `#b42318` blanc pour `[CRITICAL]`, badge orange `#c2410c` blanc pour
+`[ACTIVE]`, badge ambre `#ffe2a8` pour `[IMPORTANT]`. Les tags texte et les URL restent
+échappés par `_ligne_en_xml` ; le rapport texte brut ne change pas. Un test couvre les
+badges, l'échappement et le fait qu'un paragraphe libre n'est jamais décoré. Revue visuelle
+page 1 : le rouge/orange/ambre ressort nettement, les badges sont bien espacés. Version
+**1.8.71**. Prochaine étape après fusion : reconstruire et installer localement.
+
 ## Cadres des grands titres de section PDF (1.8.70, 19 décembre 2026)
 
 L'utilisateur a envoyé une capture de `YOUR STACK (BOX · SLACK · …)` et demandé que ce titre
@@ -10,7 +24,12 @@ FOCUS, etc.), pas seulement à YOUR STACK. Les en-têtes d'origine foncés reste
 du dessous ; le titre de section du pied encadré (`style_pied_titre`) a été reparenté au
 corps pour ne pas hériter d'un deuxième cadre. Un test vérifie le fond, la bordure et l'air
 du titre YOUR STACK. Revue visuelle sur le PDF du 19 décembre (pages 1, 25, 28), toujours
-28 pages. Version **1.8.70**.
+28 pages. Version **1.8.70**, PR #33 fusionnée en
+`841051523ab3cf7b922c7e83e23d1ef2b40afd58`, reconstruite et installée dans
+`D:\SecDailyBrief\SecDailyBrief-1.8.70-win64` (exécutable 7 136 452 octets, SHA-256
+`f5a169dd753cc8419c37eb00037d777b54e8d0021ca6d4d2983392ec001af900`, FileVersion
+1.8.70.0). Les deux tâches pointent vers ce dossier ; 1.8.69 reste à côté. PDF de contrôle :
+`D:\SecDailyBrief-2026-12-19-titres.pdf`. Aucun nouvel e-mail de test envoyé.
 
 ## Pied de rapport PDF : statistiques, signature et annuaire (1.8.69, 19 décembre 2026)
 

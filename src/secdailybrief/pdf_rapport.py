@@ -193,6 +193,34 @@ def _ligne_en_xml(texte: str) -> str:
     return "".join(morceaux)
 
 
+def _colorer_alertes(xml: str) -> str:
+    """Donne un badge colore aux niveaux de gravite et au statut ACTIVE.
+
+    Le rapport texte reste neutre pour le courriel texte et les journaux ; seule la mise en
+    page PDF ajoute ces reperes visuels faciles a retrouver dans une longue liste.
+    """
+    if not xml.startswith("- "):
+        return xml
+    a_critique = "[CRITICAL]" in xml
+    a_active = "[ACTIVE]" in xml
+    if "[CRITICAL]" in xml:
+        xml = xml.replace("[CRITICAL]",
+                          '<font color="#ffffff" backColor="#b42318">'
+                          '&#160;<b>CRITICAL</b>&#160;</font>&#160;')
+    if "[IMPORTANT]" in xml:
+        xml = xml.replace("[IMPORTANT]",
+                          '<font color="#78350f" backColor="#ffe2a8">'
+                          '&#160;<b>IMPORTANT</b>&#160;</font>&#160;')
+    if a_active:
+        xml = xml.replace("[ACTIVE]",
+                          '<font color="#ffffff" backColor="#c2410c">'
+                          '&#160;<b>ACTIVE</b>&#160;</font>&#160;')
+    if a_critique or a_active:
+        couleur = "#b42318" if a_critique else "#c2410c"
+        xml = f'<font color="{couleur}">●</font> ' + xml[2:]
+    return xml
+
+
 def _grouper_lignes(texte: str) -> list[list[str]]:
     """Regroupe chaque élément du rapport avec ses lignes de continuation indentées."""
     blocs: list[list[str]] = []
@@ -336,15 +364,16 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     police = _police()
     corps = ParagraphStyle("corps", fontName=police, fontSize=8.7, leading=11.2,
                            spaceAfter=1.5, splitLongWords=0)
-    entete = ParagraphStyle("entete", parent=corps, fontSize=15, leading=19, spaceAfter=10)
+    entete = ParagraphStyle("entete", parent=corps, fontSize=15, leading=19, spaceAfter=10,
+                            alignment=1, textColor=colors.HexColor("#17365d"))
     # Les grands titres de section (TOP PRIORITIES, ALERTS, YOUR STACK, EUROPEAN FOCUS…)
     # sont les portes d'entree du rapport : un cadre bleu clair les isole du corps, tandis
     # que les origines de sources restent les bandeaux bleu fonce plus discrets dessous.
-    titre_section = ParagraphStyle("section", parent=corps, fontSize=11, leading=14,
+    titre_section = ParagraphStyle("section", parent=corps, fontSize=12.5, leading=15.5,
                                    spaceBefore=12, spaceAfter=6,
-                                   textColor=colors.HexColor("#17365d"),
-                                   backColor=colors.HexColor("#eaf1f8"),
-                                   borderColor=colors.HexColor("#86a0b8"), borderWidth=0.7,
+                                   alignment=1, textColor=colors.HexColor("#0b4f78"),
+                                   backColor=colors.HexColor("#d8ecfa"),
+                                   borderColor=colors.HexColor("#4b8fbd"), borderWidth=0.9,
                                    borderPadding=(5, 6, 5, 6), borderRadius=2)
     # Les noms de sources sont les reprises visuelles du rapport : sans bandeau, ils se
     # confondaient avec les dizaines d'alertes bleues qui les suivent. Une bande pleine
@@ -501,7 +530,10 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
                     continue
                 genre_ligne, contenu_ligne = _classer_ligne(propre)
                 if genre_ligne == "corps":
-                    lignes.append(Paragraph(_ligne_en_xml(contenu_ligne), style_ligne))
+                    xml_ligne = _ligne_en_xml(contenu_ligne)
+                    if style_ligne is corps:
+                        xml_ligne = _colorer_alertes(xml_ligne)
+                    lignes.append(Paragraph(xml_ligne, style_ligne))
                 elif genre_ligne == "separateur":
                     lignes.append(HRFlowable(width="100%", thickness=0.4,
                                              color=colors.HexColor("#888888"),
