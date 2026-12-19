@@ -10,7 +10,12 @@ les rubriques pays gardent leur hiérarchie propre. Un test vérifie fond, contr
 espacement et bordure. Revue visuelle sur le PDF du 19 décembre (pages 2 et 10) : origine
 et alertes nettement séparées ; 28 pages au lieu de 27 grâce à l'espace ajouté.
 Contrôle : 42 tests PDF/synthèse passent. Version **1.8.68**. Pas encore fusionnée,
-installée ni poussée au moment de ce paragraphe.
+PR #31 fusionnée en `d5cc6441cfefed5918d802d2293faba5549b0c04`, puis version reconstruite
+et installée dans `D:\SecDailyBrief\SecDailyBrief-1.8.68-win64` (exécutable 7 134 529 octets,
+SHA-256 `554e85776c1cff3c5603e63640bd1ee049b93556de8561a4e4ee456cad6490c1`, FileVersion
+1.8.68.0 ; archive 24 296 392 octets). Les deux tâches planifiées pointent vers ce dossier ;
+1.8.67 reste à côté. Aucun nouvel e-mail de test envoyé. PDF de contrôle :
+`D:\SecDailyBrief-2026-12-19-sources.pdf` (28 pages).
 
 ## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
 
