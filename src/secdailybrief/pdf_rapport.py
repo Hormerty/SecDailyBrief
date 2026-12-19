@@ -338,9 +338,16 @@ def construire_pdf(texte: str, titre: str = "SecDailyBrief") -> bytes:
     titre_section = ParagraphStyle("section", parent=corps, fontSize=11, leading=14,
                                    spaceBefore=9, spaceAfter=3, keepWithNext=1,
                                    textColor=colors.HexColor("#17365d"))
-    sous_section = ParagraphStyle("sous_section", parent=corps, fontSize=9.5, leading=12,
-                                  spaceBefore=5, spaceAfter=2, keepWithNext=1,
-                                  textColor=colors.HexColor("#17365d"))
+    # Les noms de sources sont les reprises visuelles du rapport : sans bandeau, ils se
+    # confondaient avec les dizaines d'alertes bleues qui les suivent. Une bande pleine
+    # largeur, plus d'air avant/après et un libelle blanc sur bleu les distinguent des
+    # categories (grand titre), des pays (petite rubrique) et du corps des alertes.
+    sous_section = ParagraphStyle("sous_section", parent=corps, fontSize=9.6, leading=12.4,
+                                  spaceBefore=11, spaceAfter=6,
+                                  textColor=colors.white,
+                                  backColor=colors.HexColor("#24557a"),
+                                  borderColor=colors.HexColor("#17365d"), borderWidth=0.6,
+                                  borderPadding=(4, 5, 4, 5), borderRadius=1.5)
     rubrique = ParagraphStyle("rubrique", parent=corps, fontSize=9, leading=11.5,
                               spaceBefore=3, spaceAfter=1.5, keepWithNext=1,
                               textColor=colors.HexColor("#444444"))

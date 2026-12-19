@@ -4,6 +4,22 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.68, 19 December 2026
+
+### Changed
+
+- PDF readability: each source-origin heading (`== Source (n) ==`) is now a full-width
+  dark-blue band with white text, more space above and below, so origins stand out from
+  the alert rows that follow. Country rubrics and top-level sections keep their own
+  smaller/plain hierarchy. A regression test asserts the band's background, contrast,
+  spacing and border.
+- Visual review on the 19 December report: source bands readable on pages 2 and 10; the
+  document grows from 27 to 28 pages because of the added breathing room.
+
+### Tests
+
+- 700 tests: 676 passed and 24 skipped on Windows; 692 passed and 8 skipped under Linux.
+
 ## 1.8.67, 19 December 2026
 
 ### Changed

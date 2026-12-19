@@ -1,5 +1,17 @@
 # Handover, 18 December 2026 (1.8.58 merged to main; 1.8.54 published, public history started 15 December 2026)
 
+## Hiérarchie des origines de sources dans le PDF (1.8.68, 19 décembre 2026)
+
+L'utilisateur a signalé que les en-têtes d'origine (`DNSC (Roumanie) (1)`, etc.) se
+confondaient avec la longue liste d'alertes. Dans `pdf_rapport.py`, `sous_section` utilise
+désormais une bande pleine largeur bleu foncé `#24557a`, texte blanc, 9.6/12.4 pt, 11 pt
+d'avant et 6 pt d'après, bordure et marge internes. Les grands titres de catégorie et
+les rubriques pays gardent leur hiérarchie propre. Un test vérifie fond, contraste,
+espacement et bordure. Revue visuelle sur le PDF du 19 décembre (pages 2 et 10) : origine
+et alertes nettement séparées ; 28 pages au lieu de 27 grâce à l'espace ajouté.
+Contrôle : 42 tests PDF/synthèse passent. Version **1.8.68**. Pas encore fusionnée,
+installée ni poussée au moment de ce paragraphe.
+
 ## Cadre du bandeau PDF (1.8.67, 19 décembre 2026)
 
 L'utilisateur a relu le PDF reçu le matin et demandé que la partie sous les compteurs
