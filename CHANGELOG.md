@@ -4,6 +4,23 @@
 
 Changes accumulate here between two versions. When one is cut, this section becomes the release notes and a new empty one takes its place: nothing gets lost, and nobody has to reconstruct what happened since the last tag.
 
+## 1.8.71, 19 December 2026
+
+### Changed
+
+- PDF colors and title alignment: the document title and every top-level section heading
+  are centered in a stronger sky-blue framed band; the main title is dark blue. Critical
+  alerts get a red dot and a red **CRITICAL** badge with white lettering, active alerts an
+  orange **ACTIVE** badge, and important alerts a pale amber badge. The text report stays
+  unchanged and HTML/JSON remain escaped.
+- A regression test checks badge colors, escaping and that free paragraphs are not
+  decorated. The main title and section frames were reviewed visually on page 1 and the
+  YOUR STACK / EUROPEAN FOCUS page.
+
+### Tests
+
+- 703 tests: 679 passed and 24 skipped on Windows; 695 passed and 8 skipped under Linux.
+
 ## 1.8.70, 19 December 2026
 
 ### Changed
